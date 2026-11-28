@@ -1,53 +1,76 @@
-# Архитектура
+# Architecture and code organization
 
-Един solution с пет net10.0 проекта и без циклични зависимости.
+The architecture remains ASP.NET Core MVC with Razor, EF Core, and SQL Server, organized into Web/Core/Data and two test projects. The new product scope is in the [specification](project-specification.md). The example paths below are not an assignment to generate code.
 
-| Слой | Отговорност и зависимости |
-| --- | --- |
-| Web → Core, Data | MVC/Identity UI, HTTP pipeline, конфигурация/DI и изричен seed entry point |
-| Core → Data | Бъдещи бизнес правила/use cases; още няма реализирани услуги |
-| Data | Entities/enums с атрибути, ApplicationUser, DataConstants, DbContext, migrations и seeder |
-| UnitTests → Core | Бъдещи бизнес тестове; засега няма тестове |
-| IntegrationTests → Web, Data | HTTP smoke/Identity и SQL Server schema тестове |
+## Solution and dependencies
 
-Data отделя persistence от HTTP/UI; Core ще отдели бизнес правилата от
-контролерите. Persistence enums остават в Data. Основните настройки са атрибути в entities: Required/MaxLength, Table/Column,
-Key/ForeignKey, Timestamp и Precision. DataConstants събира дължините, SQL
-типовете и точните CHECK/filter изрази, групирани по entity/област.
-Допълнителният Fluent API е директно в ApplicationDbContext.OnModelCreating,
-групиран по предметни области след base.OnModelCreating: composite keys, relationships/delete behavior,
-индекси, CHECK constraints, defaults и дължини на стандартните Identity ключове.
-Няма отделни Configuration класове, Configure помощни методи или автоматично откриване от assembly.
-Entities, DataConstants и DbContext използват namespaces със скоби. Контекстът има
-традиционен конструктор и DbSet свойства с get/set. В entities има празни редове
-между свойствата, null! за required strings/references и using static за
-съответните DataConstants групи, когато няма двусмислие. Съществуващите други
-initializers (например EUR, IsActive, UTC timestamps и rowversion масиви) са запазени.
-Обратните navigation properties са свързани изрично със съществуващите FK.
-Колекциите са ICollection<T> с new List<T>(); optional one-to-one обратните
-references са nullable. Explicit join entities не са заменени с implicit many-to-many.
-Data/Entities остава DB моделът, Web/Models — ViewModels/FormModels, Core — бъдещи услуги.
+One solution: `DishDrop/DishDrop.slnx`. All current projects are `net10.0`.
 
-Identity UI използва Razor Pages и ApplicationUser със запазен string ключ.
-Register/Manage са адаптирани за FirstName/LastName, останалото UI е от Identity.
-Стандартните роли са Customer/Restaurant/Courier/Admin. Потвърждението на
-акаунт остава включено; уникалният email е проверен от Identity и SQL индекс.
-Бизнес интерфейсът ще бъде MVC. Authentication е преди authorization;
-routing, static assets, HTTPS и обработката на грешки са запазени.
+| Project | Dependencies | Responsibility |
+| --- | --- | --- |
+| DishDrop.Web | Core, Data | HTTP, MVC/Identity UI, startup/DI, and explicit seed commands |
+| DishDrop.Core | Data | Business services, interfaces, and service models where needed |
+| DishDrop.Data | No project references | DB entities, enums, constants, context, migrations, and seeding |
+| DishDrop.UnitTests | Core | Business-rule tests; no such tests exist yet |
+| DishDrop.IntegrationTests | Web, Data | HTTP/Identity, EF metadata, and isolated SQL Server checks |
 
-Web остава startup project за EF tooling и собственик на UserSecretsId.
-DefaultConnection се чете от конфигурацията; няма embedded credentials.
-Design/Tools са PrivateAssets=all. Няма startup migrations или EnsureCreated.
-Seeder се изпълнява само с изрична команда, не при обикновен HTTP startup.
+Core does not depend on Web. There are no circular dependencies. The direct Web → Data reference remains for Identity and DI; it does not authorize business controllers to execute queries against DbContext.
 
-Първоначалната Identity миграция е запазена; новата бизнес миграция разширява
-схемата и backfill-ва потребителите без изтриване. Бизнес FK използват NO ACTION,
-а основните конкурентни записи имат rowversion. Това защитава данните,
-без да реализира бъдещите транзакционни workflows.
+## Web
 
-DB тестовете използват SQL Server и собствени disposable бази.
-CI отделя тестовете без база от Category=Database. Наличието на schema тестове
-не се отчита като coverage на бъдещи услуги/authorization.
+Paths are relative to `DishDrop/DishDrop.Web/`.
 
-Вижте [database.md](database.md), [ER диаграмите](database-diagram.md) и
-[спецификацията](project-specification.md) за подробности.
+| Folder/file | Use | Actual state |
+| --- | --- | --- |
+| Controllers/ | HTTP requests, ModelState, service calls, and selection of a response/view | Only HomeController.cs |
+| Models/ | MVC ViewModels and FormModels, separate from entities | Only ErrorViewModel.cs |
+| Views/ | Displaying supplied models; no business queries | Home and Shared template views |
+| Areas/ | Identity Razor Pages and areas when specifically assigned | Adapted Register and Manage/Index; the remaining Identity UI comes from the library |
+| ViewComponents/ | Reusable UI components when specifically needed | Planned location; no folder/components yet |
+| wwwroot/ | CSS, JavaScript, images, and other static assets | Exists |
+| Program.cs | DishDrop.Web.Program.Main, DI, middleware, routes, explicit seeding | Traditional async Main |
+
+Razor PageModels have their own nested InputModel classes in Areas/Identity. These are separate from DB entities. Future MVC models remain in Web/Models and are not moved to Data.
+
+The controller handles HTTP and calls a service. Business rules, ownership/activity checks, and queries to ApplicationDbContext belong in the service. Views render models and do not perform business changes. This is the agreed approach for future business screens, not a claim that such screens already exist.
+
+## Core
+
+Paths are relative to `DishDrop/DishDrop.Core/`. For now, the project contains only the csproj: no Services, service models, or business implementations.
+
+When separately assigned, the interface and implementation are together by functionality, for example:
+
+```text
+Services/
+└── Restaurants/
+    ├── IRestaurantService.cs
+    └── RestaurantService.cs
+```
+
+If a service needs input/output models, they are in Core, grouped with the corresponding functionality. They do not use MVC ViewModels/FormModels from Web. Empty Services, interfaces, or general base classes are not created in advance.
+
+## Data
+
+Actual paths relative to `DishDrop/DishDrop.Data/`:
+
+- `Entities/` — the current DB model, including ApplicationUser.
+- `Enums/` — persistence enums where needed; numeric values change only with a plan for existing records.
+- `DataConstants.cs` — lengths, SQL types, CHECK/filter expressions by area/entity.
+- `ApplicationDbContext.cs` — IdentityDbContext<ApplicationUser>, DbSet properties, and Fluent API directly in OnModelCreating.
+- `Migrations/` — existing Identity and business migrations with snapshot/designer files.
+- `Seeding/DatabaseSeeder.cs` — separate, explicitly run reference/demo seeding.
+- `RoleNames.cs` — the technical names Customer, Restaurant, Courier, and Admin.
+
+Entities use the applicable Required/MaxLength, Table/Key/ForeignKey, Column/Precision, and Timestamp attributes with DataConstants. Composite keys, relationships/delete behavior, defaults, unique/filtered indexes, and CHECK constraints are directly in OnModelCreating, grouped with short comments after `base.OnModelCreating(builder)`. There are no separate Configuration classes or assembly scanning. Range does not replace SQL CHECK.
+
+Namespaces are block-scoped; constructors are traditional; properties use get/set with blank lines. Required strings/reference navigations use `null!`, optional fields are nullable, and collections are `ICollection<T>` with `new List<T>()`. Using static for nested DataConstants classes is used without ambiguity. Other initializers/defaults are not changed merely for formatting. Some inherited Web/test files still have a more compact style; this documentation task does not reformat them.
+
+## Current code and upcoming changes
+
+The current model is broader than the new initial version: it includes staff, Menu, variants/options, different fees by area, reviews, support, notifications, and AuditLog. The actual schema remains in [database.md](database.md) and the [ER diagrams](database-diagram.md). Simplification is only [planned](database-change-plan.md).
+
+RequireConfirmedAccount and RequireUniqueEmail are still enabled in Program.cs; Register does not assign the Customer role, and IsActive has no complete blocking/session-termination mechanism. The new agreement requires changes in separate implementation tasks. Identity settings are not changed by this documentation.
+
+Web is the startup project for EF tooling and owns UserSecretsId. DefaultConnection comes from configuration; appsettings.json has no local connection string. There are no startup migrations or EnsureCreated. The seeder is opt-in; demo mode is only for Development/Testing.
+
+SQL tests use their own disposable databases through SqlTestDatabase. HTTP tests use TestApplicationFactory with early host configuration and Testing without User Secrets. CI has separate jobs for tests without a database and SQL Server. An old result is not a current check. For the distinction between the technical foundation and future services, see the [plan](development-plan.md).

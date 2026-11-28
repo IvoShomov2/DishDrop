@@ -1,85 +1,80 @@
-# План за разработка
+# Development plan
 
-## Етап 1 — Концепция и проучване (до 16.11.2026 г.)
+This plan separates the actual technical foundation, school Stage 1, the upcoming initial working version, and future ideas. The sources are the two Word documents dated 16.11.2026 and the subsequent approved decisions Q1–Q7; the [specification](project-specification.md) incorporates them with acceptance criteria. A planned task does not authorize implementing the whole list.
 
-За този етап са необходими ясна концепция, проучване, увод на документацията,
-начална структура на приложението и проектирана и създадена начална база данни.
-Не се изискват завършени бизнес функционалности или всички потребителски екрани.
+## Actual state of the code
 
-Контролен списък за предаване; непотвърдените точки остават неотметнати:
+Reviewed base commit: `4d46cd3` on main, merge of PR #2. The documentation task works on `docs/simplified-project-scope` and does not change code.
 
-- [ ] Потвърдена концепция, цел, основни задачи и очаквани резултати.
-- [ ] Приключено и описано предварително проучване на минимум три сходни приложения.
-- [ ] Написан увод в предоставения шаблон на документацията.
-- [x] Създадена начална структура на приложението.
-- [x] Проектирана и реализирана начална схема с entities, миграция и ER диаграми.
-- [ ] Потвърдено създаване на началната development база чрез миграциите и ръчна проверка във Visual Studio/SSMS. Успешните disposable тестови бази не потвърждават тази стъпка.
-- [x] Създадено GitHub хранилище: https://github.com/IvoShomov2/DishDrop.
-- [ ] Предоставен достъп на дипломния консултант до хранилището и документацията.
-- [ ] Подготвени за предаване линк към хранилището, линк към документацията и кратко описание на планираните функционалности.
+| Area | Present in the repository | What does not follow from this |
+| --- | --- | --- |
+| Structure | One net10.0 solution, Web/Core/Data, and both test projects with current references | No services in Core; Services does not exist yet |
+| Web | Home/Privacy/Error, Identity Register/Manage, traditional Program.Main | No restaurant/courier/admin business panels or checkout |
+| Identity | ApplicationUser, standard roles, unique email, RequireConfirmedAccount=true | Register does not yet assign Customer; no Restaurant + Courier prohibition or complete IsActive/session blocking |
+| Persistence | Broad model with staff, menus, variants/options, histories, reviews/support/notifications/audit | The new simplification has not been applied; entities/enums are not services |
+| Schema | Two migrations, snapshot, idempotent SQL script, DB description, and ER diagrams | The application development database is unconfirmed without a separate check |
+| Seeding | Explicit reference/demo seeder, ownership guard, and rollback tests | Still uses Демоград, staff, two restaurants per owner, and variants; not the new initial scope |
+| Tests/CI | HTTP/Identity, metadata, and disposable SQL Server tests, separate CI jobs | UnitTests has no business tests; no coverage of future services |
 
-## Реализирана техническа основа
+No build, tests, CI, migrations, or DB connection have been run in this Markdown task. Previous results are not recorded as a current successful run, and no outdated test count is maintained here. The previous plan points to a historical [CI run for commit 45bdd38](https://github.com/IvoShomov2/DishDrop/actions/runs/43653724491); it does not prove a result for today's branch and has not been checked now.
 
-- [x] Един solution с Web, Data, Core, UnitTests и IntegrationTests.
-- [x] .NET 10, начална MVC/Identity интеграция и CI.
-- [x] Модел за потребители, ресторанти, staff, куриери и райони.
-- [x] Менюта, категории, варианти, опции и allergens.
-- [x] Количка, поръчки/snapshots, плащания, доставки и histories.
-- [x] Отзиви/отговори, поддръжка, известия и audit модел.
-- [x] ApplicationUser и адаптирани Register/Manage страници.
-- [x] Атрибути и DataConstants плюс Fluent API в DbContext; checks, FK/unique индекси и rowversion.
-- [x] Запазена Identity миграция и AddInitialBusinessSchema migration.
-- [x] Идемпотентен SQL script, изпитан двукратно.
-- [x] Изрично справочно/demo seeding без hardcoded пароли.
-- [x] Реални SQL Server LocalDB проверки: 42 DB теста + 4 HTTP и 2 metadata теста без база.
-- [x] Традиционен entity/DbContext стил и изрично mapped обратни navigation properties.
-- [x] Техническа документация, спецификация и ER диаграми в хранилището.
+## School Stage 1 — concept and technical foundation
 
-Отчетената локална проверка е Release build с 0 warnings/errors и 40 успешни
-integration теста, 0 skipped. UnitTests няма бизнес тестове; няма твърдение
-за бизнес coverage. Локалните SQL проверки са върху LocalDB 15.0.4382.1.
+This is not the initial working version with all roles and screens. The checklist follows the initial Word document:
 
-GitHub CI за commit `45bdd38` е изпълнен успешно: както `build-and-test`,
-така и `sql-server-integration` с отделен SQL Server 2022 контейнер.
-Резултат: https://github.com/IvoShomov2/DishDrop/actions/runs/43653724491.
-Този резултат се отнася за посочения commit; следващите промени се проверяват отново.
+| Material/action | Status |
+| --- | --- |
+| Concept, goal, tasks, expected results | The product specification is prepared; formal school formatting/confirmation are separate |
+| Preliminary research | Not verified as completed here |
+| Introduction in the school template | Not verified; Markdown documentation does not automatically replace it |
+| Initial structure | Present in the code |
+| Designed/created database | The model/migrations and historical SQL tests are present; the application database and VS/SSMS check await confirmation |
+| GitHub repository | Remote/history are present; [repository](https://github.com/IvoShomov2/DishDrop) |
+| Consultant access | Unconfirmed; not changed in this task |
+| Links to code/documentation and a brief description of features | Navigation is prepared; submission is confirmed separately |
+| Consultant approval | Not confirmed and not assumed |
 
-Одобрението от консултанта и ръчната проверка на development средата остават
-за потвърждение. Наличните entities, enum стойности и индекси не са реализация
-на бизнес услугите.
+The previous plan records school Stage 1 by 16.11.2026. This does not make the entire working version a requirement for that deadline. It also records 18.12.2026, 12.02.2027, 26.03.2027, and final submission by 19.04.2027, research into at least three applications, and 65% unit coverage for the final stage. These details are checked against the actual individual school assignment; the new Word documents do not replace it. No coverage threshold or deployment is added to CI in this task.
 
-## Следващи етапи
+## Upcoming initial working version
 
-### Етап 2 — Работеща основа (до 18.12.2026 г.)
+Each task is assigned separately. The criteria below supplement REG/CUSTOMER/OWNER/CATALOG/CHECKOUT/STATUS/DELIVERY/PAYMENT-HISTORY/ADMIN/DELETE from the specification without expanding the product.
 
-- Потребителски provisioning и authorization по роли, собственост, staff и активност.
-- Основни бизнес услуги и MVC екрани за ресторанти, райони и менюта.
-- Свързана и демонстрируема потребителска и сървърна част.
-- Втора глава на документацията, актуален GitHub и уговорена консултация.
+### Model preparation and change
 
-### Етап 3 — Основна реализация (до 12.02.2027 г.)
+| Task | Dependency | Acceptance criterion |
+| --- | --- | --- |
+| S1. Decisions and authorized inventory | Before the new model | Apply approved Q1–Q7 and the [target model](database-target-model.md) with 21 business + 7 Identity tables; a specific database, backup/restore, and conflicts in owners/roles/variants/fees/areas/histories. No automatic deletion. Q1 permits ordering from one's own restaurant; Q2 prohibits self-delivery; Admin is separate under Q3. Fields follow Q4, allergens are text under Q5. Q6 accepts IsBlockPending/IsActive; technical design and legacy mappings are reviewed before the corresponding migration. |
+| S2. Technical design and approval of legacy mappings | S1 | Verified 21 business/7 Identity tables according to the target model, exact column/FK/index/check changes, enum map, source→target map for each conflict, and retention policy; example names are not generated code. |
+| S3. Preparatory expand/backfill | S2 and a separate assignment | Approved ownership, geography, catalogue/fee relationships without losing old data; conflicts stop processing with diagnostics. |
+| S4. Cart, snapshots, statuses, and contract | Verified S3 | Approved cart policy; preserved account IDs, snapshots, amounts, collected money, and histories; new constraints checked with SQL; removal only after approved transfer/archive. |
+| S5. Seeder, upgrade tests, and factual DB docs | S3/S4, coordinated with them | Sofia/24 officially verified areas, valid owner–restaurant demo model without Employee/variants; secrets outside Git; repeat/rollback/ownership and legacy upgrade checks; updated script and actual ER diagrams after application. |
 
-- Количка и транзакционен идемпотентен checkout с cross-table проверки.
-- Order/Delivery/Payment workflow и конкурентно приемане с атомарни histories.
-- Review/support/notification/moderation услуги и audit записване.
-- Основни потребителски екрани и административни панели.
-- Клиентска и сървърна валидация, роли и контрол на достъпа.
-- Трета глава на документацията с диаграми и изображения.
+Details are in [database-change-plan.md](database-change-plan.md). The approved list and specific next documentation task for Codex are in [database-target-model.md](database-target-model.md); it does not authorize migrations, DB connection, or code changes. S3–S5 may be divided into more small migration tasks, but partially inconsistent schema/service changes are not applied.
 
-### Етап 4 — Завършен проект (до 26.03.2027 г.)
+Before implementing F11, resolve the behavior described in the [specification](project-specification.md) for already submitted but unaccepted “Нови” orders when the restaurant is suspended or blocking of the owner is requested/finalized. Automatic cancellation or a new Admin permission is not assumed. This is separate from the already approved Q7 for finishing accepted/assigned operations.
 
-- Завършени всички задължителни функционалности и отстранени установени грешки.
-- Unit тестове за бизнес логиката с минимум 65% покритие на изпълнимите редове,
-  измерено автоматизирано, съгласно индивидуалното задание.
-- Интеграционни, authorization и workflow concurrency тестове.
-- Проверки за SQL Injection и XSS и ръчно тестване на различни устройства и браузъри.
-- Завършена документация, заключение, ръководство за потребителя и корекции от консултанта.
-- CI/CD и публична демонстрационна среда съгласно индивидуалното задание.
+### Business services and MVC interface
 
-### Окончателно предаване (до 19.04.2027 г.)
+| Task | Dependency | Acceptance criterion |
+| --- | --- | --- |
+| F1. Registration and customer profile/addresses | Approved account/address model, Q4 | REG/CUSTOMER: Customer rights, unique email, deferred confirmation without EmailConfirmed=true; own data; FormModels separate from entities. |
+| F2. Applications and administrative approvals | F1, ownership/courier model, Q3 | Same application after rejection; reason; rights only after approval; prohibited combinations and concurrency checked on application/approval. |
+| F3. Own restaurant, schedule, and coverage | F2 and approved geography | OWNER/CATALOG-EDIT: information/URL, one daily interval or day off, common non-negative EUR fee, temporary stop, no minimum; other owners' IDs are refused. |
+| F4. Categories/dishes and deletion | F3, Q4/Q5 | One price, free-text quantity, availability, URL; DELETE rules, empty categories, deactivation of ordered dishes, and handled cart relationships. |
+| F5. Public catalog | F3/F4 | CATALOG-VIEW: area, name, and categories; correct visibility for closed/temporarily stopped/administratively suspended; no cuisine/rating filters. |
+| F6. Cart | F1/F4/F5 | One restaurant, confirmed clearing on change, 1..99 and removal; no authoritative prices/reservations. |
+| F7. Checkout and snapshots | F6, approved Q1 | CHECKOUT: repeated server check, confirmed price/fee change, refusal for unavailable dish/another customer's address, no duplicates/partial records. |
+| F8. Owner processes orders | F7 | STATUS: acceptance/rejection with reason, sequential Preparing/Ready, own orders only; no editing submitted content. |
+| F9. Courier coverage, claiming, and release | F2/F8, approved Q2 | DELIVERY: personal data after claiming, only Ready/free/allowed area, one active assignment, atomic concurrency; release with reason only before pickup. |
+| F10. Pickup, delivery, and cash payment | F9 | Order is “В доставка” at pickup; one action for Delivered/Paid and collector/time; repetition/partial failure does not damage history/money. |
+| F11. Blocking, suspension, and problem cases | F2, approved model for Q7, resolved clarification for unaccepted “Нови” orders, and coordination with F7–F10 | ADMIN: When blocking is requested, new orders/acceptances/claims are prohibited immediately. The owner finishes only already accepted orders through “Готова за вземане”, and the courier finishes the already assigned delivery. After completion, the account is fully blocked and its active sessions are terminated; without current work, this happens immediately. Requested blocking and a finally blocked account are distinct states. IsBlockPending/IsActive are accepted in Q6; atomic checks and legacy transfer are specified in the technical design. Professional suspension alone preserves Customer rights and permitted completion with an active account and no blocking request: the owner finishes already accepted orders through “Готова за вземане”, and the assigned courier finishes the assigned delivery; an eligible courier may claim, pick up, and deliver an already accepted order from a suspended restaurant. New orders for a suspended restaurant and new claims by a suspended courier are refused. For an order not received after pickup, Admin sets “Неуспешна” through the panel with a mandatory reason and an account of whether money was collected, without erasing previously recorded collection. Only the assigned courier confirms “Доставена”; Admin has no such action. No automatic cancellation or deletion; no unconfirmed statuses, transitions, or permissions are added. |
+| F12. Acceptance of the initial version | F1–F11 | Functional/authorization/concurrency/SQL and manual scenarios for all criteria; unauthorized access, duplicate ordering, delivery-claim races, amounts, and history checked; actual limitations/results documented. |
 
-- Проверка на стартирането на друг компютър и подготовка на кода и инструкциите.
-- Финална проверка и оформяне на документацията и материалите за предаване.
+Each F task implements only its own services with interfaces in Core and the necessary MVC parts in Web. No advance generation of empty services/folders or general abstractions.
 
-При бъдещи промени по схемата се добавят нови миграции, без изтриване на
-запазената Identity история или пресъздаване на бази с реални данни.
+## Future enhancements and final submission
+
+[future-improvements.md](future-improvements.md) contains deferred capabilities. They are not S/F criteria and are assigned separately after the main process. Allergens are described as text for the dish under resolved Q5, without separate tables; a more structured feature requires a new assignment.
+
+Publishing, running on another computer, security/SQL Injection/XSS, browsers/devices, final materials, and school tests are planned according to the individual assignment. They are not declared completed or dropped through simplification. Prepared Markdown files are not consultant approval.
