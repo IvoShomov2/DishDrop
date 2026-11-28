@@ -1,12 +1,12 @@
-# ER диаграми
+# ER diagrams
 
-> **Диаграми на действителната текуща схема.** Опростяването от 16.11.2026 г. още не е приложено. Menu, варианти, staff и останалите показани таблици продължават да съществуват в кода/миграциите; присъствието им не ги прави задължителни за новата начална версия. Вижте [плана за промени](database-change-plan.md) и [новата спецификация](project-specification.md). Mermaid диаграмите не са подменени с бъдеща схема.
+> **Diagrams of the actual current schema.** The simplification dated 16.11.2026 has not yet been applied. Menu, variants, staff, and the other tables shown still exist in code/migrations; their presence does not make them mandatory for the new initial version. See the [change plan](database-change-plan.md) and [new specification](project-specification.md). The Mermaid diagrams have not been replaced with a future schema.
 
-Групирани по области; външните за областта таблици са показани само като връзки.
-ApplicationUser е AspNetUsers, останалите имена съвпадат с SQL таблиците.
-Точните FK, nullable, checks и NO ACTION са в [database.md](database.md).
+Grouped by area; tables external to an area are shown only as relationships.
+ApplicationUser is AspNetUsers; other names match the SQL tables.
+Exact FK, nullable, checks, and NO ACTION are in [database.md](database.md).
 
-## Потребители, география и ресторанти
+## Users, geography, and restaurants
 
 ```mermaid
 erDiagram
@@ -159,7 +159,7 @@ erDiagram
     ApplicationUser ||--o{ CourierApprovalHistory : ChangedByUser
 ```
 
-## Меню и количка
+## Menu and cart
 
 ```mermaid
 erDiagram
@@ -270,7 +270,7 @@ erDiagram
     DishOption ||--o{ CartItemOption : DishOption
 ```
 
-## Поръчки, плащания и доставки
+## Orders, payments, and deliveries
 
 ```mermaid
 erDiagram
@@ -398,7 +398,7 @@ erDiagram
     ApplicationUser |o--o{ DeliveryStatusHistory : ChangedByUser
 ```
 
-## Отзиви, поддръжка и известия
+## Reviews, support, and notifications
 
 ```mermaid
 erDiagram

@@ -1,49 +1,49 @@
 # DishDrop
 
-Дипломен проект за доставка на храна с ASP.NET Core MVC, EF Core и SQL Server.
-Роли: Customer, Restaurant (собственик), Courier и Admin. Разрешените начални комбинации са описани в спецификацията; текущият Identity модел още не ги ограничава.
+A food-delivery diploma project using ASP.NET Core MVC, EF Core, and SQL Server.
+Roles: Customer, Restaurant (owner), Courier, and Admin. The permitted initial combinations are described in the specification; the current Identity model does not yet restrict them.
 
-Текущ статус: многослойна структура и начална бизнес схема с migrations,
-изричен seeder и SQL Server integration тестове. Има MVC шаблон и Identity UI;
-няма реализирани бизнес услуги, CRUD панели, checkout или куриерски процес.
+Current status: a layered structure and initial business schema with migrations,
+an explicit seeder, and SQL Server integration tests. There is an MVC template and Identity UI;
+there are no implemented business services, CRUD panels, checkout, or courier workflow.
 
-## Текущо и предстоящо
+## Current and upcoming
 
-Новият договорен обхват от двата Word документа (16.11.2026 г.) е за проста начална работеща версия: София и 24 района, един owner/един ресторант, категории/ястия с една цена, обща ресторантска такса, cash плащане и нужната история. Опростяването още не е приложено. Кодът и командите по-долу продължават да използват текущата по-широка схема и стария demo каталог.
+The newly agreed scope from the two Word documents (16.11.2026) is a simple initial working version: Sofia and 24 areas, one owner/one restaurant, categories/dishes with one price, a common restaurant fee, cash payment, and the necessary history. Simplification has not yet been applied. The code and commands below continue to use the current broader schema and old demo catalog.
 
-| Документ | Какво определя |
+| Document | What it defines |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | Правила за работа по една възложена задача и граници за Codex |
-| [Архитектура](docs/architecture.md) | Реални папки, зависимости, стил и ясно отбелязани бъдещи примери |
-| [Спецификация](docs/project-specification.md) | Договорена начална работеща версия, права, критерии и отворени въпроси |
-| [План за разработка](docs/development-plan.md) | Фактическа основа, училищен Етап 1 и малки зависими задачи |
-| [План за базата](docs/database-change-plan.md) | План за безопасно schema/data преобразуване; не е изпълнена миграция |
-| [Одобрен целеви модел](docs/database-target-model.md) | 21 бизнес + 7 Identity таблици; предстояща структура и конкретна подготвителна задача |
-| [Текуща база](docs/database.md) и [ER диаграми](docs/database-diagram.md) | Действителният сегашен модел, а не бъдещата опростена схема |
-| [Бъдещо надграждане](docs/future-improvements.md) | Отложени идеи, всяка само след отделно възлагане |
+| [AGENTS.md](AGENTS.md) | Rules for working on one assigned task and boundaries for Codex |
+| [Architecture](docs/architecture.md) | Actual folders, dependencies, style, and clearly marked future examples |
+| [Specification](docs/project-specification.md) | Agreed initial working version, permissions, criteria, and open questions |
+| [Development plan](docs/development-plan.md) | Factual foundation, school Stage 1, and small dependent tasks |
+| [Database plan](docs/database-change-plan.md) | Plan for safe schema/data transformation; not an executed migration |
+| [Approved target model](docs/database-target-model.md) | 21 business + 7 Identity tables; upcoming structure and a specific preparatory task |
+| [Current database](docs/database.md) and [ER diagrams](docs/database-diagram.md) | The actual current model, not the future simplified schema |
+| [Future enhancements](docs/future-improvements.md) | Deferred ideas, each only after a separate assignment |
 
-Училищният Етап 1 (концепция и техническа основа) е различен от началната работеща версия. Подготвени документи не означават консултантско одобрение, предоставен достъп или завършен продукт.
+School Stage 1 (concept and technical foundation) is distinct from the initial working version. Prepared documents do not mean consultant approval, provided access, or a finished product.
 
-## Структура
+## Structure
 
-Един solution: DishDrop/DishDrop.slnx. Всички проекти са net10.0.
+One solution: DishDrop/DishDrop.slnx. All projects are net10.0.
 
-| Проект | Отговорност |
+| Project | Responsibility |
 | --- | --- |
-| DishDrop.Web | MVC, Identity Razor Pages, startup/DI и изрични seed команди |
-| DishDrop.Data | ApplicationUser, entities/enums с атрибути, DataConstants, Fluent API в DbContext, migrations и seeder |
-| DishDrop.Core | Място за бъдещите бизнес услуги; зависи от Data |
-| DishDrop.UnitTests | xUnit проект без бизнес тестове на този етап |
-| DishDrop.IntegrationTests | HTTP smoke/Identity проверки и отделени SQL Server schema тестове |
+| DishDrop.Web | MVC, Identity Razor Pages, startup/DI, and explicit seed commands |
+| DishDrop.Data | ApplicationUser, entities/enums with attributes, DataConstants, Fluent API in DbContext, migrations, and seeder |
+| DishDrop.Core | Location for future business services; depends on Data |
+| DishDrop.UnitTests | xUnit project without business tests at this stage |
+| DishDrop.IntegrationTests | HTTP smoke/Identity checks and isolated SQL Server schema tests |
 
-## Изисквания и стартиране
+## Requirements and startup
 
-- .NET 10 SDK и достъп до NuGet.
-- Visual Studio с .NET 10/.slnx поддръжка и ASP.NET and web development workload.
-- SQL Server 2019+ или Windows LocalDB; за Linux тестовете се задава отделен SQL Server.
-- Docker е алтернатива за disposable SQL Server; не е нужен при LocalDB.
+- .NET 10 SDK and access to NuGet.
+- Visual Studio with .NET 10/.slnx support and the ASP.NET and web development workload.
+- SQL Server 2019+ or Windows LocalDB; a separate SQL Server is configured for Linux tests.
+- Docker is an alternative for disposable SQL Server; it is not needed with LocalDB.
 
-Командите по-долу са от корена на Git хранилището (папката с README):
+The commands below run from the Git repository root (the folder containing README):
 
 ~~~powershell
 dotnet restore DishDrop/DishDrop.slnx
@@ -51,12 +51,12 @@ dotnet build DishDrop/DishDrop.slnx --configuration Release --no-restore
 dotnet run --project DishDrop/DishDrop.Web --launch-profile https
 ~~~
 
-Във Visual Studio отворете DishDrop/DishDrop.slnx, задайте DishDrop.Web като
-Startup Project, изберете https и F5. При нужда доверете development HTTPS сертификата.
+In Visual Studio, open DishDrop/DishDrop.slnx, set DishDrop.Web as
+Startup Project, select https, and press F5. Trust the development HTTPS certificate if needed.
 
-## Конфигурация и безопасно създаване/upgrade на локална база
+## Configuration and safe creation/upgrade of a local database
 
-Върху DishDrop.Web → Manage User Secrets. Пример с измислено име на нова база:
+On DishDrop.Web → Manage User Secrets. Example with a fictitious name for a new database:
 
 ~~~json
 {
@@ -66,12 +66,12 @@ Startup Project, изберете https и F5. При нужда доверет�
 }
 ~~~
 
-Не презаписвайте други секрети. За съществуваща база първо направете backup и
-проверете сървъра/името. Запазен е Web UserSecretsId; DefaultConnection не е записан в appsettings.json и се задава изрично чрез User Secrets или средата.
-Production конфигурацията се подава отделно, например чрез environment
-ConnectionStrings__DefaultConnection. Пароли/ключове не се записват в Git.
+Do not overwrite other secrets. For an existing database, first make a backup and
+check the server/name. Web UserSecretsId is preserved; DefaultConnection is not stored in appsettings.json and is explicitly supplied through User Secrets or the environment.
+Production configuration is supplied separately, for example through environment
+ConnectionStrings__DefaultConnection. Passwords/keys are not stored in Git.
 
-Инсталирайте локалния tool само ако още липсва (папката .tools е игнорирана):
+Install the local tool only if it is still missing (the .tools folder is ignored):
 
 ~~~powershell
 dotnet tool install dotnet-ef --version 10.0.14 --tool-path .tools
@@ -80,24 +80,24 @@ $env:ASPNETCORE_ENVIRONMENT = "Development"
 ./.tools/dotnet-ef migrations script --idempotent --project DishDrop/DishDrop.Data --startup-project DishDrop/DishDrop.Web --configuration Release --no-build --output docs/sql/initial-business-schema.sql
 ~~~
 
-Прегледайте [предавания SQL](docs/sql/initial-business-schema.sql) и
-[описанието на миграциите](docs/database.md) преди прилагане. За нова локална
-база EF я създава с двете миграции. За база с оригиналната Identity схема
-прилага само новата, според __EFMigrationsHistory:
+Review the [supplied SQL](docs/sql/initial-business-schema.sql) and
+[migration description](docs/database.md) before applying it. For a new local
+database, EF creates it with both migrations. For a database with the original Identity schema,
+it applies only the new one, according to __EFMigrationsHistory:
 
 ~~~powershell
 ./.tools/dotnet-ef database update --project DishDrop/DishDrop.Data --startup-project DishDrop/DishDrop.Web --configuration Release --no-build
 ~~~
 
-Не използвайте EnsureCreated, database drop или изтриване на миграции като setup.
-Няма автоматични migrations при startup. Съществуващата Identity миграция и
-данните се запазват. Старите имена са празни/неизвестни; CreatedAtUtc при upgrade
-е моментът на upgrade, не историческа дата. Дублиран непразен NormalizedEmail
-спира миграцията с грешка 51000; не изтривайте/сливайте акаунти автоматично.
-Изяснете конфликтите преди повторно прилагане. SQL скриптът няма credentials
-или USE и трябва да се изпълни в правилната предварително избрана база.
+Do not use EnsureCreated, database drop, or migration deletion as setup.
+There are no automatic migrations at startup. The existing Identity migration and
+data are preserved. Old names are empty/unknown; CreatedAtUtc on upgrade
+is the upgrade time, not a historical date. A duplicate non-empty NormalizedEmail
+stops the migration with error 51000; do not delete/merge accounts automatically.
+Resolve conflicts before applying again. The SQL script has no credentials
+or USE and must run against the correct database selected in advance.
 
-Във Visual Studio Package Manager Console, с Web като Startup Project:
+In Visual Studio Package Manager Console, with Web as Startup Project:
 
 ~~~powershell
 Get-Migration -Project DishDrop.Data -StartupProject DishDrop.Web -NoConnect
@@ -105,112 +105,112 @@ Script-Migration -Idempotent -Project DishDrop.Data -StartupProject DishDrop.Web
 Update-Database -Project DishDrop.Data -StartupProject DishDrop.Web
 ~~~
 
-Проверете текущата директория на PMC при относителния Output път.
-Identity използва ApplicationUser, стандартни роли, RequireUniqueEmail=true и
-запазено RequireConfirmedAccount=true. Реален email provider не е добавян.
-Register/Manage са адаптирани само за имената и стандартните полета. Това е текущото поведение: началният договор предвижда deferred email confirmation и Customer права при регистрация в отделна задача, без масово EmailConfirmed=true.
+Check PMC's current directory when using the relative Output path.
+Identity uses ApplicationUser, standard roles, RequireUniqueEmail=true, and
+preserved RequireConfirmedAccount=true. No actual email provider has been added.
+Register/Manage are adapted only for names and standard fields. This is current behavior: the initial agreement provides for deferred email confirmation and Customer rights on registration in a separate task, without bulk EmailConfirmed=true.
 
-## Изрично seeding
+## Explicit seeding
 
-След migrations, с правилния DefaultConnection и Development environment:
+After migrations, with the correct DefaultConnection and Development environment:
 
 ~~~powershell
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet run --project DishDrop/DishDrop.Web --no-launch-profile -- --seed-reference
 ~~~
 
-Reference режимът в текущия код създава ролите, Демоград, три района, кухни и 14 алергена. Той още не е новото София/24 района seeding и не трябва да се представя като такова.
-Demo режимът изисква парола от user-secrets (заменете placeholder-а локално):
+Reference mode in the current code creates the roles, Демоград, three areas, cuisines, and 14 allergens. It is not yet the new Sofia/24-area seeding and must not be presented as such.
+Demo mode requires a password from user-secrets (replace the placeholder locally):
 
 ~~~powershell
 dotnet user-secrets set "Seed:DemoPassword" "<your-demo-password>" --project DishDrop/DishDrop.Web
 dotnet run --project DishDrop/DishDrop.Web --no-launch-profile -- --seed-demo
 ~~~
 
-Може да използвате environment Seed__DemoPassword вместо secrets, без да го
-записвате в скриптове/Git или да го отпечатвате. Паролата трябва да покрива
-стандартната Identity password policy. Без стойност demo users не се създават.
-Demo режимът се отказва извън Development/Testing; нищо не се seed-ва при обикновен startup.
+You may use environment Seed__DemoPassword instead of secrets, without
+storing it in scripts/Git or printing it. The password must satisfy
+the standard Identity password policy. Without a value, demo users are not created.
+Demo mode is refused outside Development/Testing; nothing is seeded during normal startup.
 
-Demo акаунти: customer@example.com, restaurant@example.com, employee@example.com,
-courier@example.com и admin@example.com. Всички са измислени, потвърдени и ползват
-зададената demo парола. Двата ресторанта имат собственик/служител, график, район,
-такса и менюта с варианти/опции/алергени. Няма demo поръчки.
-Повторно изпълнение не дублира записите и не сменя съществуващи пароли.
-Резервиран email, принадлежащ на друг акаунт, води до отказ, не до присвояване на роли.
-При зает restaurant demo slug се изискват доказано demo ownership и seed creation история;
-съмнителните съвпадения прекъсват и rollback-ват цялата операция, без промени по чуждия ресторант.
+Demo accounts: customer@example.com, restaurant@example.com, employee@example.com,
+courier@example.com, and admin@example.com. All are fictitious, confirmed, and use
+the supplied demo password. Both restaurants have an owner/employee, schedule, area,
+fee, and menus with variants/options/allergens. There are no demo orders.
+Repeated execution does not duplicate records or change existing passwords.
+A reserved email belonging to another account causes refusal, not role assignment.
+An occupied restaurant demo slug requires proven demo ownership and seed creation history;
+suspicious matches abort and roll back the entire operation without changes to the other restaurant.
 
-## Тестове и CI
+## Tests and CI
 
-Без база:
+Without a database:
 
 ~~~powershell
 dotnet test DishDrop/DishDrop.slnx --configuration Release --no-build --filter "Category!=Database"
 ~~~
 
-Всички тестове на Windows LocalDB (тестовете сами създават уникални disposable бази):
+All tests on Windows LocalDB (the tests create unique disposable databases themselves):
 
 ~~~powershell
 sqllocaldb start MSSQLLocalDB
 dotnet test DishDrop/DishDrop.slnx --configuration Release --no-build
 ~~~
 
-Само SQL Server тестове:
+SQL Server tests only:
 
 ~~~powershell
 dotnet test DishDrop/DishDrop.IntegrationTests --configuration Release --no-build --filter "Category=Database"
 ~~~
 
-За друг изолиран SQL Server задайте DISHDROP_TEST_SQL в средата на тестовия процес
-чрез локална секретна конфигурация. Пример без реални credentials:
+For another isolated SQL Server, set DISHDROP_TEST_SQL in the test process environment
+through local secret configuration. Example without real credentials:
 
 ~~~powershell
 $env:DISHDROP_TEST_SQL = "Server=localhost,1433;User ID=<test-login>;Password=<test-password>;TrustServerCertificate=True"
 dotnet test DishDrop/DishDrop.IntegrationTests --configuration Release --no-build --filter "Category=Database"
 ~~~
 
-Не насочвайте тестовете към production/чужд сървър. Нужни са CREATE/DROP DATABASE права.
-Тестовете игнорират името на база в настройката, създават DishDropTests_<guid> и
-почистват само собствените новосъздадени бази. Не докосват приложната база или
-чужди контейнери/volumes. При недостъпен SQL Server DB тестовете се провалят явно.
+Do not point tests at production/another party's server. CREATE/DROP DATABASE permissions are required.
+The tests ignore the database name in the setting, create DishDropTests_<guid>, and
+clean up only their own newly created databases. They do not touch the application database or
+other containers/volumes. If SQL Server is unavailable, DB tests fail explicitly.
 
-В тази документационна задача не са изпълнявани build или тестове. За актуален резултат използвайте горните команди или CI за конкретния commit; старите бройки/отчети не са текуща атестация.
+No build or tests have been run in this documentation task. For a current result, use the commands above or CI for the specific commit; old counts/reports are not current attestation.
 
-Съществуват HTTP/Identity, metadata, migration/constraint, rowversion, snapshot и seeder safety проверки. UnitTests още няма бизнес тестове; няма твърдение за coverage на бъдещи услуги. SQL тестовете използват disposable бази, а не EF InMemory.
+HTTP/Identity, metadata, migration/constraint, rowversion, snapshot, and seeder safety checks exist. UnitTests does not yet have business tests; there is no claim of coverage for future services. SQL tests use disposable databases, not EF InMemory.
 
-CI има restore/build/test job без база и отделен SQL Server 2022 integration job. Временната контейнерна парола се генерира/маскира; job-ът проверява, че DB тестовете са открити и не са skipped. Няма deployment или coverage threshold. Днешният статус на CI и приложната development база не са проверявани.
+CI has a restore/build/test job without a database and a separate SQL Server 2022 integration job. The temporary container password is generated/masked; the job checks that DB tests are discovered and not skipped. There is no deployment or coverage threshold. Today's CI status and the application development database have not been checked.
 
-## Ръчна проверка в SSMS
+## Manual check in SSMS
 
-Свържете правилната локална база и прегледайте:
-- __EFMigrationsHistory: оригиналната и AddInitialBusinessSchema миграция;
-- AspNetUsers: запазени IDs/акаунти, новите колони; стандартните Identity роли;
-- ключове, FK с NO ACTION, CHECK constraints и rowversion колони;
-- unique filtered индекси за default адрес, активен куриер, open assignment и email;
-- справочните/demo данни след изрично seeding и липсата на дубликати при повторение.
+Connect to the correct local database and review:
+- __EFMigrationsHistory: the original migration and AddInitialBusinessSchema;
+- AspNetUsers: preserved IDs/accounts, new columns; standard Identity roles;
+- keys, FK with NO ACTION, CHECK constraints, and rowversion columns;
+- unique filtered indexes for the default address, active courier, open assignment, and email;
+- reference/demo data after explicit seeding and the absence of duplicates on repetition.
 
-Не редактирайте директно историята на поръчки/плащания за функционална демонстрация.
-Проверете Home/Privacy, Register/Login и Manage във Visual Studio.
-HTTP test host проверките не заместват ръчна браузърна проверка.
+Do not directly edit order/payment history for a functional demonstration.
+Check Home/Privacy, Register/Login, and Manage in Visual Studio.
+HTTP test host checks do not replace a manual browser check.
 
-## Документация и оставаща работа
+## Documentation and remaining work
 
-- [Архитектура](docs/architecture.md)
-- [База, всички полета и ограничения](docs/database.md)
-- [ER диаграми по области](docs/database-diagram.md)
-- [Спецификация](docs/project-specification.md)
-- [План](docs/development-plan.md)
-- [План за промяна на базата](docs/database-change-plan.md)
-- [Отложени възможности](docs/future-improvements.md)
+- [Architecture](docs/architecture.md)
+- [Database, all fields and constraints](docs/database.md)
+- [ER diagrams by area](docs/database-diagram.md)
+- [Specification](docs/project-specification.md)
+- [Plan](docs/development-plan.md)
+- [Database change plan](docs/database-change-plan.md)
+- [Deferred capabilities](docs/future-improvements.md)
 
-Предстоят отделно одобрено опростяване на модела, началните account/approval/ownership услуги, каталог, количка, checkout, доставка/плащане, администрация и съответните MVC екрани/тестове. SQL ограниченията не реализират тези процеси. Модерация, поддръжка, известия, варианти/добавки и другото бъдещо надграждане не са задължителни за началната версия.
+Separately approved model simplification, initial account/approval/ownership services, catalog, cart, checkout, delivery/payment, administration, and the corresponding MVC screens/tests are upcoming. SQL constraints do not implement these processes. Moderation, support, notifications, variants/options, and other future enhancements are not mandatory for the initial version.
 
-WebApplicationFactory тестовете използват общ TestApplicationFactory. Той подава
-ConnectionStrings:DefaultConnection през host configuration преди Program да
-прочете стойността и винаги използва Testing, без локални User Secrets.
-HTTP тестовете получават фиктивна конфигурация и interceptor, който отказва
-DB connection. Registration тестът получава connection string само за своята
-disposable SQL база. Няма глобални environment промени между тестовете.
-DefaultConnection не е необходим в appsettings за изпълнение на тези тестове;
-нормалното приложение продължава да изисква собствена изрична конфигурация.
+WebApplicationFactory tests use a shared TestApplicationFactory. It supplies
+ConnectionStrings:DefaultConnection through host configuration before Program
+reads the value and always uses Testing, without local User Secrets.
+HTTP tests receive dummy configuration and an interceptor that refuses
+DB connection. The registration test receives a connection string only for its own
+disposable SQL database. There are no global environment changes between tests.
+DefaultConnection is not needed in appsettings to run these tests;
+the normal application continues to require its own explicit configuration.

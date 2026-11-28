@@ -1,32 +1,32 @@
-# Одобрен целеви модел на базата — Q6
+# Approved database target model — Q6
 
-## Статус и граници
+## Status and boundaries
 
-Потребителят одобри като начална цел структурата по-долу след решенията Q1–Q5 и Q7. Това е бъдещият модел, а не текущата схема или разрешение за създаване/прилагане на миграции. Промените по реализацията се възлагат отделно. Следващи изменения се обсъждат и документират.
+The user approved the structure below as the initial target after decisions Q1–Q5 and Q7. This is the future model, not the current schema or permission to create/apply migrations. Implementation changes are assigned separately. Subsequent changes are discussed and documented.
 
-**21 бизнес + 7 стандартни Identity таблици = 28 приложни таблици.** Служебната `__EFMigrationsHistory` е допълнителна. Преходни legacy/архивни структури може да останат до проверен пренос; 28 не е условие за незабавен DROP.
+**21 business + 7 standard Identity tables = 28 application tables.** The infrastructure table `__EFMigrationsHistory` is additional. Transitional legacy/archive structures may remain until verified transfer; 28 is not a condition for immediate DROP.
 
-Текущата схема е в [database.md](database.md) и [database-diagram.md](database-diagram.md). За конфликти, данни и последователност вижте [database-change-plan.md](database-change-plan.md); продуктовите правила и Q4 са в [project-specification.md](project-specification.md).
+The current schema is in [database.md](database.md) and [database-diagram.md](database-diagram.md). For conflicts, data, and sequence, see [database-change-plan.md](database-change-plan.md); product rules and Q4 are in [project-specification.md](project-specification.md).
 
-## Identity и акаунти
+## Identity and accounts
 
-Запазват се `AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetRoleClaims`, `AspNetUserLogins`, `AspNetUserTokens`. Запазват се стандартните Identity ключове, password hashes, stamps и връзки; няма отделни Customer/Admin таблици.
+`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetRoleClaims`, `AspNetUserLogins`, `AspNetUserTokens` are preserved. Standard Identity keys, password hashes, stamps, and relationships are preserved; no separate Customer/Admin tables.
 
-`ApplicationUser` запазва `FirstName`, `LastName`, `PhoneNumber`, `CreatedAtUtc`, `IsActive` и получава `IsBlockPending`. Одобрените входни правила са Q4. Legacy ограниченията се променят едва след диагностика; например историческо име над 50 символа не се отрязва автоматично.
+`ApplicationUser` retains `FirstName`, `LastName`, `PhoneNumber`, `CreatedAtUtc`, `IsActive` and receives `IsBlockPending`. Approved input rules are Q4. Legacy constraints are changed only after diagnostics; for example, a historical name over 50 characters is not automatically truncated.
 
-- `IsActive=true, IsBlockPending=false`: няма заявено блокиране.
-- `IsActive=true, IsBlockPending=true`: новата работа и клиентските защитени действия са забранени; допуска се само договореното довършване на вече приетите поръчки/назначената доставка. Това състояние не запазва Customer правата.
-- Окончателно блокиране: `IsActive=false`, приключено pending състояние и прекратени активни сесии. При липса на текуща работа настъпва веднага.
-- При собственик чакаме всички вече приети поръчки да стигнат „Готова за вземане“; при доставчик — приключването на назначената доставка. Заявяването и приключването се координират с конкурентните checkout/accept/claim действия; enum/flag сам не налага процеса.
-- Admin има само Admin. Стандартната релация за роли остава; валидните комбинации се налагат и на сървъра. Без масово преназначаване на legacy роли.
+- `IsActive=true, IsBlockPending=false`: no blocking has been requested.
+- `IsActive=true, IsBlockPending=true`: new work and protected customer actions are prohibited; only the agreed completion of already accepted orders/the assigned delivery is permitted. This state does not retain Customer rights.
+- Final blocking: `IsActive=false`, ended pending state, and terminated active sessions. It occurs immediately if there is no current work.
+- For an owner, we wait for all already accepted orders to reach “Готова за вземане”; for a courier, completion of the assigned delivery. Requesting and finalizing blocking are coordinated with concurrent checkout/accept/claim actions; an enum/flag alone does not enforce the process.
+- Admin has only Admin. The standard role relationship remains; valid combinations are enforced on the server as well. No bulk reassignment of legacy roles.
 
-Не се добавят нови продуктови преходи за блокирането. Вече договореният административен неуспех при неполучена след вземане поръчка остава приложим; не се дава на Admin право за „Доставена“.
+No new product transitions are added for blocking. The already agreed administrative failure for an order not received after pickup remains applicable; Admin is not granted the right to set “Доставена”.
 
-## Бизнес таблици и целеви полета
+## Business tables and target fields
 
-Таблицата е описание на целта. Запазените имена не означават запазване на старите продуктови ограничения. Използват се настоящите типове/FK, освен одобрените промени; имената на новите технически колони са за конкретизиране в миграционния дизайн, без разширяване на обхвата.
+The table describes the target. Preserved names do not mean preserving old product constraints. Current types/FK are used except for approved changes; names of new technical columns are to be specified in the migration design without expanding scope.
 
-| № | Таблица | Целеви полета |
+| № | Table | Target fields |
 | --- | --- | --- |
 | 1 | `DeliveryArea` | `Id`, `Name`, `NormalizedName`, `IsActive` |
 | 2 | `CustomerAddress` | `Id`, `UserId`, `DeliveryAreaId`, `StreetAddress`, `Entrance`, `Floor`, `Apartment`, `DeliveryInstructions` |
@@ -50,50 +50,50 @@
 | 20 | `DeliveryAssignmentHistory` | `Id`, `DeliveryId`, `CourierId`, `AssignedAtUtc`, `ReleasedAtUtc`, `ReleaseReason` |
 | 21 | `DeliveryStatusHistory` | `Id`, `DeliveryId`, `FromStatus`, `ToStatus`, `ChangedByUserId`, `ChangedAtUtc`, `Reason` |
 
-`OrderDeliveryAddress.Building` и останалите исторически адресни полета се запазват за четене на стари snapshots, независимо че няма отделно Building поле във формуляра/CustomerAddress. Не се променят изпратени адреси при премахване на клиентски адрес.
+`OrderDeliveryAddress.Building` and the other historical address fields are preserved for reading old snapshots, even though there is no separate Building field in the form/CustomerAddress. Submitted addresses are not changed when a customer address is removed.
 
-`OrderItem.UnitPrice` е порционната цена за нови поръчки; `LineTotal = UnitPrice * Quantity`. Няма автоматично преобразуване на исторически вариант/добавки към нова единична цена. Старите snapshots и текстове се запазват чрез отделно одобрен пренос, преходно четене или архив.
+`OrderItem.UnitPrice` is the portion price for new orders; `LineTotal = UnitPrice * Quantity`. No automatic conversion of historical variants/options to a new unit price. Old snapshots and texts are preserved through separately approved transfer, transitional reading, or archive.
 
-В `DeliveryAssignmentHistory` са нужни извършители на поемане и освобождаване. Сегашната таблица няма отделни actor FK за всяко действие; необходимото техническо допълнение се описва в миграционния дизайн, включително неизвестните legacy извършители. Не се предполага, че CourierId е авторът на административно освобождаване.
+`DeliveryAssignmentHistory` needs actors for claiming and release. The current table has no separate actor FK for each action; the required technical addition is described in the migration design, including unknown legacy actors. CourierId is not assumed to be the actor of an administrative release.
 
-## Връзки и ограничения
+## Relationships and constraints
 
-- `Restaurant.OwnerId → AspNetUsers.Id` с unique OwnerId: един owner/един ресторант. Текущи конфликти блокират преноса; не се избира първият owner.
-- София е единственият град; `City` отпада. `DeliveryArea` съдържа официално сверени 24 района с уникално нормализирано име. `Restaurant.DeliveryAreaId` е районът на физическия адрес, а `RestaurantDeliveryArea` е покритието за доставка.
-- `CustomerAddress → User, DeliveryArea`; CustomerAddress няма Label/IsDefault/Building. Улица и номер са в StreetAddress; Entrance/Floor/Apartment/DeliveryInstructions са незадължителни.
-- `RestaurantWorkingPeriod` запазва Id и има UNIQUE RestaurantId/DayOfWeek, ден 0..6 и ClosesAt > OpensAt. Липсващ запис означава почивен ден. Няма нощни интервали.
-- Свързващите таблици за райони запазват съставните си ключове. Не се премахват механично NONCLUSTERED настройките при дълги Identity ключове.
-- `MenuCategory.RestaurantId → Restaurant.Id`; уникално NormalizedName в ресторанта. Отделна Menu таблица няма.
-- `Dish.MenuCategoryId → MenuCategory.Id`; Price и PortionText заменят вариантите. Снимката е URL; алергените са текст в Description.
-- `Cart.UserId` е unique; RestaurantId може да е NULL за празна количка. `CartItem → Cart, Dish`; цяло Quantity 1..99. Всички позиции са от ресторанта на количката, проверено в услугата.
-- `Order → Customer, Restaurant`; OrderNumber и CheckoutToken са unique. Запазват се hash защитата, snapshots, сумите, валутата и RowVersion.
-- `OrderDeliveryAddress.OrderId` е PK/FK; пази получател, район и адрес като snapshot. Няма FK към CustomerAddress.
-- `OrderItem → Order, Dish`; запазва копие на името и цената. Използваното ястие се деактивира, а не се изтрива.
-- `Payment.OrderId` и `Delivery.OrderId` са unique. CashOnDelivery остава единственият метод.
-- Най-много една активна доставка на Courier и едно отворено назначаване на Delivery; запазват се concurrency и filtered-index защитите със съгласувани enum значения.
-- Историите запазват връзките си към поръчка/доставка/кандидатура и извършителите. Причини, моменти и вече получени пари не се заличават.
-- Домейн FK са NO ACTION; Identity cascade връзките остават стандартните. Историческите записи не се изтриват през приложението.
+- `Restaurant.OwnerId → AspNetUsers.Id` with unique OwnerId: one owner/one restaurant. Current conflicts block transfer; the first owner is not selected.
+- Sofia is the only city; `City` is removed. `DeliveryArea` contains 24 officially verified districts with a unique normalized name. `Restaurant.DeliveryAreaId` is the area of the physical address, while `RestaurantDeliveryArea` is delivery coverage.
+- `CustomerAddress → User, DeliveryArea`; CustomerAddress has no Label/IsDefault/Building. Street and number are in StreetAddress; Entrance/Floor/Apartment/DeliveryInstructions are optional.
+- `RestaurantWorkingPeriod` retains Id and has UNIQUE RestaurantId/DayOfWeek, day 0..6, and ClosesAt > OpensAt. A missing record means a day off. No overnight intervals.
+- Area join tables retain their composite keys. NONCLUSTERED settings for long Identity keys are not mechanically removed.
+- `MenuCategory.RestaurantId → Restaurant.Id`; unique NormalizedName within the restaurant. No separate Menu table.
+- `Dish.MenuCategoryId → MenuCategory.Id`; Price and PortionText replace variants. The image is a URL; allergens are text in Description.
+- `Cart.UserId` is unique; RestaurantId may be NULL for an empty cart. `CartItem → Cart, Dish`; integer Quantity 1..99. All line items are from the cart's restaurant, checked in the service.
+- `Order → Customer, Restaurant`; OrderNumber and CheckoutToken are unique. Hash protection, snapshots, amounts, currency, and RowVersion are preserved.
+- `OrderDeliveryAddress.OrderId` is PK/FK; retains recipient, area, and address as a snapshot. No FK to CustomerAddress.
+- `OrderItem → Order, Dish`; retains a copy of the name and price. A used dish is deactivated rather than deleted.
+- `Payment.OrderId` and `Delivery.OrderId` are unique. CashOnDelivery remains the only method.
+- At most one active delivery per Courier and one open assignment per Delivery; concurrency and filtered-index protections are preserved with consistent enum values.
+- Histories retain their links to order/delivery/application and actors. Reasons, times, and already collected money are not erased.
+- Domain FK are NO ACTION; Identity cascade relationships remain standard. Historical records are not deleted through the application.
 
-Новите входни стойности спазват одобрения Q4: име/фамилия 2–50, restaurant/dish имена 2–100, category име 2–50, ресторантско описание 10–1000, описание на ястие 5–1000, PortionText 1–50, Dish.Price 0,01–999,99 EUR, ресторантска такса 0–99,99 EUR и Quantity 1–99. Парите са decimal с два знака. Съществуващите финансови snapshots не получават механично нови максимуми.
+New input values follow approved Q4: first/last name 2–50, restaurant/dish names 2–100, category name 2–50, restaurant description 10–1000, dish description 5–1000, PortionText 1–50, Dish.Price 0,01–999,99 EUR, restaurant fee 0–99,99 EUR, and Quantity 1–99. Money uses decimal with two places. Existing financial snapshots do not mechanically receive new maxima.
 
-## Какво отпада от целевия модел
+## What is removed from the target model
 
-City, RestaurantStaff, RestaurantScheduleException, RestaurantScheduleExceptionPeriod, CuisineType, RestaurantCuisineType, Menu, DishVariant, DishOptionGroup, DishOption, Allergen, DishAllergen, DishOptionAllergen, CartItemOption, OrderItemOption, Review, ReviewReply, SupportTicket, SupportTicketMessage, Notification и AuditLog: общо 21 от настоящите 42 бизнес таблици.
+City, RestaurantStaff, RestaurantScheduleException, RestaurantScheduleExceptionPeriod, CuisineType, RestaurantCuisineType, Menu, DishVariant, DishOptionGroup, DishOption, Allergen, DishAllergen, DishOptionAllergen, CartItemOption, OrderItemOption, Review, ReviewReply, SupportTicket, SupportTicketMessage, Notification, and AuditLog: 21 of the current 42 business tables in total.
 
-Отпадат минималната сума, таксите по райони, отделните ETA полета, ClosesNextDay, клиентските Label/IsDefault/Building и бележките към отделни cart/order позиции за новия модел. Премахването на legacy колони/таблици е след одобрен retention план, не вследствие само на този списък.
+The minimum amount, fees by area, separate ETA fields, ClosesNextDay, customer Label/IsDefault/Building, and notes on individual cart/order items are removed for the new model. Removal of legacy columns/tables follows an approved retention plan, not this list alone.
 
-## Оставащо продуктово уточнение преди реализацията
+## Remaining product clarification before implementation
 
-За вече изпратени, но неприети поръчки „Нова“ при спрян ресторант или заявено/окончателно блокиране на собственика няма договорена обработка. Q7 разрешава довършване само на вече приетите. Уточнението е в [спецификацията](project-specification.md); не се добавят автоматична отмяна, статус или права по предположение. То не променя одобрения списък таблици, но се решава преди съответната реализация.
+There is no agreed handling for already submitted but unaccepted “Нова” orders with a suspended restaurant or requested/final blocking of the owner. Q7 permits completion only of already accepted orders. The clarification is in the [specification](project-specification.md); no automatic cancellation, status, or permissions are added by assumption. It does not change the approved table list but is resolved before the corresponding implementation.
 
-## Конкретна следваща задача за Codex — технически дизайн, без DB промени
+## Specific next task for Codex — technical design, no DB changes
 
-Работи в подходящ отделен branch и запази потребителските промени. Прочети AGENTS, спецификацията, този модел, текущата схема и миграционния план.
+Work on a suitable separate branch and preserve user changes. Read AGENTS, the specification, this model, the current schema, and the migration plan.
 
-1. Свери целевите 21 бизнес/7 Identity таблици с действителните entities/context/migrations, seeder, тестове и SQL. Опиши всяка column/FK/index/check промяна.
-2. Подготви точен schema дизайн: нови имена/типове/nullability/defaults, Q4 към DataConstants, IsBlockPending и courier IsActive, assignment actor полета, снимки/URL и адресни snapshots. Не измисляй ограничения за непосочени полета.
-3. Предложи явен source→target enum mapping за Order/Delivery/Payment и histories, без пренареждане на старите числа и без предполагаемо успешно доставяне.
-4. Подготви списък на конфликтните legacy данни за отделна разрешена инвентаризация: owner, варианти/цени, такси, райони, графици, роли, snapshots и отпадащи данни. Не се свързвай към приложната база и не изтривай/сливай записи.
-5. Раздели реализацията на expand, одобрен backfill, ограничения и contract, с критерии за SQL upgrade проверки, атомарност, seeding и запазване на историята.
+1. Compare the target 21 business/7 Identity tables with the actual entities/context/migrations, seeder, tests, and SQL. Describe every column/FK/index/check change.
+2. Prepare an exact schema design: new names/types/nullability/defaults, Q4 to DataConstants, IsBlockPending and courier IsActive, assignment actor fields, images/URL, and address snapshots. Do not invent constraints for unspecified fields.
+3. Propose an explicit source→target enum mapping for Order/Delivery/Payment and histories without reordering old numbers or assuming successful delivery.
+4. Prepare a list of conflicting legacy data for a separate authorized inventory: owner, variants/prices, fees, areas, schedules, roles, snapshots, and removed data. Do not connect to the application database or delete/merge records.
+5. Divide implementation into expand, approved backfill, constraints, and contract, with criteria for SQL upgrade checks, atomicity, seeding, and history preservation.
 
-Резултатът е Markdown технически дизайн и отчет за неизяснените legacy mappings. Не създавай миграции или код, не редактирай SQL/config/secrets и не прилагай база в тази следваща подготвителна задача. Реализацията се възлага отделно след преглед на конкретния дизайн.
+The result is a Markdown technical design and a report on unresolved legacy mappings. Do not create migrations or code, edit SQL/config/secrets, or apply database changes in this next preparatory task. Implementation is assigned separately after review of the specific design.

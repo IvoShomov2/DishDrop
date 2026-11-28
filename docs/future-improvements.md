@@ -1,48 +1,48 @@
-# Бъдещо надграждане
+# Future enhancements
 
-Източник: `DishDrop_Badeshto_Nadgrazhdane.docx`, решения от 16.11.2026 г. Началната версия е определена в [project-specification.md](project-specification.md). Тези възможности **не са задължителни задачи за началната версия** и всяка изисква отделно решение и възлагане. Съществуващи таблици за тях не означават, че функциите са реализирани или одобрени за запазване в началния модел.
+Source: `DishDrop_Badeshto_Nadgrazhdane.docx`, decisions dated 16.11.2026. The initial version is defined in [project-specification.md](project-specification.md). These capabilities **are not mandatory tasks for the initial version**, and each requires a separate decision and assignment. Existing tables for them do not mean the features are implemented or approved for retention in the initial model.
 
-## Ресторанти и каталог
+## Restaurants and catalog
 
-- Няколко ресторанта на собственик: нов преглед на уникалния OwnerId, избор на ресторант в панела и ownership проверки.
-- Служители с отделни акаунти и ограничени разрешения: членство и конкретни права; глобална Restaurant роля не дава достъп до всички ресторанти.
-- Размери/варианти с отделни цени и количества, групи добавки и доплащания: нови форми, валидация и snapshots на изборите.
-- Няколко менюта, дневни интервали, работа през полунощ и празнични изключения: само при действителна нужда.
-- Качване на изображения вместо само URL: отделни правила за размер, формат, съхранение и право за промяна.
-- Филтри по кухня/оценки и по-богато сортиране. Началната версия остава с име, район и категории.
+- Multiple restaurants per owner: another review of the unique OwnerId, restaurant selection in the panel, and ownership checks.
+- Employees with separate accounts and limited permissions: membership and specific rights; a global Restaurant role does not provide access to all restaurants.
+- Sizes/variants with separate prices and quantities, option groups, and surcharges: new forms, validation, and snapshots of selections.
+- Multiple menus, daily intervals, overnight hours, and holiday exceptions: only when actually needed.
+- Image uploads instead of URL only: separate rules for size, format, storage, and permission to change.
+- Cuisine/rating filters and richer sorting. The initial version remains limited to name, area, and categories.
 
-## Клиентски функции
+## Customer features
 
-- Отзиви след изпълнена поръчка, оценки, официален отговор и модерация.
-- Любими ресторанти и удобства за повторно поръчване.
-- Отделна поддръжка със запитвания/съобщения. Attachments са допълнителна възможност, не автоматична част дори от тази бъдеща поддръжка.
+- Reviews after a completed order, ratings, an official reply, and moderation.
+- Favorite restaurants and conveniences for reordering.
+- Separate support with inquiries/messages. Attachments are an additional capability, not an automatic part even of this future support.
 
-## Комуникация и email
+## Communication and email
 
-- Реално email потвърждение с Identity token, изпращане и повторно изпращане на писма.
-- Предварителен план за старите непотвърдени акаунти преди включване на RequireConfirmedAccount. Няма масово EmailConfirmed=true.
-- Известия в сайта, статусни имейли и обновяване в реално време, отделени от задължителната история и status rules.
-- Mobile push и самостоятелно мобилно приложение са по-далечни идеи. Адаптивният браузърен интерфейс остава основа.
+- Actual email confirmation with an Identity token, sending and resending emails.
+- An advance plan for old unconfirmed accounts before enabling RequireConfirmedAccount. No bulk EmailConfirmed=true.
+- In-site notifications, status emails, and real-time updates, separate from mandatory history and status rules.
+- Mobile push and a standalone mobile app are more distant ideas. The responsive browser interface remains the foundation.
 
-## География, доставки и плащания
+## Geography, deliveries, and payments
 
-- Други градове и по-прецизно обслужване на адреси с ясни град–район връзки и видимост.
-- Карти, GPS, geocoding, разстояния и прогнозно пристигане.
-- Различни такси по район/разстояние, групиране на доставки и няколко активни доставки на доставчик. Това изисква преразглеждане на assignment модела и защитните индекси.
-- Онлайн плащания чрез платежен доставчик: потвърждение, неуспех, повторени известия и възстановяване на суми.
-- Бакшиши, промокодове и финансово разплащане с ресторанти/доставчици. DeliveryFee не е автоматично възнаграждение.
+- Other cities and more precise address coverage with clear city–area relationships and visibility.
+- Maps, GPS, geocoding, distances, and estimated arrival.
+- Different fees by area/distance, grouping deliveries, and multiple active deliveries per courier. This requires reconsidering the assignment model and protective indexes.
+- Online payments through a payment provider: confirmation, failure, repeated notifications, and refunds.
+- Tips, promo codes, and financial settlement with restaurants/couriers. DeliveryFee is not automatic courier compensation.
 
-## Проследимост и решения без автоматичен статус
+## Traceability and decisions without automatic status
 
-- Общ AuditLog може да се добави след решение кои събития, за колко време и за кого се пазят. **Историята на поръчки, доставки и плащания е част от началната версия**, не е отложена с AuditLog.
-- Минимална сума за поръчка не е начално изискване. Връщането ѝ изисква ново продуктово решение.
-- По решен Q5 началната версия включва информация за алергени като текст в описанието на ястието, без отделни таблици/списък за избор. Структуриран allergen каталог би бил ново отделно разширение. Старите данни се обработват само по одобрен миграционен план.
+- A general AuditLog may be added after deciding which events to retain, for how long, and for whom. **Order, delivery, and payment history is part of the initial version**, not deferred with AuditLog.
+- A minimum order amount is not an initial requirement. Reintroducing it requires a new product decision.
+- Under resolved Q5, the initial version includes allergen information as text in the dish description, without separate tables/a selection list. A structured allergen catalog would be a new separate enhancement. Old data is handled only under an approved migration plan.
 
-## Ред за отделно разширение
+## Sequence for a separate enhancement
 
-1. Първо се довършва провереният основен процес от регистрация до доставена и платена поръчка, с контрол на достъпа и историята.
-2. Разширението получава собствено описание: потребност, роли, позволени и забранени действия, критерии за приемане.
-3. Оценяват се база/данни, услуги, UI и тестове. Миграцията се планира преди изпълнение.
-4. След отделно одобрение се актуализират спецификация, план, DB описание и диаграми и се възлага конкретна задача в branch.
+1. First complete the verified main process from registration to a delivered and paid order, with access control and history.
+2. Give the enhancement its own description: need, roles, permitted and prohibited actions, acceptance criteria.
+3. Assess database/data, services, UI, and tests. Plan the migration before execution.
+4. After separate approval, update the specification, plan, DB description, and diagrams, and assign a specific task on a branch.
 
-Нито този документ, нито наличието на стари entities разрешава автоматично възстановяване на сложния модел или добавяне на таблици „за всеки случай“. Публикуване, работа на друг компютър и училищни финални проверки остават за отделно планиране по действителното задание.
+Neither this document nor the presence of old entities authorizes automatically restoring the complex model or adding tables “just in case.” Publishing, running on another computer, and final school checks remain subject to separate planning under the actual assignment.

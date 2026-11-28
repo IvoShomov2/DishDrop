@@ -1,24 +1,24 @@
-# Правила за работа по DishDrop
+# Rules for working on DishDrop
 
-- Изпълнявай само възложената задача. Планът за бъдещи функции не разрешава реализацията им.
-- Работи в отделен branch за конкретната задача. Ако подходящ branch вече е създаден, продължи в него.
-- Не прави commit, push или merge без изрична инструкция.
-- Променяй само файловете, необходими за възложената задача.
-- Не добавяй функции, слоеве, библиотеки, repository framework или общи абстракции без обсъждане.
-- При неуточнено продуктово решение попитай. Не превръщай предложение или отворен въпрос в одобрено правило.
-- Разграничавай текущ код, договорена начална работеща версия и бъдещо надграждане.
-- Продуктовият обхват е в [спецификацията](docs/project-specification.md); отложените идеи са в [future-improvements.md](docs/future-improvements.md).
-- Текущата схема е описана в [docs/database.md](docs/database.md) и [docs/database-diagram.md](docs/database-diagram.md). Статусът на предложените промени се следи в [docs/database-change-plan.md](docs/database-change-plan.md); не ги приемай за приложени без проверка на кода и миграциите.
-- Запазвай Web/Core/Data и двата тестови проекта с настоящите зависимости. Core не зависи от Web.
-- Web съдържа HTTP/UI и ViewModels/FormModels. Услугите с интерфейси са в Core, групирани по функционалност; DB entities, enums, DataConstants и контекстът са в Data.
-- Контролерите обработват HTTP и извикват услуги. Бизнес правилата и заявките към DbContext са в услугите. Views показват подадените модели.
-- Интерфейсът и реализацията на услугата стоят заедно в `Core/Services/<функционалност>`.
-- Не използвай DB entities директно като модели за входни MVC форми.
-- Запазвай традиционния стил: namespaces със скоби, традиционни конструктори, четимо оформление, `ICollection<T>` с `new List<T>()`, атрибути и DataConstants в entities, допълнителен Fluent API директно в `OnModelCreating` след `base.OnModelCreating`.
-- Не създавай празни папки, услуги или модели само заради примерна структура в документацията.
-- Не променяй миграции, данни, secrets или Identity настройки като странична промяна. Не пресъздавай база и не избирай автоматично изтриване на съществуващи данни.
-- Проверявай Git статуса и запазвай несвързаните потребителски промени. Не използвай reset/clean/force checkout или автоматичен stash за премахването им.
-- Изпълнявай подходящите проверки и отчитай реалните резултати и непроведените проверки. Не представяй schema тестове като реализирани бизнес процеси или coverage на бъдещи услуги.
-- При задачи само за Markdown проверявай съдържанието, вътрешните линкове и Git diff; не са нужни build, тестове или DB connection.
-- Училищният Етап 1 е концепция и техническа основа, различен от началната работеща версия. Не твърди одобрение или предоставен достъп от/за консултанта без потвърждение.
+- Perform only the assigned task. The plan for future features does not authorize their implementation.
+- Work on a separate branch for the specific task. If a suitable branch already exists, continue on it.
+- Do not commit, push, or merge without an explicit instruction.
+- Change only the files needed for the assigned task.
+- Do not add features, layers, libraries, a repository framework, or general abstractions without discussion.
+- Ask about unspecified product decisions. Do not turn a proposal or an open question into an approved rule.
+- Distinguish between current code, the agreed initial working version, and future enhancements.
+- The product scope is in the [specification](docs/project-specification.md); deferred ideas are in [future-improvements.md](docs/future-improvements.md).
+- The current schema is described in [docs/database.md](docs/database.md) and [docs/database-diagram.md](docs/database-diagram.md). The status of proposed changes is tracked in [docs/database-change-plan.md](docs/database-change-plan.md); do not assume they have been applied without checking the code and migrations.
+- Preserve Web/Core/Data and both test projects with their current dependencies. Core does not depend on Web.
+- Web contains HTTP/UI and ViewModels/FormModels. Services and their interfaces are in Core, grouped by functionality; DB entities, enums, DataConstants, and the context are in Data.
+- Controllers handle HTTP and call services. Business rules and queries to DbContext belong in services. Views display the supplied models.
+- The service interface and implementation reside together in `Core/Services/<функционалност>`.
+- Do not use DB entities directly as input models for MVC forms.
+- Preserve the traditional style: block-scoped namespaces, traditional constructors, readable formatting, `ICollection<T>` with `new List<T>()`, attributes and DataConstants in entities, and additional Fluent API directly in `OnModelCreating` after `base.OnModelCreating`.
+- Do not create empty folders, services, or models just for an example structure in the documentation.
+- Do not change migrations, data, secrets, or Identity settings as an incidental change. Do not recreate a database or automatically choose to delete existing data.
+- Check Git status and preserve unrelated user changes. Do not use reset/clean/force checkout or an automatic stash to remove them.
+- Run appropriate checks and report actual results and checks not performed. Do not present schema tests as implemented business processes or coverage of future services.
+- For Markdown-only tasks, check content, internal links, and Git diff; a build, tests, and DB connection are not needed.
+- School Stage 1 is the concept and technical foundation, distinct from the initial working version. Do not claim approval or access provided by/to the consultant without confirmation.
 

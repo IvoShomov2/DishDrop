@@ -1,97 +1,97 @@
-# База данни на DishDrop
+# DishDrop database
 
-> **Текуща схема, не целевият опростен модел.** Описани са реалните entities, mappings и запазени миграции. Опростяването по Word документите от 16.11.2026 г. е само планирано и още не е приложено: вижте [database-change-plan.md](database-change-plan.md). Актуалният продуктов договор е в [project-specification.md](project-specification.md), а отложените възможности — във [future-improvements.md](future-improvements.md). Историческите проверки по-долу не са ново изпълнение или потвърждение за приложната база в тази Markdown задача.
+> **Current schema, not the target simplified model.** Describes actual entities, mappings, and preserved migrations. Simplification under the Word documents dated 16.11.2026 is only planned and has not yet been applied: see [database-change-plan.md](database-change-plan.md). The current product agreement is in [project-specification.md](project-specification.md), and deferred capabilities are in [future-improvements.md](future-improvements.md). Historical checks below are not a new run or confirmation of the application database in this Markdown task.
 
-## Статус и общи решения
+## Status and general decisions
 
-Моделът е реализиран в Data с атрибути в entities, DataConstants за дължини,
-SQL типове и CHECK/filter изрази, и допълнителен Fluent API директно в
-ApplicationDbContext.OnModelCreating, групиран по области без отделни Configure методи.
-Required/MaxLength, Table/Column, Key/ForeignKey и Timestamp са в entities.
-Precision запазва оригиналните precision/scale facets заедно с Column SQL типа.
-Nullable свойствата не получават Required. SQL CHECK ограниченията остават
-изрично регистрирани в DbContext, без заместване с Range.
-Съставните PK (включително NONCLUSTERED), relationships с NO ACTION, индекси,
-defaults и стандартните Identity key lengths също се задават там след base.OnModelCreating.
-Има 42 нови бизнес таблици и разширена AspNetUsers; стандартните
-AspNetRoles, AspNetUserRoles, AspNetUserClaims, AspNetUserLogins, AspNetUserTokens и
-AspNetRoleClaims са запазени. ApplicationUser наследява IdentityUser със string ключ.
-Другите ключове са int IDENTITY, освен съставните PK и PK/FK записите.
-Съставните PK на RestaurantStaff и CourierDeliveryArea са NONCLUSTERED:
-nvarchar(450) + int може да надвиши 900-byte clustered key лимита. Така
-оригиналната максимална дължина на Identity ключа остава поддържана;
-това е проверено с 450-character user ID върху SQL Server.
-Всяка FK има явна navigation property; няма неочаквани shadow FK.
+The model is implemented in Data with attributes in entities, DataConstants for lengths,
+SQL types and CHECK/filter expressions, and additional Fluent API directly in
+ApplicationDbContext.OnModelCreating, grouped by area without separate Configure methods.
+Required/MaxLength, Table/Column, Key/ForeignKey, and Timestamp are in entities.
+Precision preserves the original precision/scale facets together with the Column SQL type.
+Nullable properties do not receive Required. SQL CHECK constraints remain
+explicitly registered in DbContext, without replacement by Range.
+Composite PK (including NONCLUSTERED), relationships with NO ACTION, indexes,
+defaults, and standard Identity key lengths are also set there after base.OnModelCreating.
+There are 42 new business tables and an extended AspNetUsers; standard
+AspNetRoles, AspNetUserRoles, AspNetUserClaims, AspNetUserLogins, AspNetUserTokens, and
+AspNetRoleClaims are preserved. ApplicationUser inherits IdentityUser with a string key.
+Other keys are int IDENTITY, except composite PK and PK/FK records.
+Composite PK for RestaurantStaff and CourierDeliveryArea are NONCLUSTERED:
+nvarchar(450) + int may exceed the 900-byte clustered key limit. Thus
+the original maximum Identity key length remains supported;
+this was checked with a 450-character user ID on SQL Server.
+Each FK has an explicit navigation property; no unexpected shadow FK.
 
-Парите са decimal(18,2); PortionQuantity е decimal(18,3). Начална валута EUR,
-кодът е точно три главни ASCII букви. CheckoutToken е uniqueidentifier,
-CheckoutRequestHash е 64 hex знака (бъдещ SHA-256 hash на канонизирана заявка).
-datetime2 полетата с Utc са UTC по договор; SQL типът не пази timezone.
-Бъдещите услуги трябва да подават UTC. Работното време е time и date,
-локално за Europe/Sofia; DayOfWeek е .NET Sunday=0 до Saturday=6.
-Няма GPS/geocoding и автоматична проверка на улица спрямо район.
+Money is decimal(18,2); PortionQuantity is decimal(18,3). Initial currency EUR,
+the code is exactly three uppercase ASCII letters. CheckoutToken is uniqueidentifier,
+CheckoutRequestHash is 64 hex characters (future SHA-256 hash of a canonicalized request).
+datetime2 fields with Utc are UTC by agreement; the SQL type does not retain a timezone.
+Future services must supply UTC. Working hours use time and date,
+local to Europe/Sofia; DayOfWeek is .NET Sunday=0 through Saturday=6.
+No GPS/geocoding or automatic verification of a street against an area.
 
-Всеки enum се пази като int с изрично зададени, непренареждаеми числови стойности
-и CHECK за домейна. Това проверява допустимата стойност, а не преходите.
+Each enum is stored as int with explicitly assigned numeric values that must not be reordered
+and a domain CHECK. This checks the allowed value, not transitions.
 DeliveryStatus: AwaitingCourier=0, Assigned=1, PickedUp=2, Delivered=3, Failed=4,
-Cancelled=5. Индексът върху CourierId използва SQL Server predicate
-`[Status] IN (1, 2)`; той е приложен и доказан върху LocalDB SQL Server.
+Cancelled=5. The CourierId index uses the SQL Server predicate
+`[Status] IN (1, 2)`; it has been applied and proven on LocalDB SQL Server.
 
-## Изтриване и конкуренция
+## Deletion and concurrency
 
-Всички FK на бизнес модела, включително към ApplicationUser, са NO ACTION.
-Физическо изтриване на използван каталог/акаунт/поръчка се отказва от SQL Server.
-Така няма multiple cascade paths и не се заличават финансови/доставни/админ истории.
-Оригиналните вътрешни Identity cascade връзки са непроменени.
-Деактивирайте използваните каталогови записи. Изтриване на цял агрегат, ако бъде
-необходимо за празна количка, изисква явна операция за зависимостите.
+All business-model FK, including those to ApplicationUser, are NO ACTION.
+Physical deletion of a used catalog/account/order is refused by SQL Server.
+This avoids multiple cascade paths and erasure of financial/delivery/admin histories.
+The original internal Identity cascade relationships are unchanged.
+Deactivate used catalog records. Deleting a whole aggregate, if
+needed for an empty cart, requires an explicit operation for dependencies.
 
-RowVersion е SQL Server rowversion (8-byte concurrency token) при Restaurant,
-CourierProfile, Dish, Cart, Order, Payment, Delivery, Review и SupportTicket.
-EF отказва stale update с DbUpdateConcurrencyException. Това не замества
-транзакционната координация между агрегати. Няма механични IsDeleted/timestamps
-или rowversion по свързващите таблици. Съществуващият Identity ConcurrencyStamp остава.
+RowVersion is SQL Server rowversion (8-byte concurrency token) on Restaurant,
+CourierProfile, Dish, Cart, Order, Payment, Delivery, Review, and SupportTicket.
+EF refuses a stale update with DbUpdateConcurrencyException. This does not replace
+transactional coordination between aggregates. No mechanical IsDeleted/timestamps
+or rowversion on join tables. Existing Identity ConcurrencyStamp remains.
 
-## Identity и миграции
+## Identity and migrations
 
-RequireUniqueEmail=true и filtered unique EmailIndex за непразен NormalizedEmail.
-NULL/празни legacy стойности остават разрешени. Имената са NOT NULL с max 100.
-За старите потребители FirstName/LastName получават празен низ (неизвестни),
-IsActive=true, CreatedAtUtc=момента на upgrade-а, а не измислена историческа дата.
-Register изисква имена; Manage позволява попълването им. Новите имена не се
-извличат от email. RequireConfirmedAccount=true е запазено. Ролите са стандартни
-Identity роли, много към много; RoleNames съдържа четирите централни имена.
-Регистрацията не дава привилегировани роли; бъдещото provisioning/authorization
-трябва да използва отделни операции. IsActive е моделно поле; административният
-процес за блокиране/отнемане на сесии още не е реализиран.
+RequireUniqueEmail=true and a filtered unique EmailIndex for non-empty NormalizedEmail.
+NULL/empty legacy values remain permitted. Names are NOT NULL with max 100.
+For old users, FirstName/LastName receive an empty string (unknown),
+IsActive=true, CreatedAtUtc=upgrade time, not a fabricated historical date.
+Register requires names; Manage allows them to be filled in. New names are not
+derived from email. RequireConfirmedAccount=true is preserved. Roles are standard
+Identity roles, many-to-many; RoleNames contains the four central names.
+Registration does not grant privileged roles; future provisioning/authorization
+must use separate operations. IsActive is a model field; the administrative
+blocking/session-revocation process is not yet implemented.
 
-Запазена е 00000000000000_CreateIdentitySchema. Новата миграция е
-20261114175432_AddInitialBusinessSchema. Up няма DropTable/DropColumn, а само
-заменя EmailIndex с уникален индекс, добавя четири user колони и бизнес таблиците.
-Преди промени се проверяват duplicate nonempty NormalizedEmail и се хвърля SQL
-грешка 51000 с диагностика; няма автоматично сливане/изтриване.
-Down е разрушителен rollback на новата схема и не е начин за поправка на данни.
+00000000000000_CreateIdentitySchema is preserved. The new migration is
+20261114175432_AddInitialBusinessSchema. Up has no DropTable/DropColumn and only
+replaces EmailIndex with a unique index, adds four user columns, and adds business tables.
+Before changes, duplicate nonempty NormalizedEmail values are checked and a SQL
+error 51000 is thrown with diagnostics; no automatic merging/deletion.
+Down is a destructive rollback of the new schema and is not a way to repair data.
 
-Предаваният идемпотентен скрипт е [sql/initial-business-schema.sql](sql/initial-business-schema.sql).
-Съдържа двете миграции и проверки по __EFMigrationsHistory, без credentials,
-пароли, demo акаунти или connection string. Двукратно изпълнение е тествано.
-Изпълнява се в предварително избрана база; няма USE/CREATE DATABASE.
-Startup няма EnsureCreated или автоматични migrations.
+The supplied idempotent script is [sql/initial-business-schema.sql](sql/initial-business-schema.sql).
+It contains both migrations and checks against __EFMigrationsHistory, without credentials,
+passwords, demo accounts, or a connection string. Running it twice has been tested.
+It runs in a database selected in advance; no USE/CREATE DATABASE.
+Startup has no EnsureCreated or automatic migrations.
 
-## Каталог на таблиците
+## Table catalog
 
-По-долу ? означава nullable. Останалите полета са NOT NULL; int PK е IDENTITY,
-освен PK/FK. sN е nvarchar(N), byte[] RowVersion е rowversion.
-Всички FK по-долу са NO ACTION. EF създава и стандартни FK индекси, ако не са
-покрити от PK/друг индекс. Посочените допълнителни индекси са явните в конфигурациите.
-При AspNetUsers са изброени само новите полета; стандартните Identity полета
-(Id, UserName, Email, hashes, stamps, lockout и др.) остават без загуба.
+Below, ? means nullable. Other fields are NOT NULL; int PK is IDENTITY,
+except PK/FK. sN means nvarchar(N), byte[] RowVersion is rowversion.
+All FK below are NO ACTION. EF also creates standard FK indexes if they are not
+covered by a PK/another index. Listed additional indexes are those explicitly defined in configurations.
+Only new fields are listed for AspNetUsers; standard Identity fields
+(Id, UserName, Email, hashes, stamps, lockout, etc.) remain without loss.
 
 ### ApplicationUser → AspNetUsers
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | FirstName | s100 |  |
 | LastName | s100 |  |
@@ -104,20 +104,20 @@ UNIQUE EmailIndex WHERE NormalizedEmail IS NOT NULL AND NormalizedEmail <> N''.
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | Name | s100 |  |
 | NormalizedName | s100 |  |
 | IsActive | bool |  |
 
-Индекси: UNIQUE NormalizedName.
+Indexes: UNIQUE NormalizedName.
 
 ### DeliveryArea
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | CityId | int | City (City) |
@@ -125,13 +125,13 @@ PK: Id.
 | NormalizedName | s100 |  |
 | IsActive | bool |  |
 
-Индекси: UNIQUE CityId,NormalizedName.
+Indexes: UNIQUE CityId,NormalizedName.
 
 ### CustomerAddress
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | UserId | s450 | ApplicationUser (User) |
@@ -145,13 +145,13 @@ PK: Id.
 | DeliveryInstructions | s1000? |  |
 | IsDefault | bool |  |
 
-Индекси: UNIQUE UserId WHERE [IsDefault] = 1.
+Indexes: UNIQUE UserId WHERE [IsDefault] = 1.
 
 ### Restaurant
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | CityId | int | City (City) |
@@ -169,9 +169,9 @@ PK: Id.
 | CreatedAtUtc | DateTime |  |
 | RowVersion | byte[] |  |
 
-Индекси: UNIQUE Slug.
+Indexes: UNIQUE Slug.
 
-CHECK правила:
+CHECK rules:
 
 - MinimumOrder: `[MinimumOrderAmount] >= 0`
 - Preparation: `[EstimatedPreparationMinutes] > 0`
@@ -181,7 +181,7 @@ CHECK правила:
 
 PK: RestaurantId, UserId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | RestaurantId | int | Restaurant (Restaurant) |
 | UserId | s450 | ApplicationUser (User) |
@@ -189,7 +189,7 @@ PK: RestaurantId, UserId.
 | IsActive | bool |  |
 | CreatedAtUtc | DateTime |  |
 
-CHECK правила:
+CHECK rules:
 
 - StaffRole: `[StaffRole] BETWEEN 0 AND 1`
 
@@ -197,7 +197,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | RestaurantId | int | Restaurant (Restaurant) |
@@ -206,9 +206,9 @@ PK: Id.
 | ClosesAt | TimeOnly |  |
 | ClosesNextDay | bool |  |
 
-Индекси: RestaurantId,DayOfWeek.
+Indexes: RestaurantId,DayOfWeek.
 
-CHECK правила:
+CHECK rules:
 
 - Period: `([ClosesNextDay] = 0 AND [ClosesAt] > [OpensAt]) OR ([ClosesNextDay] = 1 AND [ClosesAt] < [OpensAt])`
 - DayOfWeek: `[DayOfWeek] BETWEEN 0 AND 6`
@@ -217,20 +217,20 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | RestaurantId | int | Restaurant (Restaurant) |
 | Date | DateOnly |  |
 | IsClosed | bool |  |
 
-Индекси: UNIQUE RestaurantId,Date.
+Indexes: UNIQUE RestaurantId,Date.
 
 ### RestaurantScheduleExceptionPeriod
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | RestaurantScheduleExceptionId | int | RestaurantScheduleException (RestaurantScheduleException) |
@@ -238,7 +238,7 @@ PK: Id.
 | ClosesAt | TimeOnly |  |
 | ClosesNextDay | bool |  |
 
-CHECK правила:
+CHECK rules:
 
 - Period: `([ClosesNextDay] = 0 AND [ClosesAt] > [OpensAt]) OR ([ClosesNextDay] = 1 AND [ClosesAt] < [OpensAt])`
 
@@ -246,14 +246,14 @@ CHECK правила:
 
 PK: RestaurantId, DeliveryAreaId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | RestaurantId | int | Restaurant (Restaurant) |
 | DeliveryAreaId | int | DeliveryArea (DeliveryArea) |
 | DeliveryFee | decimal |  |
 | IsActive | bool |  |
 
-CHECK правила:
+CHECK rules:
 
 - Fee: `[DeliveryFee] >= 0`
 
@@ -261,20 +261,20 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | Name | s100 |  |
 | NormalizedName | s100 |  |
 | IsActive | bool |  |
 
-Индекси: UNIQUE NormalizedName.
+Indexes: UNIQUE NormalizedName.
 
 ### RestaurantCuisineType
 
 PK: RestaurantId, CuisineTypeId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | RestaurantId | int | Restaurant (Restaurant) |
 | CuisineTypeId | int | CuisineType (CuisineType) |
@@ -283,7 +283,7 @@ PK: RestaurantId, CuisineTypeId.
 
 PK: UserId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | UserId | s450 | ApplicationUser (User) |
 | ApprovalStatus | ApprovalStatus |  |
@@ -293,7 +293,7 @@ PK: UserId.
 | ApprovedAtUtc | DateTime? |  |
 | RowVersion | byte[] |  |
 
-CHECK правила:
+CHECK rules:
 
 - ApprovalStatus: `[ApprovalStatus] BETWEEN 0 AND 2`
 - VehicleType: `[VehicleType] BETWEEN 0 AND 2`
@@ -302,7 +302,7 @@ CHECK правила:
 
 PK: CourierId, DeliveryAreaId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | CourierId | s450 | CourierProfile (Courier) |
 | DeliveryAreaId | int | DeliveryArea (DeliveryArea) |
@@ -311,7 +311,7 @@ PK: CourierId, DeliveryAreaId.
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | RestaurantId | int | Restaurant (Restaurant) |
@@ -321,9 +321,9 @@ PK: Id.
 | ChangedAtUtc | DateTime |  |
 | Reason | s1000 |  |
 
-Индекси: RestaurantId,ChangedAtUtc.
+Indexes: RestaurantId,ChangedAtUtc.
 
-CHECK правила:
+CHECK rules:
 
 - FromStatus: `[FromStatus] IS NULL OR [FromStatus] BETWEEN 0 AND 2`
 - ToStatus: `[ToStatus] BETWEEN 0 AND 2`
@@ -332,7 +332,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | CourierId | s450 | CourierProfile (Courier) |
@@ -342,9 +342,9 @@ PK: Id.
 | ChangedAtUtc | DateTime |  |
 | Reason | s1000 |  |
 
-Индекси: CourierId,ChangedAtUtc.
+Indexes: CourierId,ChangedAtUtc.
 
-CHECK правила:
+CHECK rules:
 
 - FromStatus: `[FromStatus] IS NULL OR [FromStatus] BETWEEN 0 AND 2`
 - ToStatus: `[ToStatus] BETWEEN 0 AND 2`
@@ -353,7 +353,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | RestaurantId | int | Restaurant (Restaurant) |
@@ -362,13 +362,13 @@ PK: Id.
 | IsActive | bool |  |
 | DisplayOrder | int |  |
 
-Индекси: RestaurantId,DisplayOrder.
+Indexes: RestaurantId,DisplayOrder.
 
 ### MenuCategory
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | MenuId | int | Menu (Menu) |
@@ -377,13 +377,13 @@ PK: Id.
 | IsActive | bool |  |
 | DisplayOrder | int |  |
 
-Индекси: UNIQUE MenuId,NormalizedName.
+Indexes: UNIQUE MenuId,NormalizedName.
 
 ### Dish
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | MenuCategoryId | int | MenuCategory (MenuCategory) |
@@ -396,13 +396,13 @@ PK: Id.
 | CreatedAtUtc | DateTime |  |
 | RowVersion | byte[] |  |
 
-Индекси: MenuCategoryId,DisplayOrder.
+Indexes: MenuCategoryId,DisplayOrder.
 
 ### DishVariant
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | DishId | int | Dish (Dish) |
@@ -415,9 +415,9 @@ PK: Id.
 | IsAvailable | bool |  |
 | DisplayOrder | int |  |
 
-Индекси: UNIQUE DishId,NormalizedName.
+Indexes: UNIQUE DishId,NormalizedName.
 
-CHECK правила:
+CHECK rules:
 
 - Price: `[Price] > 0`
 - Portion: `([PortionQuantity] IS NULL AND [PortionUnit] IS NULL) OR ([PortionQuantity] IS NOT NULL AND [PortionUnit] IS NOT NULL AND [PortionQuantity] > 0)`
@@ -427,7 +427,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | DishId | int | Dish (Dish) |
@@ -437,7 +437,7 @@ PK: Id.
 | IsActive | bool |  |
 | DisplayOrder | int |  |
 
-CHECK правила:
+CHECK rules:
 
 - Selections: `[MinSelections] >= 0 AND [MinSelections] <= [MaxSelections] AND [MaxSelections] > 0`
 
@@ -445,7 +445,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | DishOptionGroupId | int | DishOptionGroup (DishOptionGroup) |
@@ -455,7 +455,7 @@ PK: Id.
 | IsAvailable | bool |  |
 | DisplayOrder | int |  |
 
-CHECK правила:
+CHECK rules:
 
 - Price: `[AdditionalPrice] >= 0`
 
@@ -463,19 +463,19 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | Code | s30 |  |
 | Name | s150 |  |
 
-Индекси: UNIQUE Code.
+Indexes: UNIQUE Code.
 
 ### DishAllergen
 
 PK: DishId, AllergenId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | DishId | int | Dish (Dish) |
 | AllergenId | int | Allergen (Allergen) |
@@ -484,7 +484,7 @@ PK: DishId, AllergenId.
 
 PK: DishOptionId, AllergenId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | DishOptionId | int | DishOption (DishOption) |
 | AllergenId | int | Allergen (Allergen) |
@@ -493,7 +493,7 @@ PK: DishOptionId, AllergenId.
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | UserId | s450 | ApplicationUser (User) |
@@ -501,13 +501,13 @@ PK: Id.
 | UpdatedAtUtc | DateTime |  |
 | RowVersion | byte[] |  |
 
-Индекси: UNIQUE UserId.
+Indexes: UNIQUE UserId.
 
 ### CartItem
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | CartId | int | Cart (Cart) |
@@ -515,7 +515,7 @@ PK: Id.
 | Quantity | int |  |
 | SpecialInstructions | s1000? |  |
 
-CHECK правила:
+CHECK rules:
 
 - Quantity: `[Quantity] BETWEEN 1 AND 99`
 
@@ -523,7 +523,7 @@ CHECK правила:
 
 PK: CartItemId, DishOptionId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | CartItemId | int | CartItem (CartItem) |
 | DishOptionId | int | DishOption (DishOption) |
@@ -532,7 +532,7 @@ PK: CartItemId, DishOptionId.
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderNumber | s40 |  |
@@ -554,9 +554,9 @@ PK: Id.
 | PickupPhoneSnapshot | s30 |  |
 | RowVersion | byte[] |  |
 
-Индекси: UNIQUE OrderNumber; UNIQUE CheckoutToken; CustomerId,CreatedAtUtc; RestaurantId,Status,CreatedAtUtc.
+Indexes: UNIQUE OrderNumber; UNIQUE CheckoutToken; CustomerId,CreatedAtUtc; RestaurantId,Status,CreatedAtUtc.
 
-CHECK правила:
+CHECK rules:
 
 - Amounts: `[Subtotal] >= 0 AND [DeliveryFee] >= 0 AND [TotalAmount] = [Subtotal] + [DeliveryFee]`
 - Currency: `LEN([CurrencyCode]) = 3 AND [CurrencyCode] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^A-Z]%'`
@@ -567,7 +567,7 @@ CHECK правила:
 
 PK: OrderId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | OrderId | int | Order (Order) |
 | DeliveryAreaId | int | DeliveryArea (DeliveryArea) |
@@ -586,7 +586,7 @@ PK: OrderId.
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderId | int | Order (Order) |
@@ -599,7 +599,7 @@ PK: Id.
 | LineTotal | decimal |  |
 | SpecialInstructions | s1000? |  |
 
-CHECK правила:
+CHECK rules:
 
 - Amounts: `[BaseUnitPrice] > 0 AND [OptionsUnitPrice] >= 0 AND [LineTotal] = ([BaseUnitPrice] + [OptionsUnitPrice]) * [Quantity]`
 - Quantity: `[Quantity] BETWEEN 1 AND 99`
@@ -608,7 +608,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderItemId | int | OrderItem (OrderItem) |
@@ -616,9 +616,9 @@ PK: Id.
 | NameSnapshot | s150 |  |
 | AdditionalPrice | decimal |  |
 
-Индекси: UNIQUE OrderItemId,DishOptionId.
+Indexes: UNIQUE OrderItemId,DishOptionId.
 
-CHECK правила:
+CHECK rules:
 
 - Price: `[AdditionalPrice] >= 0`
 
@@ -626,7 +626,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderId | int | Order (Order) |
@@ -636,9 +636,9 @@ PK: Id.
 | ChangedAtUtc | DateTime |  |
 | Reason | s1000 |  |
 
-Индекси: OrderId,ChangedAtUtc.
+Indexes: OrderId,ChangedAtUtc.
 
-CHECK правила:
+CHECK rules:
 
 - FromStatus: `[FromStatus] IS NULL OR [FromStatus] BETWEEN 0 AND 8`
 - ToStatus: `[ToStatus] BETWEEN 0 AND 8`
@@ -647,7 +647,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderId | int | Order (Order) |
@@ -659,9 +659,9 @@ PK: Id.
 | CollectedByUserId | s450? | ApplicationUser (CollectedByUser) |
 | RowVersion | byte[] |  |
 
-Индекси: UNIQUE OrderId.
+Indexes: UNIQUE OrderId.
 
-CHECK правила:
+CHECK rules:
 
 - Amount: `[Amount] >= 0`
 - Currency: `LEN([CurrencyCode]) = 3 AND [CurrencyCode] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^A-Z]%'`
@@ -672,7 +672,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderId | int | Order (Order) |
@@ -685,9 +685,9 @@ PK: Id.
 | DeliveredAtUtc | DateTime? |  |
 | RowVersion | byte[] |  |
 
-Индекси: UNIQUE OrderId; UNIQUE CourierId WHERE [Status] IN (1, 2).
+Indexes: UNIQUE OrderId; UNIQUE CourierId WHERE [Status] IN (1, 2).
 
-CHECK правила:
+CHECK rules:
 
 - Courier: `([Status] = 0 AND [CourierId] IS NULL) OR ([Status] IN (1, 2, 3, 4) AND [CourierId] IS NOT NULL) OR [Status] = 5`
 - Status: `[Status] BETWEEN 0 AND 5`
@@ -696,7 +696,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | DeliveryId | int | Delivery (Delivery) |
@@ -705,9 +705,9 @@ PK: Id.
 | ReleasedAtUtc | DateTime? |  |
 | ReleaseReason | s1000? |  |
 
-Индекси: UNIQUE DeliveryId WHERE [ReleasedAtUtc] IS NULL.
+Indexes: UNIQUE DeliveryId WHERE [ReleasedAtUtc] IS NULL.
 
-CHECK правила:
+CHECK rules:
 
 - Release: `[ReleasedAtUtc] IS NULL OR [ReleasedAtUtc] >= [AssignedAtUtc]`
 
@@ -715,7 +715,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | DeliveryId | int | Delivery (Delivery) |
@@ -725,9 +725,9 @@ PK: Id.
 | ChangedAtUtc | DateTime |  |
 | Reason | s1000 |  |
 
-Индекси: DeliveryId,ChangedAtUtc.
+Indexes: DeliveryId,ChangedAtUtc.
 
-CHECK правила:
+CHECK rules:
 
 - FromStatus: `[FromStatus] IS NULL OR [FromStatus] BETWEEN 0 AND 5`
 - ToStatus: `[ToStatus] BETWEEN 0 AND 5`
@@ -736,7 +736,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | OrderId | int | Order (Order) |
@@ -748,9 +748,9 @@ PK: Id.
 | ModerationStatus | ModerationStatus |  |
 | RowVersion | byte[] |  |
 
-Индекси: UNIQUE OrderId.
+Indexes: UNIQUE OrderId.
 
-CHECK правила:
+CHECK rules:
 
 - Ratings: `[RestaurantRating] BETWEEN 1 AND 5 AND ([DeliveryRating] IS NULL OR [DeliveryRating] BETWEEN 1 AND 5)`
 - ModerationStatus: `[ModerationStatus] BETWEEN 0 AND 1`
@@ -759,7 +759,7 @@ CHECK правила:
 
 PK: ReviewId.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | ReviewId | int | Review (Review) |
 | AuthorUserId | s450 | ApplicationUser (AuthorUser) |
@@ -768,7 +768,7 @@ PK: ReviewId.
 | UpdatedAtUtc | DateTime? |  |
 | ModerationStatus | ModerationStatus |  |
 
-CHECK правила:
+CHECK rules:
 
 - ModerationStatus: `[ModerationStatus] BETWEEN 0 AND 1`
 
@@ -776,7 +776,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | CreatedByUserId | s450 | ApplicationUser (CreatedByUser) |
@@ -789,9 +789,9 @@ PK: Id.
 | UpdatedAtUtc | DateTime |  |
 | RowVersion | byte[] |  |
 
-Индекси: CreatedByUserId,CreatedAtUtc; Status,UpdatedAtUtc.
+Indexes: CreatedByUserId,CreatedAtUtc; Status,UpdatedAtUtc.
 
-CHECK правила:
+CHECK rules:
 
 - Category: `[Category] BETWEEN 0 AND 3`
 - Status: `[Status] BETWEEN 0 AND 3`
@@ -800,7 +800,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | SupportTicketId | int | SupportTicket (SupportTicket) |
@@ -808,13 +808,13 @@ PK: Id.
 | Text | s4000 |  |
 | CreatedAtUtc | DateTime |  |
 
-Индекси: SupportTicketId,CreatedAtUtc.
+Indexes: SupportTicketId,CreatedAtUtc.
 
 ### Notification
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | RecipientUserId | s450 | ApplicationUser (RecipientUser) |
@@ -826,9 +826,9 @@ PK: Id.
 | CreatedAtUtc | DateTime |  |
 | ReadAtUtc | DateTime? |  |
 
-Индекси: RecipientUserId,CreatedAtUtc; RecipientUserId,CreatedAtUtc WHERE [ReadAtUtc] IS NULL.
+Indexes: RecipientUserId,CreatedAtUtc; RecipientUserId,CreatedAtUtc WHERE [ReadAtUtc] IS NULL.
 
-CHECK правила:
+CHECK rules:
 
 - Type: `[Type] BETWEEN 0 AND 4`
 
@@ -836,7 +836,7 @@ CHECK правила:
 
 PK: Id.
 
-| Поле | Тип | Връзка |
+| Field | Type | Relationship |
 | --- | --- | --- |
 | Id | int |  |
 | ActorUserId | s450? | ApplicationUser (ActorUser) |
@@ -847,169 +847,169 @@ PK: Id.
 | Reason | s1000? |  |
 | CorrelationId | s100? |  |
 
-Индекси: EntityType,EntityId,CreatedAtUtc; ActorUserId,CreatedAtUtc.
+Indexes: EntityType,EntityId,CreatedAtUtc; ActorUserId,CreatedAtUtc.
 
-## Правила на широкия модел и граници на DB гаранциите
+## Rules of the broad model and limits of DB guarantees
 
-Следващите точки описват стария широк модел и правилата, които самата схема
-не налага. Те не са актуален списък задачи за началната работеща версия.
-Staff, варианти/опции, minimum order, reviews/support/notifications и други
-отложени области не се реализират по този раздел; водеща е новата спецификация.
+The following points describe the old broad model and rules that the schema itself
+does not enforce. They are not a current task list for the initial working version.
+Staff, variants/options, minimum order, reviews/support/notifications, and other
+deferred areas are not implemented under this section; the new specification takes precedence.
 
-- Restaurant глобалната роля не дава достъп до всички ресторанти: изисква се
-  активно RestaurantStaff членство с подходящ StaffRole. Аналогично се проверяват
-  собственост и активност на профилите. Rejected означава отказано одобрение,
-  а не блокиране на вече одобрен участник.
-- RestaurantDeliveryArea трябва да е в същия град като Restaurant. Адресният град
-  се извежда от DeliveryArea; CustomerAddress няма дублиран CityId.
-- ScheduleException замества седмичния график за датата; затворен ден няма
-  интервали, няма застъпвания между периодите. CHECK проверява само положителен
-  интервал под 24 часа, включително през полунощ.
-- Публикувано ястие има поне един активен вариант; без размери се използва
-  „Стандартен“. Броят налични опции трябва да позволява min/max selections.
-  Една опция се избира веднъж на порция; цената е еднаква за всички варианти.
-- Количката е за един ресторант, празната може да няма RestaurantId. Смяната
-  изисква потвърждение. Различните конфигурации са отделни позиции; количката
-  не пази авторитетни цени, не резервира наличности. Variant/option принадлежността
-  и валидността на избора се проверяват от услугата, не чрез cross-table CHECK.
-- Checkout е транзакционен: преизчислява наличности, option цени, сборове между
-  таблици, минимална сума, район/график/одобрение и snapshots. Един token с различен
-  request hash се отхвърля; уникалният token сам не реализира идемпотентен checkout.
-  Snapshots не се синхронизират от каталога; няма FK към CustomerAddress.
-- Order: New → Accepted/Rejected от ресторанта; New → Cancelled от клиента;
-  Accepted → Preparing → Ready от ресторанта; Ready → Completed само при успешно
-  доставяне. Проблем след вземане → RequiresResolution. Администраторското
-  разрешаване → Failed или Completed само при съгласувани доставка и плащане.
-  Enum/CHECK не налагат тези преходи и не проверяват кой ги прави.
-- Delivery се създава при приемане на поръчката в бъдеща транзакция. Назначава се
-  само активен одобрен свободен куриер в района. При конкурентно приемане Delivery,
-  assignment и status histories се записват атомарно. Вземане само при Order.Ready.
-  Освобождаване преди вземане → AwaitingCourier и CourierId=NULL, със затворена
-  assignment история. След вземане проблемът изисква администратор. Успешното
-  приключване обновява Delivery, Order, Payment и histories в една транзакция.
-  Уникалните индекси са защитен механизъм, а не реализация на целия процес.
-- Payment е един запис на поръчка, CashOnDelivery. Сумата и валутата трябва да
-  съвпадат с Order; събраните пари не се заличават административно. DeliveryFee
-  не е куриерска заплата. Онлайн плащания/финансово разплащане са отложени.
-- Review се създава само от собственика на Completed поръчка. Авторът и ресторантът
-  се извеждат от Order; има един официален отговор с проверено staff право.
-- Support е достъпен за подател и администратори; връзката към поръчка и AssignedAdmin
-  изискват service authorization. Няма attachments. Notification е само в сайта.
-- AuditLog и histories се добавят от бъдещите операции. Няма DB механизъм, който
-  автоматично ги попълва или забранява всяка директна SQL редакция. Не се записват
-  пароли, tokens или чувствителни payload-и. CorrelationId е незадължителен текст.
+- The global Restaurant role does not grant access to all restaurants: active
+  RestaurantStaff membership with an appropriate StaffRole is required. Profile ownership
+  and activity are checked similarly. Rejected means approval was refused,
+  not blocking an already approved participant.
+- RestaurantDeliveryArea must be in the same city as Restaurant. The address city
+  is derived from DeliveryArea; CustomerAddress has no duplicate CityId.
+- ScheduleException replaces the weekly schedule for the date; a closed day has no
+  intervals, and periods do not overlap. CHECK verifies only a positive
+  interval under 24 hours, including overnight.
+- A published dish has at least one active variant; without sizes,
+  “Стандартен” is used. The number of available options must allow min/max selections.
+  An option is selected once per portion; its price is the same for all variants.
+- The cart is for one restaurant; an empty one may have no RestaurantId. Changing it
+  requires confirmation. Different configurations are separate line items; the cart
+  does not retain authoritative prices or reserve availability. Variant/option ownership
+  and selection validity are checked by the service, not a cross-table CHECK.
+- Checkout is transactional: it recalculates availability, option prices, cross-table
+  totals, minimum amount, area/schedule/approval, and snapshots. A token with a different
+  request hash is rejected; a unique token alone does not implement idempotent checkout.
+  Snapshots are not synchronized from the catalog; no FK to CustomerAddress.
+- Order: New → Accepted/Rejected by the restaurant; New → Cancelled by the customer;
+  Accepted → Preparing → Ready by the restaurant; Ready → Completed only on successful
+  delivery. Problem after pickup → RequiresResolution. Administrative
+  resolution → Failed or Completed only with consistent delivery and payment.
+  Enum/CHECK do not enforce these transitions or check who performs them.
+- Delivery is created on order acceptance in a future transaction. Only an active,
+  approved, free courier in the area is assigned. On concurrent acceptance, Delivery,
+  assignment, and status histories are saved atomically. Pickup only at Order.Ready.
+  Release before pickup → AwaitingCourier and CourierId=NULL, with closed
+  assignment history. After pickup, a problem requires an administrator. Successful
+  completion updates Delivery, Order, Payment, and histories in one transaction.
+  Unique indexes are a protective mechanism, not implementation of the entire process.
+- Payment is one record per order, CashOnDelivery. Amount and currency must
+  match Order; collected money is not administratively erased. DeliveryFee
+  is not a courier salary. Online payments/financial settlement are deferred.
+- Review is created only by the owner of a Completed order. Author and restaurant
+  are derived from Order; one official reply with verified staff permission.
+- Support is accessible to the submitter and administrators; the order link and AssignedAdmin
+  require service authorization. No attachments. Notification is in-site only.
+- AuditLog and histories are added by future operations. No DB mechanism
+  automatically populates them or prohibits every direct SQL edit. Passwords,
+  tokens, or sensitive payloads are not recorded. CorrelationId is optional text.
 
-## Seeding и проверка
+## Seeding and verification
 
-DatabaseSeeder е изричен, additive и транзакционен (Serializable). Не прилага миграции.
-Reference режимът създава 4 роли, измислен Демоград с 3 района, 3 кухни и 14 алергена
-със стабилни кодове. Demo режимът е разрешен от Web само в Development/Testing и
-само при Seed:DemoPassword. Без парола се изпълнява само reference частта.
-Demo акаунтите имат резервирани IDs dishdrop-demo-* и example.com emails;
-конфликт с чужд акаунт се отказва, паролите на съществуващите не се променят.
-При зает demo slug всички съвпадения се проверяват преди demo промените.
-Изискват се едновременно очакваният град, активно Owner членство на резервирания
-demo owner ID, очакваните Identity normalized email/user name и първоначална
-seed approval история от резервирания demo admin ID. Чужд активен Owner също
-води до отказ. Slug, име, град или demo membership сами по себе си не са
-достатъчно доказателство. При непълна принадлежност операцията хвърля ясно
-изключение; външната Serializable транзакция отменя и справочните записи.
-Не се присвояват чужди ресторанти и не се презаписва съдържание.
-Проверката използва съществуващи FK/история, без нови колони или миграция,
-и приема валидните demo записи от предишната версия на seeder-а.
-Има customer, restaurant owner, employee, courier и admin, два ресторанта,
-staff, график, обслужван район/такси, courier profile/район, менюта, категории,
-варианти, опции и allergens. Няма demo поръчки. Съществуващ demo каталог не се
-презаписва; повторен seed не е инструмент за поправка на ръчно променени данни.
+DatabaseSeeder is explicit, additive, and transactional (Serializable). It does not apply migrations.
+Reference mode creates 4 roles, fictitious Демоград with 3 areas, 3 cuisines, and 14 allergens
+with stable codes. Demo mode is permitted by Web only in Development/Testing and
+only with Seed:DemoPassword. Without a password, only the reference part is executed.
+Demo accounts have reserved IDs dishdrop-demo-* and example.com emails;
+a conflict with another account is refused; existing passwords are not changed.
+For an occupied demo slug, all matches are checked before demo changes.
+The expected city, active Owner membership of the reserved
+demo owner ID, expected Identity normalized email/user name, and initial
+seed approval history from the reserved demo admin ID are all required. Another active Owner also
+causes refusal. Slug, name, city, or demo membership alone are not
+sufficient proof. With incomplete provenance, the operation throws a clear
+exception; the outer Serializable transaction rolls back reference records as well.
+Other owners' restaurants are not appropriated and content is not overwritten.
+The check uses existing FK/history without new columns or a migration,
+and accepts valid demo records from the previous seeder version.
+There are customer, restaurant owner, employee, courier, and admin, two restaurants,
+staff, schedule, covered area/fees, courier profile/area, menus, categories,
+variants, options, and allergens. No demo orders. An existing demo catalog is not
+overwritten; repeated seeding is not a tool for repairing manually changed data.
 
-Тестовете използват нови DishDropTests_<guid> бази и изтриват само тези, които
-сами са създали. На Windows по подразбиране използват LocalDB; друг SQL Server се
-задава с DISHDROP_TEST_SQL. Началната база от connection string се заменя с master
-и новото уникално име. Нужни са права CREATE/DROP DATABASE на тестовия сървър.
-При липсващ SQL Server тестовете се провалят явно, не се пропускат.
-Няма EF InMemory заместител. Category=Database отделя DB тестовете; CI има отделен
-job със SQL Server 2022 контейнер и генерирана маскирана парола.
+Tests use new DishDropTests_<guid> databases and delete only those
+they created themselves. On Windows, LocalDB is used by default; another SQL Server is
+configured with DISHDROP_TEST_SQL. The initial database in the connection string is replaced with master
+and the new unique name. CREATE/DROP DATABASE permissions are needed on the test server.
+If SQL Server is missing, tests fail explicitly rather than being skipped.
+No EF InMemory substitute. Category=Database isolates DB tests; CI has a separate
+job with a SQL Server 2022 container and a generated masked password.
 
-Локално е проверен SQL Server LocalDB 15.0.4382.1: migrations от празна база,
-legacy upgrade/duplicate диагностика, уникалности/PK/FK/checks, snapshots/restrict,
-active courier/open assignment индекси, rowversion, repeat seeding, SQL script x2,
-registration и Identity страници. Подробните крайни бройки са в README.
-Docker daemon не беше наличен и GitHub runner не е изпълнен локално.
-Схемните тестове не заместват бъдещите service/authorization/workflow тестове.
+SQL Server LocalDB 15.0.4382.1 was checked locally: migrations from an empty database,
+legacy upgrade/duplicate diagnostics, uniqueness/PK/FK/checks, snapshots/restrict,
+active courier/open assignment indexes, rowversion, repeat seeding, SQL script x2,
+registration, and Identity pages. Detailed final counts are in README.
+Docker daemon was unavailable, and the GitHub runner was not run locally.
+Schema tests do not replace future service/authorization/workflow tests.
 
-Официални справки за използваните EF възможности:
-[индекси](https://learn.microsoft.com/en-us/ef/core/modeling/indexes),
-[миграции](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/managing),
+Official references for the EF capabilities used:
+[indexes](https://learn.microsoft.com/en-us/ef/core/modeling/indexes),
+[migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/managing),
 [Visual Studio PMC](https://learn.microsoft.com/en-us/ef/core/cli/powershell).
 
-## Проверка на организационното рефакториране
+## Verification of the organizational refactoring
 
-Изходно състояние: commit b5a455b, branch feature/database-foundation.
-Преди и след замяната на Configuration класовете е експортиран design-time
-релационният модел без DB connection: 49 таблици, 326 колони и 44 CHECK ограничения.
-Детерминираното сравнение включва имена/schema, типове/nullability, defaults и
-computed SQL, collation, PK/unique/FK с колони и delete behavior, индекси с filters,
-clustered/include/direction настройки, CHECK SQL, precision/scale/max lengths,
-value generation/save behavior, converters и concurrency/shadow свойства.
+Initial state: commit b5a455b, branch feature/database-foundation.
+Before and after replacing Configuration classes, the design-time
+relational model was exported without DB connection: 49 tables, 326 columns, and 44 CHECK constraints.
+The deterministic comparison includes names/schema, types/nullability, defaults and
+computed SQL, collation, PK/unique/FK with columns and delete behavior, indexes with filters,
+clustered/include/direction settings, CHECK SQL, precision/scale/max lengths,
+value generation/save behavior, converters, and concurrency/shadow properties.
 
-Експортите преди/след са byte-for-byte еднакви, SHA-256:
+Before/after exports are byte-for-byte identical, SHA-256:
 556D060629C4631A726836BE6C7953A7A9D78C6B8DC29402E13890269475C987.
-Генерираният CREATE SQL също е byte-for-byte еднакъв, SHA-256:
+Generated CREATE SQL is also byte-for-byte identical, SHA-256:
 7DB3B5973B8CC22A3DAE3D26B8729A44FBC70A54AEAD568E92ABACEB1E87D9F2.
 
-EF has-pending-model-changes потвърждава съвпадение със запазения snapshot.
-Съществуващите migrations, snapshot и предавания SQL script не са редактирани.
-Няма нова миграция и няма промяна на приложната база или user-secrets.
-SQL Server тестовете използват само новосъздадени disposable тестови бази.
+EF has-pending-model-changes confirms a match with the preserved snapshot.
+Existing migrations, snapshot, and supplied SQL script were not edited.
+No new migration and no change to the application database or user-secrets.
+SQL Server tests use only newly created disposable test databases.
 
-## Традиционен стил и обратни navigation properties
+## Traditional style and inverse navigation properties
 
-Рефакториране от commit 62aaf7f: namespaces със скоби, традиционен DbContext
-конструктор, DbSet get/set, атрибути и using static към DataConstants групите.
-Fluent API е директно в OnModelCreating, с отделни chained операции и
-описателни lambda имена. Required string initializers са null!; SQL defaults,
-nullable полетата, EUR и другите съществуващи initializers не са променени.
+Refactoring from commit 62aaf7f: block-scoped namespaces, traditional DbContext
+constructor, DbSet get/set, attributes, and using static for DataConstants groups.
+Fluent API is directly in OnModelCreating, with separate chained operations and
+descriptive lambda names. Required string initializers are null!; SQL defaults,
+nullable fields, EUR, and other existing initializers were not changed.
 
-Добавени са 67 обратни domain navigation properties и 4 колекции за съществуващите
-Identity връзки към ApplicationUser (UserClaims/UserLogins/UserTokens/UserRoles).
-Общо: 68 инициализирани ICollection<T> и 3 nullable one-to-one references:
-ApplicationUser.CourierProfile, Order.DeliveryAddress и Review.Reply.
-При няколко FK към потребител имената са отделни, например
-CreatedSupportTickets/AssignedSupportTickets и OrderStatusChanges/DeliveryStatusChanges.
-Restaurant.Menus, Menu.Categories, Dish.Variants/OptionGroups, Cart.Items и
-останалите обратни връзки използват съществуващите FK и explicit join entities.
+67 inverse domain navigation properties and 4 collections for existing
+Identity relationships to ApplicationUser (UserClaims/UserLogins/UserTokens/UserRoles) were added.
+Total: 68 initialized ICollection<T> and 3 nullable one-to-one references:
+ApplicationUser.CourierProfile, Order.DeliveryAddress, and Review.Reply.
+For multiple FK to a user, names are separate, for example
+CreatedSupportTickets/AssignedSupportTickets and OrderStatusChanges/DeliveryStatusChanges.
+Restaurant.Menus, Menu.Categories, Dish.Variants/OptionGroups, Cart.Items, and
+other inverse relationships use existing FK and explicit join entities.
 
-Запазена е EF cardinality, включително WithMany при Cart.User, Payment.Order,
-Delivery.Order и Review.Order, където SQL unique индекси ограничават броя.
-Затова обратните им свойства са колекции (Carts/Payments/Deliveries/Reviews).
-Domain NO ACTION и стандартното Identity CASCADE са непроменени.
+EF cardinality is preserved, including WithMany on Cart.User, Payment.Order,
+Delivery.Order, and Review.Order, where SQL unique indexes restrict the count.
+Therefore, their inverse properties are collections (Carts/Payments/Deliveries/Reviews).
+Domain NO ACTION and standard Identity CASCADE are unchanged.
 
-Преди/след: релационният export отново е byte-for-byte еднакъв, SHA-256
+Before/after: the relational export is again byte-for-byte identical, SHA-256
 556D060629C4631A726836BE6C7953A7A9D78C6B8DC29402E13890269475C987.
 CREATE SQL export: SHA-256
 7DB3B5973B8CC22A3DAE3D26B8729A44FBC70A54AEAD568E92ABACEB1E87D9F2.
-Запазени са 49 моделни таблици, 326 колони, 73 FK и 44 CHECK ограничения.
-Navigation metadata е разширена, релационната схема не е променена.
-NavigationMappingTests проверява правилните inverse/FK двойки, различните
-user relationships, инициализацията на колекциите и Identity delete behavior,
-без отваряне на DB connection.
+49 model tables, 326 columns, 73 FK, and 44 CHECK constraints are preserved.
+Navigation metadata is expanded; the relational schema is unchanged.
+NavigationMappingTests checks correct inverse/FK pairs, different
+user relationships, collection initialization, and Identity delete behavior,
+without opening a DB connection.
 
-## PR #2: seeder safety и точни отрицателни проверки
+## PR #2: seeder safety and precise negative checks
 
-DemoSeedingSafetyTests добавя осем SQL Server regression случая за двата demo slug-а,
-съвпадение/разлика в града, непълна принадлежност, чужд активен Owner и валидно
-повторно seeding след редакция на display полета. При отказ се сравняват хешове
-на всички persisted редове в 49-те моделни таблици, включително rowversion:
-чуждите записи/връзки остават непроменени и няма частично записани seed данни.
+DemoSeedingSafetyTests adds eight SQL Server regression cases for both demo slugs,
+matching/different city, incomplete provenance, another active Owner, and valid
+repeat seeding after editing display fields. On refusal, hashes are compared
+for all persisted rows in the 49 model tables, including rowversion:
+other owners' records/relationships remain unchanged, and there is no partially saved seed data.
 
-Всичките 22 сценария в DatabaseSchemaTests.SqlServer_RejectsInvalidData проверяват
-конкретен SQL error number (547 за CHECK/FK, 2601 за unique index, 2627 за PK)
-и точното constraint/index име в съобщението. Имената са сверени с
-AddInitialBusinessSchema и се проверяват и срещу реалния EF design-time mapping.
-Непознат сценарий се отказва явно. Тестът вече не приема произволна SqlException
-за доказателство, че целевото ограничение работи.
+All 22 scenarios in DatabaseSchemaTests.SqlServer_RejectsInvalidData check
+a specific SQL error number (547 for CHECK/FK, 2601 for unique index, 2627 for PK)
+and the exact constraint/index name in the message. Names are checked against
+AddInitialBusinessSchema and also against the actual EF design-time mapping.
+An unknown scenario is refused explicitly. The test no longer accepts an arbitrary SqlException
+as proof that the target constraint works.
 
-Локална проверка: Release build с 0 warnings/errors; 48 успешни integration
-теста (42 SQL Server, 6 без база), 0 skipped; няма pending model changes.
-Тестовете използват само disposable бази по съществуващия SqlTestDatabase механизъм.
-Приложната база, user-secrets, миграциите и snapshot-ът не са променяни.
+Local verification: Release build with 0 warnings/errors; 48 successful integration
+tests (42 SQL Server, 6 without a database), 0 skipped; no pending model changes.
+Tests use only disposable databases through the existing SqlTestDatabase mechanism.
+The application database, user-secrets, migrations, and snapshot were not changed.

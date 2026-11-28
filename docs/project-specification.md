@@ -1,191 +1,191 @@
-# Спецификация на началната работеща версия
+# Specification of the initial working version
 
-## Източници и статус
+## Sources and status
 
-Договореният продуктов обхват идва от предоставените `DishDrop_Etap_1_Nachalna_Versia.docx` и `DishDrop_Badeshto_Nadgrazhdane.docx`, решения от 16.11.2026 г. Word файловете са извън репото. Тук началният документ определя обхвата; вторият описва само [отложени разширения](future-improvements.md). Не е открито пряко противоречие между тях. Последващите изрично одобрени решения по Q1–Q5 и Q7 от обсъждането са водещи при разлика с първоначалния текст. Q6 е одобрен като целеви модел от 21 бизнес + 7 Identity таблици; вижте [database-target-model.md](database-target-model.md). Legacy mappings и техническият миграционен дизайн се преглеждат отделно; уточненията са само продуктов договор, не реализирано поведение.
+The agreed product scope comes from the supplied `DishDrop_Etap_1_Nachalna_Versia.docx` and `DishDrop_Badeshto_Nadgrazhdane.docx`, decisions dated 16.11.2026. The Word files are outside the repository. Here, the initial document defines the scope; the second describes only [deferred enhancements](future-improvements.md). No direct contradiction between them was found. Subsequent explicitly approved decisions on Q1–Q5 and Q7 from the discussion take precedence where they differ from the original text. Q6 is approved as a target model of 21 business + 7 Identity tables; see [database-target-model.md](database-target-model.md). Legacy mappings and the technical migration design are reviewed separately; the clarifications are only a product agreement, not implemented behavior.
 
-Всичко описано като начална версия по-долу е **цел за предстояща реализация**, а не отчет за работещи услуги. Сегашният код има по-сложна техническа основа и схема; разликите са в [database-change-plan.md](database-change-plan.md). Това е договорен обхват от обсъждането, а не твърдение за одобрение от дипломния консултант.
+Everything described below as the initial version is a **target for upcoming implementation**, not a report of working services. The current code has a more complex technical foundation and schema; the differences are in [database-change-plan.md](database-change-plan.md). This is agreed scope from the discussion, not a claim of approval by the diploma consultant.
 
-Училищният Етап 1 е концепция и техническа основа. Изразът „Етап 1 на реализацията“ в Word означава началната работеща версия и не изисква всички нейни екрани да са готови за училищния начален срок. В тази документация използваме отделните имена „училищен Етап 1“ и „начална работеща версия“.
+School Stage 1 is the concept and technical foundation. The expression “Stage 1 of implementation” in Word means the initial working version and does not require all its screens to be ready for the school's initial deadline. This documentation uses the distinct names “school Stage 1” and “initial working version.”
 
-## Цел и граници
+## Goal and boundaries
 
-Клиент поръчва храна от ресторант в София, собственикът обработва поръчката, а доставчикът я доставя и получава плащане в брой. Администраторът управлява кандидатури, спиране и проблемни случаи.
+A customer orders food from a restaurant in Sofia, the owner processes the order, and the courier delivers it and collects cash payment. The administrator manages applications, suspensions, and problem cases.
 
-- Един град: София. В началната работеща версия ще бъдат предварително въведени всичките 24 административни района на София като зони. Точният списък се сверява с официален източник при подготовката на бъдещото seeding; настоящата задача не го въвежда.
-- Един собственик има един ресторант и всеки ресторант има един собственик. Няма служители.
-- Каталогът е ресторант → категории → ястия. Думата „меню“ в интерфейса означава този каталог, а не отделна Menu entity.
-- Една цена на порция, без размери, варианти, платени добавки или минимална сума.
-- Една обща такса в евро за ресторанта, една активна доставка на доставчик и една ресторантска количка.
-- Без карти/GPS, чат/система за сигнали, отзиви, любими, филтри по кухня/рейтинг, отделни известия, статусни имейли или реалновременни обновявания.
+- One city: Sofia. In the initial working version, all 24 administrative districts of Sofia will be preloaded as areas. The exact list is checked against an official source when preparing future seeding; this task does not enter it.
+- One owner has one restaurant, and each restaurant has one owner. There are no employees.
+- The catalog is restaurant → categories → dishes. The word “меню” in the interface means this catalog, not a separate Menu entity.
+- One price per portion, without sizes, variants, paid options, or a minimum amount.
+- One common fee in euros per restaurant, one active delivery per courier, and one single-restaurant cart.
+- No maps/GPS, chat/ticket system, reviews, favorites, cuisine/rating filters, separate notifications, status emails, or real-time updates.
 
-## Регистрация, роли и кандидатстване
+## Registration, roles, and applications
 
-Техническите имена на четирите роли остават Customer, Restaurant (собственик), Courier и Admin.
+The technical names of the four roles remain Customer, Restaurant (owner), Courier, and Admin.
 
-| Акаунт/кандидатура | Договорено право или ограничение |
+| Account/application | Agreed permission or restriction |
 | --- | --- |
-| Публична регистрация | Всеки нов потребител получава клиентски права. Имейлът е задължителен и уникален. Няма публично предоставяне на Admin. |
-| Разрешени комбинации | Customer; Customer + Restaurant; Customer + Courier. Restaurant + Courier едновременно не се допуска. |
-| Admin | Създава се отделно и има само Admin. Не се комбинира с Customer, Restaurant или Courier и не кандидатства за тях. Ограничението се проверява на сървъра. |
-| Кандидат за собственик | Подават се име, описание, адрес и телефон на ресторанта. |
-| Кандидат за доставчик | Подават се телефон, превозно средство и обслужвани райони. |
-| Преди одобрение | Няма съответните допълнителни права. Наличието на профил/ресторант не е одобрение. |
-| Одобрение/отказ | Admin одобрява или отказва с причина. След отказ се редактира и изпраща същата заявка. Не се създава втори ресторант. |
-| Несъвместимост | Проверява се при кандидатстване и при одобрение, не само чрез скриване на UI. |
+| Public registration | Every new user receives customer rights. Email is required and unique. Admin is not granted publicly. |
+| Permitted combinations | Customer; Customer + Restaurant; Customer + Courier. Restaurant + Courier together is not permitted. |
+| Admin | Created separately and has only Admin. Does not combine with Customer, Restaurant, or Courier or apply for them. The restriction is checked on the server. |
+| Owner applicant | Submits the restaurant's name, description, address, and phone number. |
+| Courier applicant | Submits phone number, vehicle, and covered areas. |
+| Before approval | No corresponding additional rights. The existence of a profile/restaurant is not approval. |
+| Approval/rejection | Admin approves or rejects with a reason. After rejection, the same application is edited and submitted. A second restaurant is not created. |
+| Incompatibility | Checked during application and approval, not only by hiding UI. |
 
-Входът в началната версия няма да изисква потвърден email: предвижда се RequireConfirmedAccount=false в отделна задача. EmailConfirmed не се задава изкуствено на true. Реално email потвърждение е отложено; сегашната настройка в кода все още е true.
+Sign-in in the initial version will not require a confirmed email: RequireConfirmedAccount=false is planned in a separate task. EmailConfirmed is not artificially set to true. Actual email confirmation is deferred; the current setting in code is still true.
 
-**Приемане REG:** регистрацията дава само договорените клиентски права; дублиран email се отказва; входът работи без email confirmation според новата настройка; няма масово потвърждаване на стари акаунти; неодобрени/отказани кандидати не получават привилегии; повторното подаване използва същия запис; несъвместимите роли се отхвърлят на сървъра, включително при конкурентни действия.
+**Acceptance REG:** registration grants only the agreed customer rights; duplicate email is rejected; sign-in works without email confirmation under the new setting; no bulk confirmation of old accounts; unapproved/rejected applicants receive no privileges; resubmission uses the same record; incompatible roles are rejected on the server, including under concurrent actions.
 
-## Права на клиента
+## Customer rights
 
-Клиентът управлява собствените си име, телефон, адреси и количка, разглежда ресторантите/каталога, изпраща поръчки и вижда собствените си статуси и история. Може да отменя само поръчка „Нова“. Не редактира вече изпратената поръчка: отменя, когато е допустимо, и прави нова.
+The customer manages their own name, phone number, addresses, and cart, browses restaurants/the catalog, submits orders, and sees their own statuses and history. They may cancel only a “Нова” order. They do not edit an already submitted order: they cancel when permitted and place a new one.
 
-Само Customer не разрешава управление на ресторанти или доставки. Няма достъп до чужди адреси, колички и поръчки чрез подменен ID.
+Customer alone does not authorize restaurant or delivery management. There is no access to other users' addresses, carts, or orders through a substituted ID.
 
-**Приемане CUSTOMER:** всички действия са ограничени до текущия потребител; подмяна на ID/формуляр се отказва; клиентски права не предоставят owner/courier действия; отмяната след приемане се отказва. Собственикът може да поръчва като Customer от собствения си ресторант при същите checkout, доставка и cash правила — решен Q1.
+**Acceptance CUSTOMER:** all actions are limited to the current user; ID/form substitution is refused; customer rights do not grant owner/courier actions; cancellation after acceptance is refused. The owner may order as Customer from their own restaurant under the same checkout, delivery, and cash rules — resolved Q1.
 
-## Собственик и ресторант
+## Owner and restaurant
 
-Собственикът управлява само своя ресторант: информация, снимка чрез URL, график, райони, такса, категории, ястия и наличности. Може временно да спира новите поръчки. Вижда поръчките/историята само на своя ресторант, приема/отказва нова поръчка с причина при отказ и задава подготовката.
+The owner manages only their own restaurant: information, image via URL, schedule, areas, fee, categories, dishes, and availability. They may temporarily stop new orders. They see orders/history only for their own restaurant, accept/reject a new order with a reason for rejection, and set preparation.
 
-Не променя изпратени количества, цени и адреси, не назначава роли и не отбелязва доставката като изпълнена. Глобалната Restaurant роля сама не доказва собственост: бъдещите услуги проверяват OwnerId, одобрение и допустимост за конкретното действие. При само административно спрян ресторант собственикът може да обработи вече приетите поръчки до „Готова за вземане“ и запазва клиентските си права, ако акаунтът е активен и няма заявено блокиране. При заявено блокиране остава само разрешеното довършване по Q7; клиентските действия не са разрешени.
+They do not change submitted quantities, prices, or addresses, assign roles, or mark the delivery as completed. The global Restaurant role alone does not prove ownership: future services check OwnerId, approval, and eligibility for the specific action. With only administrative restaurant suspension, the owner may process already accepted orders through “Готова за вземане” and retains customer rights if the account is active and no blocking has been requested. When blocking is requested, only permitted completion under Q7 remains; customer actions are not permitted.
 
-**Приемане OWNER:** уникално owner–restaurant съответствие, включително при повторно кандидатстване; чужд restaurant/order ID се отказва; при само професионално спрян ресторант и активен акаунт без заявено блокиране собственикът запазва клиентските си права и може да довърши вече приетите поръчки до „Готова за вземане“; действията извън договорените статуси/полета се отказват. При заявено блокиране се запазва само разрешеното довършване по Q7; окончателното блокиране влиза в сила след него.
+**Acceptance OWNER:** unique owner–restaurant correspondence, including on reapplication; another owner's restaurant/order ID is refused; with only professional restaurant suspension and an active account without a blocking request, the owner retains customer rights and may finish already accepted orders through “Готова за вземане”; actions outside the agreed statuses/fields are refused. When blocking is requested, only permitted completion under Q7 remains; final blocking takes effect afterwards.
 
-## Категории, ястия, график и райони
+## Categories, dishes, schedule, and areas
 
-Всяко ястие има име, описание, снимка чрез URL, една цена на порция, категория, наличност и количество като свободен текст, например „350 г“, „500 мл“, „1 бр.“. Няма отделни Menu, DishVariant, option groups/options или отделни размери. Задължителните полета и граници са одобрени по Q4 в раздела по-долу. Снимката чрез URL е незадължителна. Информацията за алергени се въвежда в описанието като текст; няма отделен списък за избор или отделни allergen таблици в целевия модел — решен Q5.
+Each dish has a name, description, image via URL, one price per portion, category, availability, and quantity as free text, for example “350 г”, “500 мл”, “1 бр.”. There are no separate Menu, DishVariant, option groups/options, or separate sizes. Required fields and limits are approved under Q4 in the section below. The image via URL is optional. Allergen information is entered in the description as text; there is no separate selection list or separate allergen tables in the target model — resolved Q5.
 
-За всеки ден има почивен ден или един интервал. Затварянето е след отварянето в същия ден. Няма работа през полунощ, няколко интервала или празнични изключения. Графикът е локален за Europe/Sofia.
+Each day has either a day off or one interval. Closing is after opening on the same day. No overnight hours, multiple intervals, or holiday exceptions. The schedule is local to Europe/Sofia.
 
-Собственикът избира обслужвани райони от София. Общата такса на ресторанта важи за всички тях, е в евро и може да бъде 0, но не отрицателна. Няма минимална сума за поръчка.
+The owner selects covered areas in Sofia. The restaurant's common fee applies to all of them, is in euros, and may be 0 but not negative. There is no minimum order amount.
 
-**Приемане CATALOG-EDIT:** категории и ястия принадлежат само на собствения ресторант; има една порционна цена и текстово количество; няма форми за варианти/добавки/отделни менюта; невалиден/нощен или втори дневен интервал се отказва; таксата е една и неотрицателна; не могат да се задават райони извън договорения списък. Правилата за изтриване са отделени по-долу.
+**Acceptance CATALOG-EDIT:** categories and dishes belong only to the owner's restaurant; one portion price and text quantity; no forms for variants/options/separate menus; an invalid/overnight or second daily interval is refused; one non-negative fee; areas outside the agreed list cannot be assigned. Deletion rules are separated below.
 
-## Публичен каталог
+## Public catalog
 
-Посетителите разглеждат без вход; изпращане на поръчка изисква вход. За избран район се показват одобрени активни ресторанти, които го обслужват. Затворените остават видими като „Затворено“; временно спрелите нови поръчки имат пояснение. Административно спрените ресторанти са скрити.
+Visitors browse without signing in; submitting an order requires sign-in. Approved active restaurants covering the selected area are displayed. Closed restaurants remain visible as “Затворено”; those temporarily stopping new orders have an explanation. Administratively suspended restaurants are hidden.
 
-Неналичните ястия са видими, но не могат да се добавят. Има търсене на ресторант по име и разглеждане по категории, без филтри по кухня/рейтинг.
+Unavailable dishes are visible but cannot be added. Restaurant search by name and category browsing are available, without cuisine/rating filters.
 
-**Приемане CATALOG-VIEW:** тези видимости се проверяват и чрез директни HTTP заявки, не само чрез бутони; изборът на район филтрира покритието; затворен/временно спрял ресторант не може да заобиколи checkout проверките; административно спрян ресторант е скрит и не приема нови поръчки, без това да блокира изпълнението на вече приетите; неналичните ястия не се добавят; търсенето и категориите работят без вход.
+**Acceptance CATALOG-VIEW:** these visibility rules are checked through direct HTTP requests as well, not only buttons; area selection filters coverage; a closed/temporarily stopped restaurant cannot bypass checkout checks; an administratively suspended restaurant is hidden and accepts no new orders without blocking fulfillment of already accepted ones; unavailable dishes cannot be added; search and categories work without sign-in.
 
-## Количка и изпращане на поръчка
+## Cart and order submission
 
-Количката съдържа продукти от един ресторант. При смяна клиентът потвърждава изчистването; отказът запазва текущата количка. Количествата са цели числа 1..99 и позиция се премахва отделно.
+The cart contains products from one restaurant. On a change, the customer confirms clearing it; refusal preserves the current cart. Quantities are integers 1..99, and a line item is removed separately.
 
-При изпращане се избира собствен адрес и телефон за контакт и може да се добави бележка. Районът се избира от списък; улицата и останалият адрес се попълват отделно. Няма геокодиране или автоматична карта за проверка на улицата.
+Submission selects an address belonging to the customer and a contact phone number, and a note may be added. The area is selected from a list; the street and remaining address are entered separately. There is no geocoding or automatic map-based street verification.
 
-Крайната сума е сборът на порционните цени по количества плюс общата ресторантска такса. Няма минимален праг. На сървъра отново се проверяват цените, наличностите, графикът, приемането на поръчки, одобрението и покритието на района.
+The final amount is the sum of portion prices multiplied by quantities plus the common restaurant fee. There is no minimum threshold. Prices, availability, schedule, order acceptance, approval, and area coverage are checked again on the server.
 
-При променена цена или такса клиентът вижда новата сума и я потвърждава. Неналично ястие блокира изпращането до премахването му. Повторен клик, повторена заявка или презареждане не създават дубликат. След успех количката се изчиства и се показва номерът на поръчката.
+If a price or fee changes, the customer sees the new amount and confirms it. An unavailable dish blocks submission until removed. Repeated clicking, a repeated request, or reloading does not create a duplicate. After success, the cart is cleared and the order number is shown.
 
-Поръчката пази snapshots: ресторанта, имената/цените на ястията, количествата, таксата, името/телефона на получателя и адреса. Бъдеща промяна на каталога/профила не променя тези данни.
+The order retains snapshots: the restaurant, dish names/prices, quantities, fee, recipient name/phone number, and address. Future catalog/profile changes do not change this data.
 
-**Приемане CHECKOUT:** отказ при чужд адрес, подменена цена/сума, невалидно количество, неподходящ район или недопустим ресторант; изрично потвърждение при преизчисление; една поръчка при повторени/конкурентни заявки; атомарно създадени snapshots, суми и свързани записи; след успешния commit е изчистена правилната количка. Текущият unique token/hash е техническа основа, а не реализиран checkout.
+**Acceptance CHECKOUT:** refusal for another customer's address, substituted price/amount, invalid quantity, unsuitable area, or ineligible restaurant; explicit confirmation on recalculation; one order for repeated/concurrent requests; atomically created snapshots, amounts, and related records; the correct cart is cleared after a successful commit. The current unique token/hash is a technical foundation, not implemented checkout.
 
-## Статуси и отговорности
+## Statuses and responsibilities
 
-Имената в таблицата са продуктови статуси. Техническите enum имена/числови стойности и миграцията на старите статуси се планират отделно, без автоматично преименуване или пренареждане.
+The names in the table are product statuses. Technical enum names/numeric values and migration of old statuses are planned separately, without automatic renaming or reordering.
 
-| Статус/преход | Извършител и условие |
+| Status/transition | Actor and condition |
 | --- | --- |
-| Нова | Системата при успешно изпращане |
-| Нова → Приета | Собственикът на ресторанта според допустимостта за приемане |
-| Приета → Приготвя се → Готова за вземане | Собственикът, последователно; разрешено за вече приетите поръчки и след спиране на ресторанта, ако акаунтът му не е окончателно блокиран, включително при заявено блокиране по Q7 |
-| Готова за вземане → В доставка | Назначеният доставчик при вземане; професионалното му спиране или спирането на ресторанта не забранява довършването на вече назначената доставка |
-| В доставка → Доставена | Само назначеният доставчик потвърждава успешното доставяне и получените пари; същото право за довършване, ако акаунтът му не е окончателно блокиран, включително при заявено блокиране по Q7. Admin няма действие за този преход |
-| Нова → Отказана | Собственикът, с причина |
-| Нова → Отменена | Клиентът преди приемане; историята пази причината за отмяна |
-| В доставка → Неуспешна | Admin през административния панел, когато след вземане от ресторанта клиентът не получи поръчката; задължително записва причината и дали са получени пари, без заличаване на вече отчетено получаване |
+| Нова | The system on successful submission |
+| Нова → Приета | The restaurant owner according to eligibility for acceptance |
+| Приета → Приготвя се → Готова за вземане | The owner, sequentially; permitted for already accepted orders even after restaurant suspension if the account is not finally blocked, including when blocking is requested under Q7 |
+| Готова за вземане → В доставка | The assigned courier at pickup; professional suspension or restaurant suspension does not prohibit finishing the already assigned delivery |
+| В доставка → Доставена | Only the assigned courier confirms successful delivery and collected money; the same completion right applies if the account is not finally blocked, including when blocking is requested under Q7. Admin has no action for this transition |
+| Нова → Отказана | The owner, with a reason |
+| Нова → Отменена | The customer before acceptance; history retains the cancellation reason |
+| В доставка → Неуспешна | Admin through the administrative panel when the customer does not receive the order after pickup from the restaurant; recording the reason and whether money was collected is mandatory, without erasing previously recorded collection |
 
-Поемането се записва отделно от Order.Status: поръчката остава „Готова за вземане“, докато храната бъде взета. „Проблем“ описва ситуация, а не отделен статус. Не се разрешават произволни прескачания. Представянето на текущите RequiresResolution/Failed и старите записи се уточнява в плана за схемата; липсващо ново техническо enum име не е разрешение за допълнителен продуктов статус.
+Claiming is recorded separately from Order.Status: the order remains “Готова за вземане” until the food is picked up. “Проблем” describes a situation, not a separate status. Arbitrary jumps are not permitted. Representation of current RequiresResolution/Failed and old records is specified in the schema plan; a missing new technical enum name does not authorize an additional product status.
 
-**Приемане STATUS:** всеки преход проверява предишното състояние, извършителя, собствеността и допустимостта за конкретното действие. Няма обща проверка за професионална активност, която да забранява разрешеното довършване след спиране на ресторант/доставчик. При заявено блокиране нови поръчки/приемания/поемания се забраняват веднага. Собственикът довършва само вече приетите поръчки до „Готова за вземане“, а доставчикът — вече назначената доставка. След довършване акаунтът се блокира изцяло и активните му сесии се прекратяват; без текуща работа това става веднага. Заявеното блокиране и окончателно блокираният акаунт са различни състояния. Одобрено е IsBlockPending за заявката и IsActive за окончателното блокиране; атомарните проверки следват [целевия модел](database-target-model.md) и отделния технически дизайн. Конкурентна остаряла команда се отказва; създава се история с момент и извършител, а при отказ/отмяна/проблем — и причина. Само назначеният доставчик потвърждава „Доставена“; Admin няма такова действие. Преходът „В доставка → Неуспешна“ се извършва от Admin през административния панел при неполучена след вземане поръчка и изисква причина и отчет дали са получени пари, без заличаване на вече отчетено получаване. Няма статус „Проблем“. Enum сам не налага този процес.
+**Acceptance STATUS:** each transition checks the previous state, actor, ownership, and eligibility for the specific action. No general professional-activity check prohibits permitted completion after restaurant/courier suspension. When blocking is requested, new orders/acceptances/claims are prohibited immediately. The owner finishes only already accepted orders through “Готова за вземане”, and the courier finishes the already assigned delivery. After completion, the account is fully blocked and its active sessions are terminated; without current work, this happens immediately. Requested blocking and a finally blocked account are distinct states. IsBlockPending for the request and IsActive for final blocking are approved; atomic checks follow the [target model](database-target-model.md) and the separate technical design. A concurrent stale command is refused; history is created with time and actor, and for rejection/cancellation/problem, a reason as well. Only the assigned courier confirms “Доставена”; Admin has no such action. The “В доставка → Неуспешна” transition is performed by Admin through the administrative panel for an order not received after pickup and requires a reason and an account of whether money was collected, without erasing previously recorded collection. There is no “Проблем” status. An enum alone does not enforce this process.
 
-## Доставчик, поемане и лични данни
+## Courier, claiming, and personal data
 
-След одобрение доставчикът управлява собствените си име, телефон, наличност и обслужвани райони. Вижда готови свободни доставки само в тях, поема една и вижда собствената си история. Не променя съдържание/суми на поръчки и не приключва чужди доставки.
+After approval, the courier manages their own name, phone number, availability, and covered areas. They see ready unclaimed deliveries only in those areas, claim one, and see their own history. They do not change order contents/amounts or complete other couriers' deliveries.
 
-Преди поемане вижда само номера, името и адреса на ресторанта, района и крайната сума за събиране. Името, точният адрес и телефонът на клиента се предоставят след поемане. Това ограничение важи за сървърните модели/отговори, не само за скрит текст във View.
+Before claiming, they see only the number, restaurant name and address, area, and final amount to collect. The customer's name, exact address, and phone number are provided after claiming. This restriction applies to server models/responses, not just hidden text in a View.
 
-Само активен, одобрен и свободен доставчик в района може да поеме. Конкурентни заявки не назначават двама на една доставка или две активни доставки на един доставчик. Преди вземане може да освободи с причина и доставката става свободна; Admin също може да освободи преди вземане.
+Only an active, approved, and free courier in the area may claim. Concurrent requests do not assign two couriers to one delivery or two active deliveries to one courier. Before pickup, they may release it with a reason, making the delivery free; Admin may also release it before pickup.
 
-При само административно спрян доставчик и активен акаунт без заявено блокиране той не поема нови доставки, но довършва вече назначената и запазва клиентските си права. При заявено блокиране остава само довършването на вече назначената доставка по Q7; клиентските действия не са разрешени. Спирането на ресторанта не забранява на допустим доставчик да поеме, вземе и достави вече приета поръчка; за поемане продължават да важат „Готова за вземане“, обслужваният район, одобрението, свободният активен доставчик и останалите ограничения. Правото за довършване на назначена доставка не дава право на спрян доставчик да поема друга.
+With only administrative courier suspension and an active account without a blocking request, they do not claim new deliveries but finish the already assigned one and retain customer rights. When blocking is requested, only completion of the already assigned delivery under Q7 remains; customer actions are not permitted. Restaurant suspension does not prohibit an eligible courier from claiming, picking up, and delivering an already accepted order; claiming still requires “Готова за вземане”, the covered area, approval, a free active courier, and the other restrictions. The right to finish an assigned delivery does not authorize a suspended courier to claim another.
 
-След вземане доставчикът не освобождава сам и не обявява неуспех. Ако след вземане от ресторанта клиентът не получи поръчката, доставчикът се свързва с Admin по телефон. Admin я отбелязва като „Неуспешна“ през административния панел със задължителна причина и отчет дали са получени пари, без заличаване на вече отчетено получаване. Успешното доставяне се потвърждава само от назначения доставчик; Admin няма действие за приключване като „Доставена“. Няма чат или отделна система за сигнали.
+After pickup, the courier does not release the delivery or declare failure themselves. If the customer does not receive the order after pickup from the restaurant, the courier contacts Admin by phone. Admin marks it “Неуспешна” through the administrative panel with a mandatory reason and an account of whether money was collected, without erasing previously recorded collection. Successful delivery is confirmed only by the assigned courier; Admin has no action to complete it as “Доставена”. No chat or separate ticket system.
 
-**Приемане DELIVERY:** защитени клиентски данни не се връщат преди поемане; ново поемане се отказва при чужда/вече поета доставка, липса на район/одобрение/професионална активност или текуща активна доставка. Спрян доставчик не поема нова, но при акаунт без окончателно блокиране може да вземе и довърши вече назначената му доставка. При заявено блокиране това е ограничено до довършването по Q7 и не запазва клиентските действия. Спрян ресторант не блокира поемането от допустим доставчик, вземането или доставянето на вече приета поръчка. При конкуренция успява само една допустима команда; поемане/освобождаване/вземане и histories са съгласувани. При заявено блокиране нови поръчки/приемания/поемания се забраняват веднага. Собственикът довършва само вече приетите поръчки до „Готова за вземане“, а доставчикът — вече назначената доставка. След довършване акаунтът се блокира изцяло и активните му сесии се прекратяват; без текуща работа това става веднага. Заявеното блокиране и окончателно блокираният акаунт са различни състояния. Одобрено е IsBlockPending за заявката и IsActive за окончателното блокиране; атомарните проверки следват [целевия модел](database-target-model.md) и отделния технически дизайн. При неполучена след вземане поръчка доставчикът се свързва с Admin по телефон и не я отбелязва сам като „Неуспешна“. Успешното доставяне се потвърждава само от назначения доставчик. Няма система за сигнали или чат. Доставчикът не може да поема или доставя собствената си поръчка: тя не се връща сред свободните му доставки и директно поемане се отказва на сървъра — решен Q2.
+**Acceptance DELIVERY:** protected customer data is not returned before claiming; a new claim is refused for another courier's/already claimed delivery, lack of area/approval/professional activity, or a current active delivery. A suspended courier does not claim a new one, but with an account that is not finally blocked may pick up and finish their already assigned delivery. When blocking is requested, this is limited to completion under Q7 and does not retain customer actions. A suspended restaurant does not block an eligible courier's claiming, pickup, or delivery of an already accepted order. Under concurrency, only one eligible command succeeds; claiming/release/pickup and histories are consistent. When blocking is requested, new orders/acceptances/claims are prohibited immediately. The owner finishes only already accepted orders through “Готова за вземане”, and the courier finishes the already assigned delivery. After completion, the account is fully blocked and its active sessions are terminated; without current work, this happens immediately. Requested blocking and a finally blocked account are distinct states. IsBlockPending for the request and IsActive for final blocking are approved; atomic checks follow the [target model](database-target-model.md) and the separate technical design. For an order not received after pickup, the courier contacts Admin by phone and does not mark it “Неуспешна” themselves. Successful delivery is confirmed only by the assigned courier. No ticket system or chat. A courier cannot claim or deliver their own order: it is not returned among their available deliveries, and direct claiming is refused on the server — resolved Q2.
 
-## Плащане и история
+## Payment and history
 
-Плащането е само в брой. Сумата идва от потвърдената поръчка и не се редактира от доставчика. При успешно доставяне само назначеният доставчик потвърждава „Доставена“ и „Платена“ с едно действие; записват се получателят на парите и моментът. Admin няма действие за приключване като „Доставена“. Когато след вземане клиентът не получи поръчката, Admin я отбелязва като „Неуспешна“ през административния панел, задължително записва причината и отчита дали са получени пари; вече записаното получаване не се заличава. Няма финансово разплащане с ресторанти/доставчици; таксата не е автоматично куриерско възнаграждение.
+Payment is cash only. The amount comes from the confirmed order and is not edited by the courier. On successful delivery, only the assigned courier confirms “Доставена” and “Платена” in one action; the money collector and time are recorded. Admin has no action to complete it as “Доставена”. When the customer does not receive the order after pickup, Admin marks it “Неуспешна” through the administrative panel, mandatorily records the reason, and accounts for whether money was collected; previously recorded collection is not erased. No financial settlement with restaurants/couriers; the fee is not automatic courier compensation.
 
-Историята пази: за поръчката — статус, извършител, момент и необходимата причина; за доставката — назначения, освобождавания, вземане и приключване с извършител/време; за плащането — получени ли са пари, от кого и кога. Свързаните промени се записват заедно. Клиентът, собственикът и доставчикът следят своите страници чрез презареждане.
+History retains: for the order — status, actor, time, and required reason; for the delivery — assignments, releases, pickup, and completion with actor/time; for the payment — whether money was collected, by whom, and when. Related changes are saved together. Customer, owner, and courier follow their pages by reloading.
 
-**Приемане PAYMENT-HISTORY:** само назначеният доставчик потвърждава успешното доставяне и плащането; Admin няма действие за „Доставена“; при неполучена след вземане поръчка Admin записва „Неуспешна“ през административния панел със задължителна причина и отчет дали са получени пари; не остава доставена, но неплатена поръчка след частичен неуспех; повторна команда не събира/записва плащането втори път; запазва се вече отчетено получаване; доставчик без окончателно блокиран акаунт може да приключи вече назначената доставка с плащането въпреки професионалното му спиране или спирането на ресторанта; всеки участник вижда само позволената история; няма отделни известия или статусни имейли.
+**Acceptance PAYMENT-HISTORY:** only the assigned courier confirms successful delivery and payment; Admin has no action for “Доставена”; for an order not received after pickup, Admin records “Неуспешна” through the administrative panel with a mandatory reason and an account of whether money was collected; no delivered but unpaid order remains after partial failure; a repeated command does not collect/record payment a second time; previously recorded collection is preserved; a courier without a finally blocked account may complete the already assigned delivery with payment despite professional suspension or restaurant suspension; each participant sees only permitted history; no separate notifications or status emails.
 
-## Администратор, спиране и блокиране
+## Administrator, suspension, and blocking
 
-Admin преглежда потребители, ресторанти, доставчици и поръчки; одобрява/отказва с причина; блокира и възстановява акаунти; спира ресторанти/доставчици; разрешава проблемни поръчки и отчита плащането. Ако след вземане от ресторанта клиентът не получи поръчката, доставчикът се свързва с Admin по телефон, а Admin я отбелязва като „Неуспешна“ през административния панел със задължителна причина и отчет дали са получени пари. Вече отчетено получаване не се заличава. Admin няма действие за приключване като „Доставена“ — успешното доставяне се потвърждава от назначения доставчик. „Проблем“ е описание на ситуация, а не отделен статус; няма система за сигнали или чат. Admin не вижда пароли, не променя произволно количества/суми и не изтрива приключила история.
+Admin reviews users, restaurants, couriers, and orders; approves/rejects with a reason; blocks and restores accounts; suspends restaurants/couriers; resolves problem orders and accounts for payment. If the customer does not receive the order after pickup from the restaurant, the courier contacts Admin by phone, and Admin marks it “Неуспешна” through the administrative panel with a mandatory reason and an account of whether money was collected. Previously recorded collection is not erased. Admin has no action to complete it as “Доставена” — successful delivery is confirmed by the assigned courier. “Проблем” describes a situation, not a separate status; no ticket system or chat. Admin does not see passwords, arbitrarily change quantities/amounts, or delete completed history.
 
-При заявено блокиране нови поръчки/приемания/поемания се забраняват веднага. Собственикът довършва само вече приетите поръчки до „Готова за вземане“, а доставчикът — вече назначената доставка. След довършване акаунтът се блокира изцяло и активните му сесии се прекратяват; без текуща работа това става веднага. Заявеното блокиране и окончателно блокираният акаунт са различни състояния. Одобрено е IsBlockPending за заявката и IsActive за окончателното блокиране; атомарните проверки следват [целевия модел](database-target-model.md) и отделния технически дизайн.
+When blocking is requested, new orders/acceptances/claims are prohibited immediately. The owner finishes only already accepted orders through “Готова за вземане”, and the courier finishes the already assigned delivery. After completion, the account is fully blocked and its active sessions are terminated; without current work, this happens immediately. Requested blocking and a finally blocked account are distinct states. IsBlockPending for the request and IsActive for final blocking are approved; atomic checks follow the [target model](database-target-model.md) and the separate technical design.
 
-Административното спиране на професионалната дейност е различно от блокиране на акаунта и от временно спиране на новите поръчки от собственика:
+Administrative suspension of professional activity is distinct from account blocking and the owner's temporary stopping of new orders:
 
-- При само професионално спрян доставчик и активен акаунт без заявено блокиране той не поема нови доставки, но довършва вече назначената и запазва клиентските права.
-- При само професионално спрян ресторант той е скрит и не приема нови поръчки; собственикът с активен акаунт без заявено блокиране довършва вече приетите до „Готова за вземане“ и запазва клиентските права.
-- Спирането на ресторанта не блокира поемането, вземането и доставянето на вече приетите поръчки от допустим доставчик.
+- With only professional courier suspension and an active account without a blocking request, the courier does not claim new deliveries but finishes the already assigned one and retains customer rights.
+- With only professional restaurant suspension, the restaurant is hidden and accepts no new orders; the owner with an active account without a blocking request finishes already accepted orders through “Готова за вземане” and retains customer rights.
+- Restaurant suspension does not block an eligible courier's claiming, pickup, or delivery of already accepted orders.
 
-Текущите поръчки/доставки не се изтриват или отменят автоматично. Допустимостта се проверява на сървъра за конкретното действие, включително собствеността и състоянието на акаунта. Не се използва обща проверка за активност, която забранява разрешеното довършване само заради професионалното спиране. При заявено блокиране се прилага разрешеното довършване по Q7, след което се прекратяват всички защитени права и сесиите. Това не променя договорения преход „В доставка → Неуспешна“ при неполучена след вземане поръчка, със задължителна причина и отчет на плащането, нито забраната Admin да задава „Доставена“.
+Current orders/deliveries are not automatically deleted or canceled. Eligibility is checked on the server for the specific action, including ownership and account state. A general activity check is not used to prohibit permitted completion solely because of professional suspension. When blocking is requested, permitted completion under Q7 applies, after which all protected rights and sessions are terminated. This does not change the agreed “В доставка → Неуспешна” transition for an order not received after pickup, with a mandatory reason and payment accounting, or the prohibition on Admin setting “Доставена”.
 
-**Приемане ADMIN:** публичен потребител няма администраторски достъп; заявеното блокиране веднага забранява новата работа и допуска само довършването по Q7; окончателното блокиране и прекратяването на активните сесии настъпват след него, а без текуща работа — веднага. При само професионално спиране и активен акаунт без заявено блокиране Customer правата и описаното довършване остават: собственикът стига до „Готова за вземане“, назначеният доставчик довършва доставката, а допустим доставчик може да поеме вече приета поръчка от спрян ресторант. Нови поръчки за спрян ресторант и нови поемания от спрян доставчик се отказват. При неполучена след вземане поръчка Admin задава „Неуспешна“ през административния панел; липсваща причина или отчет дали са получени пари се отказва. Вече отчетено получаване на пари не се заличава. Admin няма действие за „Доставена“; то е само за назначения доставчик при успешно доставяне. „Проблем“ не е статус и не въвежда система за сигнали или чат. Няма автоматична отмяна/изтриване.
+**Acceptance ADMIN:** a public user has no administrative access; requested blocking immediately prohibits new work and permits only completion under Q7; final blocking and termination of active sessions occur afterwards, or immediately without current work. With only professional suspension and an active account without a blocking request, Customer rights and the described completion remain: the owner reaches “Готова за вземане”, the assigned courier finishes the delivery, and an eligible courier may claim an already accepted order from a suspended restaurant. New orders for a suspended restaurant and new claims by a suspended courier are refused. For an order not received after pickup, Admin sets “Неуспешна” through the administrative panel; a missing reason or account of whether money was collected is refused. Previously recorded money collection is not erased. Admin has no action for “Доставена”; it is only for the assigned courier on successful delivery. “Проблем” is not a status and does not introduce a ticket system or chat. No automatic cancellation/deletion.
 
-## Оставащо уточнение за неприети поръчки
+## Remaining clarification for unaccepted orders
 
-Поведението за вече изпратена, но неприета поръчка „Нова“, когато ресторантът бъде административно спрян или собственикът получи заявено/окончателно блокиране, още не е договорено. Разрешеното довършване по Q7 обхваща само вече приетите поръчки. Не се предполага ново право за приемане/отказ от спрян или блокиран собственик, автоматична отмяна, нов статус или допълнително действие на Admin. Съществуващото право на допустим клиент да отменя собствена „Нова“ поръчка остава. Уточнението се решава преди реализацията и приемането на спиране/блокиране при текущи поръчки; тази документация не избира решение.
+Behavior for an already submitted but unaccepted “Нова” order when the restaurant is administratively suspended or blocking of the owner is requested/finalized is not yet agreed. Permitted completion under Q7 covers only already accepted orders. No new acceptance/rejection right for a suspended or blocked owner, automatic cancellation, new status, or additional Admin action is assumed. An eligible customer's existing right to cancel their own “Нова” order remains. The clarification is resolved before implementation and acceptance of suspension/blocking with current orders; this documentation does not choose a solution.
 
-## Изтриване и защита на историята
+## Deletion and history protection
 
-- Непоръчвано ястие може да се изтрие; поръчвано се деактивира.
-- Изтрива се само празна категория.
-- Ресторанти и потребители се деактивират.
-- Поръчки, доставки и плащания не се изтриват през приложението.
-- Собствен адрес може да се премахне, защото Order пази snapshot.
-- Временните cart връзки се обработват изрично, без повреждане на историята.
+- A dish that has never been ordered may be deleted; an ordered dish is deactivated.
+- Only an empty category is deleted.
+- Restaurants and users are deactivated.
+- Orders, deliveries, and payments are not deleted through the application.
+- An address belonging to the user may be removed because Order retains a snapshot.
+- Temporary cart relationships are handled explicitly without damaging history.
 
-**Приемане DELETE:** отказ при чужди данни и използвана категория/исторически запис; деактивираното поръчвано ястие запазва старите поръчки; премахването на адрес не променя snapshot; cart references не причиняват каскадна загуба на поръчки. Точните правила за съществуващите данни при опростяване се решават преди миграцията.
+**Acceptance DELETE:** refusal for other users' data and a used category/historical record; a deactivated ordered dish preserves old orders; removing an address does not change the snapshot; cart references do not cause cascading loss of orders. Exact rules for existing data during simplification are resolved before migration.
 
-## Одобрени полета и ограничения — Q4
+## Approved fields and constraints — Q4
 
-| Формуляр | Одобрено правило |
+| Form | Approved rule |
 | --- | --- |
-| Регистрация | Име и фамилия: по 2–50 символа; валиден уникален имейл до 254 символа; парола 8–100 символа с главна, малка буква и цифра; съвпадащо повторение на паролата. |
-| Телефон | Задължителен при кандидатстване и поръчване; 7–15 цифри. Допускат се начален плюс, интервали и тирета; броят е на цифрите. |
-| Клиентски адрес | Район от списъка и улица с номер 5–200 символа; вход, етаж и апартамент са незадължителни, до 20 символа всяко; указания до 500 символа. |
-| Ресторант | Задължителни име 2–100, описание 10–1000 символа, район, адрес и телефон; URL на снимка е незадължителен. |
-| Категория | Задължително име 2–50 символа; без повторение в същия ресторант. |
-| Ястие | Задължителни име 2–100, описание 5–1000, текстово количество 1–50 символа, категория и цена 0,01–999,99 EUR с до два знака след запетаята. |
-| Снимка на ястие | Незадължителен URL до 2048 символа; при липса се показва стандартна снимка. |
-| Доставка | Ресторантска такса 0–99,99 EUR с до два знака след запетаята и поне един обслужван район. |
-| Кандидатура за доставчик | Задължителни телефон, превозно средство от списък и поне един обслужван район. Точните стойности на списъка не се променят по предположение. |
-| Поръчка | Собствен адрес и телефон; незадължителна бележка до 500 символа; цяло количество на позиция 1–99. |
-| Причини | Причина за отказ, отмяна, освобождаване или неуспех: задължителна, 3–500 символа. |
+| Registration | First and last name: 2–50 characters each; valid unique email up to 254 characters; password 8–100 characters with an uppercase letter, lowercase letter, and digit; matching password confirmation. |
+| Phone number | Required for applications and ordering; 7–15 digits. An initial plus, spaces, and hyphens are permitted; the count is of digits. |
+| Customer address | Area from the list and street with number 5–200 characters; entrance, floor, and apartment are optional, up to 20 characters each; instructions up to 500 characters. |
+| Restaurant | Required name 2–100, description 10–1000 characters, area, address, and phone number; image URL is optional. |
+| Category | Required name 2–50 characters; no duplicates within the same restaurant. |
+| Dish | Required name 2–100, description 5–1000, text quantity 1–50 characters, category, and price 0,01–999,99 EUR with up to two decimal places. |
+| Dish image | Optional URL up to 2048 characters; a standard image is shown when absent. |
+| Delivery | Restaurant fee 0–99,99 EUR with up to two decimal places and at least one covered area. |
+| Courier application | Required phone number, vehicle from a list, and at least one covered area. The exact list values are not changed by assumption. |
+| Order | Own address and phone number; optional note up to 500 characters; integer quantity per line item 1–99. |
+| Reasons | Reason for rejection, cancellation, release, or failure: required, 3–500 characters. |
 
-Началните и крайните интервали в текстовите полета се премахват; само интервали не са попълнена стойност. Паролите не се променят чрез trim. Правилата се проверяват на сървъра. Този списък не разрешава мълчаливо задаване на ограничения за непосочени полета; целевата структура е в [database-target-model.md](database-target-model.md), а точният миграционен дизайн се преглежда отделно.
+Leading and trailing spaces in text fields are removed; spaces alone do not constitute a filled value. Passwords are not changed by trim. Rules are checked on the server. This list does not authorize silently assigning constraints to unspecified fields; the target structure is in [database-target-model.md](database-target-model.md), and the exact migration design is reviewed separately.
 
-## Статус на продуктовите решения
+## Status of product decisions
 
-| Код | Решение или отворен въпрос | Прилагане / зависимост |
+| Code | Decision or open question | Application / dependency |
 | --- | --- | --- |
-| Q1 | Решен: собственикът може да поръчва от своя ресторант като Customer. | Обичайните checkout и ownership проверки остават. |
-| Q2 | Решен: доставчикът не може да поема или доставя собствена поръчка. | Филтриране на свободните доставки и сървърен отказ при директна заявка. |
-| Q3 | Решен: Admin има само Admin; без други роли или кандидатури. | Provisioning, кандидатури и сървърни проверки за комбинации. |
-| Q4 | Решен за одобрения списък полета и ограничения в предходния раздел. | Одобрените полета са водещи; неуточнените технически ограничения и legacy mappings се описват в отделния миграционен дизайн. |
-| Q5 | Решен: алергените са текст в описанието; без отделни allergen таблици в целевия модел. | Запазването/преносът на съществуващи данни се одобрява преди физическото премахване. |
-| Q6 | Решен: 21 бизнес + 7 Identity таблици и одобрените структурни промени. | [Целеви модел](database-target-model.md); преносът на legacy данни и точният технически дизайн изискват отделен преглед преди реализация. |
-| Q7 | Решен: новата работа спира при заявено блокиране; текущата се довършва преди окончателното блокиране. | Собственикът стига до Ready; доставчикът приключва назначената доставка; без текуща работа блокирането е незабавно. |
+| Q1 | Resolved: the owner may order from their own restaurant as Customer. | Normal checkout and ownership checks remain. |
+| Q2 | Resolved: a courier cannot claim or deliver their own order. | Filtering available deliveries and server refusal of a direct request. |
+| Q3 | Resolved: Admin has only Admin; no other roles or applications. | Provisioning, applications, and server checks for combinations. |
+| Q4 | Resolved for the approved list of fields and constraints in the preceding section. | Approved fields take precedence; unspecified technical constraints and legacy mappings are described in the separate migration design. |
+| Q5 | Resolved: allergens are text in the description; no separate allergen tables in the target model. | Retention/transfer of existing data is approved before physical removal. |
+| Q6 | Resolved: 21 business + 7 Identity tables and the approved structural changes. | [Target model](database-target-model.md); legacy data transfer and exact technical design require a separate review before implementation. |
+| Q7 | Resolved: new work stops when blocking is requested; current work is finished before final blocking. | The owner reaches Ready; the courier completes the assigned delivery; without current work, blocking is immediate. |
 
-Публикуването на приложението и училищните финални проверки се планират отделно. Изискванията на училището не отпадат заради опростяването. Не се избира мълчаливо решение на допълнителни неуточнени въпроси или конфликтни legacy данни, не се реализира бъдещият план и не се променя текущият код с тази спецификация.
+Application publishing and final school checks are planned separately. School requirements are not dropped because of simplification. No decision is silently made on additional unspecified questions or conflicting legacy data, the future plan is not implemented, and the current code is not changed by this specification.
