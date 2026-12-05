@@ -14,6 +14,9 @@ namespace DishDrop.Data.Entities
 
         public int CityId { get; set; }
 
+        [MaxLength(DataConstants.Identity.UserIdMaxLength)]
+        public string? OwnerId { get; set; }
+
         [Required]
         [MaxLength(NameMaxLength)]
         public string Name { get; set; } = null!;
@@ -56,6 +59,9 @@ namespace DishDrop.Data.Entities
 
         [ForeignKey(nameof(CityId))]
         public City City { get; set; } = null!;
+
+        [ForeignKey(nameof(OwnerId))]
+        public ApplicationUser? Owner { get; set; }
 
         public ICollection<RestaurantStaff> Staff { get; set; } = new List<RestaurantStaff>();
 

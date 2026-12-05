@@ -211,6 +211,18 @@ namespace DishDrop.Data
                 .IsUnique();
 
             builder.Entity<Restaurant>()
+                .HasOne(r => r.Owner)
+                .WithMany(u => u.OwnedRestaurants)
+                .HasForeignKey(r => r.OwnerId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<Restaurant>()
+                .HasIndex(r => r.OwnerId)
+                .HasDatabaseName("IX_Restaurant_OwnerId")
+                .IsUnique(false)
+                .IsClustered(false);
+
+            builder.Entity<Restaurant>()
                 .ToTable(t => t.HasCheckConstraint("CK_Restaurant_MinimumOrder", DataConstants.Restaurant.MinimumOrderCheckSql));
 
             builder.Entity<Restaurant>()

@@ -24,6 +24,8 @@ namespace DishDrop.Data.Entities
 
         public ICollection<RestaurantStaff> RestaurantMemberships { get; set; } = new List<RestaurantStaff>();
 
+        public ICollection<Restaurant> OwnedRestaurants { get; set; } = new List<Restaurant>();
+
         public CourierProfile? CourierProfile { get; set; }
 
         public ICollection<RestaurantApprovalHistory> RestaurantApprovalChanges { get; set; } = new List<RestaurantApprovalHistory>();

@@ -4,6 +4,8 @@ using System.Reflection;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
 namespace DishDrop.IntegrationTests
@@ -11,6 +13,38 @@ namespace DishDrop.IntegrationTests
     [Trait("Category", "NoDatabase")]
     public class NavigationMappingTests
     {
+        [Fact]
+        public void RestaurantOwner_IsOptionalManyToOneWithNonuniqueNonclusteredIndex()
+        {
+            using var context = CreateContext();
+            var model = context.GetService<IDesignTimeModel>().Model;
+            var restaurant = model.FindEntityType(typeof(Restaurant))!;
+            var user = model.FindEntityType(typeof(ApplicationUser))!;
+            var ownerId = restaurant.FindProperty(nameof(Restaurant.OwnerId))!;
+            var owner = restaurant.FindNavigation(nameof(Restaurant.Owner))!;
+            var ownedRestaurants = user.FindNavigation(nameof(ApplicationUser.OwnedRestaurants))!;
+            var index = restaurant.FindIndex(new[] { ownerId })!;
+
+            Assert.True(ownerId.IsNullable);
+            Assert.Equal(450, ownerId.GetMaxLength());
+            Assert.Equal("nvarchar(450)", ownerId.GetColumnType());
+            Assert.Null(ownerId.GetDefaultValue());
+            Assert.Null(ownerId.GetDefaultValueSql());
+            Assert.Equal(ValueGenerated.Never, ownerId.ValueGenerated);
+            Assert.Equal("FK_Restaurant_AspNetUsers_OwnerId", owner.ForeignKey.GetConstraintName());
+            Assert.Equal(DeleteBehavior.NoAction, owner.ForeignKey.DeleteBehavior);
+            Assert.False(owner.ForeignKey.IsRequired);
+            Assert.False(owner.ForeignKey.IsUnique);
+            Assert.Same(user, owner.ForeignKey.PrincipalEntityType);
+            Assert.Equal(nameof(ApplicationUser.Id), Assert.Single(owner.ForeignKey.PrincipalKey.Properties).Name);
+            Assert.Same(owner.ForeignKey, ownedRestaurants.ForeignKey);
+            Assert.True(ownedRestaurants.IsCollection);
+            Assert.Equal("IX_Restaurant_OwnerId", index.GetDatabaseName());
+            Assert.False(index.IsUnique);
+            Assert.Equal(false, index.IsClustered());
+            Assert.Null(index.GetFilter());
+        }
+
         private static ApplicationDbContext CreateContext()
         {
             // Metadata only: no database connection is opened by these tests.

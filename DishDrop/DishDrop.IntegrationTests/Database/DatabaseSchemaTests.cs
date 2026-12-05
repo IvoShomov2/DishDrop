@@ -32,7 +32,7 @@ namespace DishDrop.IntegrationTests.Database
         {
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var db = database.Context();
-            Assert.Equal(2, (await db.Database.GetAppliedMigrationsAsync()).Count());
+            Assert.Equal(db.Database.GetMigrations(), await db.Database.GetAppliedMigrationsAsync());
             Assert.False(db.Database.HasPendingModelChanges());
             Assert.DoesNotContain(db.Model.GetEntityTypes().SelectMany(x => x.GetForeignKeys())
                 .SelectMany(x => x.Properties), x => x.IsShadowProperty());
