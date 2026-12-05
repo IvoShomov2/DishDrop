@@ -14,6 +14,26 @@ namespace DishDrop.IntegrationTests
     public class NavigationMappingTests
     {
         [Fact]
+        public void RestaurantDeliveryFee_IsNullableDecimalWithoutDefaultsAndHasNamedCheck()
+        {
+            using var context = CreateContext();
+            var restaurant = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Restaurant))!;
+            var fee = restaurant.FindProperty(nameof(Restaurant.DeliveryFee))!;
+            var constraint = Assert.Single(restaurant.GetCheckConstraints(), c => c.Name == "CK_Restaurant_DeliveryFee");
+
+            Assert.Equal(typeof(decimal?), fee.ClrType);
+            Assert.True(fee.IsNullable);
+            Assert.Equal("decimal(18,2)", fee.GetColumnType());
+            Assert.Equal(18, fee.GetPrecision());
+            Assert.Equal(2, fee.GetScale());
+            Assert.Null(fee.GetDefaultValue());
+            Assert.Null(fee.GetDefaultValueSql());
+            Assert.Equal(ValueGenerated.Never, fee.ValueGenerated);
+            Assert.Equal("[DeliveryFee] IS NULL OR [DeliveryFee] BETWEEN 0 AND 99.99", constraint.Sql);
+            Assert.Null(new Restaurant().DeliveryFee);
+        }
+
+        [Fact]
         public void RestaurantOwner_IsOptionalManyToOneWithNonuniqueNonclusteredIndex()
         {
             using var context = CreateContext();

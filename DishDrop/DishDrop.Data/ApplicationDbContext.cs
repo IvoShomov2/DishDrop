@@ -226,6 +226,9 @@ namespace DishDrop.Data
                 .ToTable(t => t.HasCheckConstraint("CK_Restaurant_MinimumOrder", DataConstants.Restaurant.MinimumOrderCheckSql));
 
             builder.Entity<Restaurant>()
+                .ToTable(t => t.HasCheckConstraint("CK_Restaurant_DeliveryFee", DataConstants.Restaurant.DeliveryFeeCheckSql));
+
+            builder.Entity<Restaurant>()
                 .ToTable(t => t.HasCheckConstraint("CK_Restaurant_Preparation", DataConstants.Restaurant.PreparationCheckSql));
 
             builder.Entity<Restaurant>()

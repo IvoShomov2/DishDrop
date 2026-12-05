@@ -237,6 +237,7 @@ namespace DishDrop.Data
             public const int AddressMaxLength = 300;
             public const int PhoneNumberMaxLength = 30;
             public const int ImagePathMaxLength = 500;
+            public const string DeliveryFeeCheckSql = "[DeliveryFee] IS NULL OR [DeliveryFee] BETWEEN 0 AND 99.99";
             public const string MinimumOrderCheckSql = "[MinimumOrderAmount] >= 0";
             public const string PreparationCheckSql = "[EstimatedPreparationMinutes] > 0";
             public const string ApprovalStatusCheckSql = "[ApprovalStatus] BETWEEN 0 AND 2";
