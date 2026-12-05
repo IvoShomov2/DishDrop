@@ -14,27 +14,27 @@ namespace DishDrop.IntegrationTests
     public class NavigationMappingTests
     {
         [Fact]
-        public void RestaurantDeliveryFee_IsNullableDecimalWithoutDefaultsAndHasNamedCheck()
+        public void RestaurantDeliveryFee_IsRequiredDecimalWithoutDefaultsAndHasNamedCheck()
         {
             using var context = CreateContext();
             var restaurant = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Restaurant))!;
             var fee = restaurant.FindProperty(nameof(Restaurant.DeliveryFee))!;
             var constraint = Assert.Single(restaurant.GetCheckConstraints(), c => c.Name == "CK_Restaurant_DeliveryFee");
 
-            Assert.Equal(typeof(decimal?), fee.ClrType);
-            Assert.True(fee.IsNullable);
+            Assert.Equal(typeof(decimal), fee.ClrType);
+            Assert.False(fee.IsNullable);
             Assert.Equal("decimal(18,2)", fee.GetColumnType());
             Assert.Equal(18, fee.GetPrecision());
             Assert.Equal(2, fee.GetScale());
-            Assert.Null(fee.GetDefaultValue());
+            Assert.Null(fee.FindAnnotation(RelationalAnnotationNames.DefaultValue));
             Assert.Null(fee.GetDefaultValueSql());
             Assert.Equal(ValueGenerated.Never, fee.ValueGenerated);
-            Assert.Equal("[DeliveryFee] IS NULL OR [DeliveryFee] BETWEEN 0 AND 99.99", constraint.Sql);
-            Assert.Null(new Restaurant().DeliveryFee);
+            Assert.Equal("[DeliveryFee] BETWEEN 0 AND 99.99", constraint.Sql);
+            Assert.Equal(0m, new Restaurant().DeliveryFee);
         }
 
         [Fact]
-        public void RestaurantOwner_IsOptionalManyToOneWithNonuniqueNonclusteredIndex()
+        public void RestaurantOwner_IsRequiredOneToOneWithUniqueNonclusteredIndex()
         {
             using var context = CreateContext();
             var model = context.GetService<IDesignTimeModel>().Model;
@@ -42,10 +42,10 @@ namespace DishDrop.IntegrationTests
             var user = model.FindEntityType(typeof(ApplicationUser))!;
             var ownerId = restaurant.FindProperty(nameof(Restaurant.OwnerId))!;
             var owner = restaurant.FindNavigation(nameof(Restaurant.Owner))!;
-            var ownedRestaurants = user.FindNavigation(nameof(ApplicationUser.OwnedRestaurants))!;
+            var ownedRestaurants = user.FindNavigation(nameof(ApplicationUser.OwnedRestaurant))!;
             var index = restaurant.FindIndex(new[] { ownerId })!;
 
-            Assert.True(ownerId.IsNullable);
+            Assert.False(ownerId.IsNullable);
             Assert.Equal(450, ownerId.GetMaxLength());
             Assert.Equal("nvarchar(450)", ownerId.GetColumnType());
             Assert.Null(ownerId.GetDefaultValue());
@@ -53,14 +53,14 @@ namespace DishDrop.IntegrationTests
             Assert.Equal(ValueGenerated.Never, ownerId.ValueGenerated);
             Assert.Equal("FK_Restaurant_AspNetUsers_OwnerId", owner.ForeignKey.GetConstraintName());
             Assert.Equal(DeleteBehavior.NoAction, owner.ForeignKey.DeleteBehavior);
-            Assert.False(owner.ForeignKey.IsRequired);
-            Assert.False(owner.ForeignKey.IsUnique);
+            Assert.True(owner.ForeignKey.IsRequired);
+            Assert.True(owner.ForeignKey.IsUnique);
             Assert.Same(user, owner.ForeignKey.PrincipalEntityType);
             Assert.Equal(nameof(ApplicationUser.Id), Assert.Single(owner.ForeignKey.PrincipalKey.Properties).Name);
             Assert.Same(owner.ForeignKey, ownedRestaurants.ForeignKey);
-            Assert.True(ownedRestaurants.IsCollection);
+            Assert.False(ownedRestaurants.IsCollection);
             Assert.Equal("IX_Restaurant_OwnerId", index.GetDatabaseName());
-            Assert.False(index.IsUnique);
+            Assert.True(index.IsUnique);
             Assert.Equal(false, index.IsClustered());
             Assert.Null(index.GetFilter());
         }
@@ -124,12 +124,9 @@ namespace DishDrop.IntegrationTests
             }
 
             var user = context.Model.FindEntityType(typeof(ApplicationUser))!;
-            var ticket = context.Model.FindEntityType(typeof(SupportTicket))!;
-            var created = user.FindNavigation(nameof(ApplicationUser.CreatedSupportTickets))!.ForeignKey;
-            var assigned = user.FindNavigation(nameof(ApplicationUser.AssignedSupportTickets))!.ForeignKey;
-            Assert.Same(ticket.FindNavigation(nameof(SupportTicket.CreatedByUser))!.ForeignKey, created);
-            Assert.Same(ticket.FindNavigation(nameof(SupportTicket.AssignedAdmin))!.ForeignKey, assigned);
-            Assert.NotSame(created, assigned);
+            var assigned = user.FindNavigation(nameof(ApplicationUser.DeliveryClaims))!.ForeignKey;
+            var released = user.FindNavigation(nameof(ApplicationUser.DeliveryReleases))!.ForeignKey;
+            Assert.NotSame(assigned, released);
 
             foreach (var name in new[]
             {
@@ -144,8 +141,6 @@ namespace DishDrop.IntegrationTests
             Assert.False(user.FindNavigation(nameof(ApplicationUser.CourierProfile))!.ForeignKey.IsRequiredDependent);
             Assert.False(context.Model.FindEntityType(typeof(Order))!
                 .FindNavigation(nameof(Order.DeliveryAddress))!.ForeignKey.IsRequiredDependent);
-            Assert.False(context.Model.FindEntityType(typeof(Review))!
-                .FindNavigation(nameof(Review.Reply))!.ForeignKey.IsRequiredDependent);
         }
     }
 }

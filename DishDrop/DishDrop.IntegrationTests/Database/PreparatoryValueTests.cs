@@ -10,14 +10,14 @@ namespace DishDrop.IntegrationTests.Database
     public class PreparatoryValueTests
     {
         [Theory]
-        [InlineData("Price", null, true)]
+        [InlineData("Price", null, false)]
         [InlineData("Price", "0.01", true)]
         [InlineData("Price", "2.50", true)]
         [InlineData("Price", "999.99", true)]
         [InlineData("Price", "0", false)]
         [InlineData("Price", "-0.01", false)]
         [InlineData("Price", "1000", false)]
-        [InlineData("PortionText", null, true)]
+        [InlineData("PortionText", null, false)]
         [InlineData("PortionText", "x", true)]
         [InlineData("PortionText", "", false)]
         [InlineData("PortionText", "   ", false)]
@@ -27,21 +27,26 @@ namespace DishDrop.IntegrationTests.Database
             await PreparatoryForeignKeyTests.SeedAsync(database);
             await using var db = database.Context();
             var dish = await db.Dishes.FirstAsync();
-            Assert.Null(dish.Price);
-            Assert.Null(dish.PortionText);
-            db.Entry(dish).Property(property).CurrentValue = property == "Price" && value != null
-                ? decimal.Parse(value, CultureInfo.InvariantCulture) : value;
+
+            object? input = property == "Price" && value != null ? decimal.Parse(value, CultureInfo.InvariantCulture) : value;
+            async Task WriteAsync()
+            {
+                // The two identifiers are fixed theory values; parameterize the actual input.
+                Assert.Contains(property, new[] { "Price", "PortionText" });
+                await db.Database.ExecuteSqlRawAsync(property == "Price" ? "UPDATE [Dish] SET [Price] = @value WHERE [Id] = @id" : "UPDATE [Dish] SET [PortionText] = @value WHERE [Id] = @id",
+                    new SqlParameter("@value", input ?? DBNull.Value), new SqlParameter("@id", dish.Id));
+            }
             if (valid)
             {
-                await db.SaveChangesAsync();
+                await WriteAsync();
                 await db.Entry(dish).ReloadAsync();
-                Assert.Equal(property == "Price" && value != null
-                    ? (object)decimal.Parse(value, CultureInfo.InvariantCulture) : value,
-                    db.Entry(dish).Property(property).CurrentValue);
+                Assert.Equal(input, db.Entry(dish).Property(property).CurrentValue);
             }
             else
             {
-                AssertCheck(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync()), "CK_Dish_" + property);
+                var error = await Assert.ThrowsAsync<SqlException>(WriteAsync);
+                Assert.Equal(value == null ? 515 : 547, error.Number);
+                Assert.Contains(value == null ? property : "CK_Dish_" + property, error.Message);
             }
         }
 
@@ -70,7 +75,7 @@ namespace DishDrop.IntegrationTests.Database
         }
 
         [Theory]
-        [InlineData(null, true)]
+        [InlineData(null, false)]
         [InlineData("0.01", true)]
         [InlineData("1000.00", true)]
         [InlineData("9999999999999999.99", true)]
@@ -83,57 +88,42 @@ namespace DishDrop.IntegrationTests.Database
             await using var db = database.Context();
             var order = await DatabaseSchemaTests.AddOrderAsync(db);
             var item = await db.OrderItems.SingleAsync(i => i.OrderId == order.Id);
-            Assert.Null(item.DishId);
-            Assert.Null(item.UnitPrice);
-            var original = (item.BaseUnitPrice, item.OptionsUnitPrice, item.LineTotal, item.Quantity);
-            item.UnitPrice = value == null ? null : decimal.Parse(value, CultureInfo.InvariantCulture);
+            if (value == null)
+            {
+                var error = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlRawAsync(
+                    "UPDATE [OrderItem] SET [UnitPrice] = NULL WHERE [Id] = {0}", item.Id));
+                Assert.Equal(515, error.Number); Assert.Contains("UnitPrice", error.Message); return;
+            }
+            item.UnitPrice = decimal.Parse(value, CultureInfo.InvariantCulture);
+            item.LineTotal = valid ? item.UnitPrice * item.Quantity : item.LineTotal;
             if (valid)
             {
                 await db.SaveChangesAsync();
                 await db.Entry(item).ReloadAsync();
                 Assert.Equal(value == null ? (decimal?)null : decimal.Parse(value, CultureInfo.InvariantCulture), item.UnitPrice);
-                Assert.Equal(original, (item.BaseUnitPrice, item.OptionsUnitPrice, item.LineTotal, item.Quantity));
+                Assert.Equal(item.UnitPrice * item.Quantity, item.LineTotal);
             }
             else
             {
-                AssertCheck(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync()), "CK_OrderItem_UnitPrice");
+                AssertCheck(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync()), "CK_OrderItem_Amounts");
             }
         }
 
         [Theory]
-        [InlineData(false, null)]
-        [InlineData(false, false)]
-        [InlineData(false, true)]
-        [InlineData(true, null)]
-        [InlineData(true, false)]
-        [InlineData(true, true)]
-        public async Task PreparatoryFlags_AcceptAllNullableBitStatesWithoutSeederInference(bool courier, bool? value)
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task FinalFlags_HaveExplicitDefaultsAndPreserveChosenValues(bool value)
         {
             await using var database = await SqlTestDatabase.CreateAsync();
             await PreparatoryForeignKeyTests.SeedAsync(database);
             await using var db = database.Context();
-            Assert.All(await db.Users.ToListAsync(), u => Assert.Null(u.IsBlockPending));
-            Assert.All(await db.CourierProfiles.ToListAsync(), p => Assert.Null(p.IsActive));
-            if (courier)
-            {
-                var profile = await db.CourierProfiles.FirstAsync();
-                var original = (profile.ApprovalStatus, profile.IsAvailable);
-                profile.IsActive = value;
-                await db.SaveChangesAsync();
-                await db.Entry(profile).ReloadAsync();
-                Assert.Equal(value, profile.IsActive);
-                Assert.Equal(original, (profile.ApprovalStatus, profile.IsAvailable));
-            }
-            else
-            {
-                var user = await db.Users.FirstAsync();
-                var active = user.IsActive;
-                user.IsBlockPending = value;
-                await db.SaveChangesAsync();
-                await db.Entry(user).ReloadAsync();
-                Assert.Equal(value, user.IsBlockPending);
-                Assert.Equal(active, user.IsActive);
-            }
+            Assert.All(await db.Users.ToListAsync(), u => Assert.False(u.IsBlockPending));
+            Assert.All(await db.CourierProfiles.ToListAsync(), c => Assert.True(c.IsActive));
+            var user = await db.Users.FirstAsync();
+            var courier = await db.CourierProfiles.FirstAsync();
+            user.IsBlockPending = value; courier.IsActive = value;
+            await db.SaveChangesAsync(); await db.Entry(user).ReloadAsync(); await db.Entry(courier).ReloadAsync();
+            Assert.Equal(value, user.IsBlockPending); Assert.Equal(value, courier.IsActive);
         }
 
         [Theory]
@@ -149,15 +139,20 @@ namespace DishDrop.IntegrationTests.Database
             await PreparatoryForeignKeyTests.SeedAsync(database);
             await using var db = database.Context();
             var order = await DatabaseSchemaTests.AddOrderAsync(db);
-            var delivery = new Delivery { OrderId = order.Id,
-                DeliveryAreaId = (await db.DeliveryAreas.FirstAsync()).Id };
+            var delivery = new Delivery
+            {
+                OrderId = order.Id,
+                DeliveryAreaId = (await db.DeliveryAreas.FirstAsync()).Id
+            };
             db.Add(delivery);
             await db.SaveChangesAsync();
             var courier = (await db.CourierProfiles.FirstAsync()).UserId;
             var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var history = new DeliveryAssignmentHistory
             {
-                DeliveryId = delivery.Id, CourierId = courier, AssignedAtUtc = now,
+                DeliveryId = delivery.Id,
+                CourierId = courier,
+                AssignedAtUtc = now,
                 ReleasedAtUtc = releaseTime ? now.AddMinutes(1) : null,
                 AssignedByUserId = claimActor ? courier : null,
                 ReleasedByUserId = releaseActor ? courier : null

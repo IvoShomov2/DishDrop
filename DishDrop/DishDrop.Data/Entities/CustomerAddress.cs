@@ -18,15 +18,8 @@ namespace DishDrop.Data.Entities
         public int DeliveryAreaId { get; set; }
 
         [Required]
-        [MaxLength(LabelMaxLength)]
-        public string Label { get; set; } = null!;
-
-        [Required]
         [MaxLength(StreetAddressMaxLength)]
         public string StreetAddress { get; set; } = null!;
-
-        [MaxLength(BuildingMaxLength)]
-        public string? Building { get; set; }
 
         [MaxLength(EntranceMaxLength)]
         public string? Entrance { get; set; }
@@ -39,8 +32,6 @@ namespace DishDrop.Data.Entities
 
         [MaxLength(DeliveryInstructionsMaxLength)]
         public string? DeliveryInstructions { get; set; }
-
-        public bool IsDefault { get; set; }
 
         [ForeignKey(nameof(UserId))]
         public ApplicationUser User { get; set; } = null!;

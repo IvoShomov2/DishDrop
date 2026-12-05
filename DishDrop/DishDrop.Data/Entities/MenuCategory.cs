@@ -10,9 +10,7 @@ namespace DishDrop.Data.Entities
         [Key]
         public int Id { get; set; }
 
-        public int MenuId { get; set; }
-
-        public int? RestaurantId { get; set; }
+        public int RestaurantId { get; set; }
 
         [Required]
         [MaxLength(NameMaxLength)]
@@ -26,11 +24,8 @@ namespace DishDrop.Data.Entities
 
         public int DisplayOrder { get; set; }
 
-        [ForeignKey(nameof(MenuId))]
-        public Menu Menu { get; set; } = null!;
-
         [ForeignKey(nameof(RestaurantId))]
-        public Restaurant? Restaurant { get; set; }
+        public Restaurant Restaurant { get; set; } = null!;
 
         public ICollection<Dish> Dishes { get; set; } = new List<Dish>();
     }

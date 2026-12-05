@@ -11,6 +11,7 @@ namespace DishDrop.IntegrationTests.Database
     [Trait("Category", "Database")]
     public class PreparatoryUpgradeTests
     {
+        internal const string LastExpand = "20261205135240_ExpandAssignmentActors";
         private const string Baseline = "20261114175432_AddInitialBusinessSchema";
 
         [Fact]
@@ -26,7 +27,7 @@ namespace DishDrop.IntegrationTests.Database
             var before = await CaptureAsync(db, projections);
             var originalSchema = await CaptureSchemaAsync(db);
             var allowedAdditions = new HashSet<string>(StringComparer.Ordinal);
-            var additions = db.Database.GetMigrations().SkipWhile(m => m != Baseline).Skip(1).ToArray();
+            var additions = db.Database.GetMigrations().SkipWhile(m => m != Baseline).Skip(1).Take(8).ToArray();
             var expected = new[]
             {
                 "ExpandRestaurantOwner", "ExpandRestaurantDeliveryFee", "ExpandCategoryRestaurant", "ExpandDishPriceAndPortion", "ExpandRestaurantPhysicalArea",
@@ -55,15 +56,14 @@ namespace DishDrop.IntegrationTests.Database
             var finalSchema = await CaptureSchemaAsync(db);
             var finalRows = await CaptureAsync(db, await ReadProjectionsAsync(db));
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-            await db.Database.MigrateAsync();
+            await migrator.MigrateAsync(LastExpand);
             Assert.Equal(applied, await db.Database.GetAppliedMigrationsAsync());
             Assert.Equal(finalRows, await CaptureAsync(db, await ReadProjectionsAsync(db)));
             Assert.Equal(finalSchema.ToArray(), (await CaptureSchemaAsync(db)).ToArray());
             Assert.False(db.Database.HasPendingModelChanges());
         }
 
-        private static async Task<SortedDictionary<string, string[]>> ReadProjectionsAsync(ApplicationDbContext db)
+        internal static async Task<SortedDictionary<string, string[]>> ReadProjectionsAsync(ApplicationDbContext db)
         {
             await db.Database.OpenConnectionAsync();
             try
@@ -95,7 +95,7 @@ namespace DishDrop.IntegrationTests.Database
             }
         }
 
-        private static async Task<string[]> CaptureAsync(ApplicationDbContext db,
+        internal static async Task<string[]> CaptureAsync(ApplicationDbContext db,
             SortedDictionary<string, string[]> projections)
         {
             var results = new List<string>();
@@ -190,7 +190,7 @@ namespace DishDrop.IntegrationTests.Database
                 "FK:FK_DeliveryAssignmentHistory_AspNetUsers_ReleasedByUserId", "Check:CK_DeliveryAssignmentHistory_ReleaseActor" }
         };
 
-        private static async Task<SortedDictionary<string, string>> CaptureSchemaAsync(ApplicationDbContext db)
+        internal static async Task<SortedDictionary<string, string>> CaptureSchemaAsync(ApplicationDbContext db)
         {
             await db.Database.OpenConnectionAsync();
             try
@@ -256,7 +256,7 @@ namespace DishDrop.IntegrationTests.Database
             return "[" + identifier.Replace("]", "]]") + "]";
         }
 
-        private const string LegacyFixture = """
+        internal const string LegacyFixture = """
             INSERT INTO AspNetUsers (Id, FirstName, LastName, IsActive, EmailConfirmed,
                 PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
             VALUES (N'customer', N'Existing', N'Customer', 1, 0, 0, 0, 0, 0),
@@ -360,6 +360,29 @@ namespace DishDrop.IntegrationTests.Database
             VALUES (@restaurant, NULL, 1, N'owner', '2026-01-01', N'Historical approval');
             INSERT INTO CourierApprovalHistory (CourierId, FromStatus, ToStatus, ChangedByUserId, ChangedAtUtc, Reason)
             VALUES (N'courier', NULL, 1, N'owner', '2026-01-01', N'Historical approval');
+            INSERT INTO CustomerAddress (UserId,DeliveryAreaId,Label,StreetAddress,Building,IsDefault)
+            VALUES (N'customer',@area,N'Legacy label',N'Original street',N'Original building',1);
+            INSERT INTO CuisineType (Name,NormalizedName,IsActive) VALUES (N'Legacy cuisine',N'LEGACY CUISINE',1);
+            DECLARE @cuisine int=SCOPE_IDENTITY();
+            INSERT INTO RestaurantCuisineType VALUES (@restaurant,@cuisine);
+            INSERT INTO RestaurantScheduleException (RestaurantId,[Date],IsClosed) VALUES (@restaurant,'2026-01-03',0);
+            DECLARE @exception int=SCOPE_IDENTITY();
+            INSERT INTO RestaurantScheduleExceptionPeriod (RestaurantScheduleExceptionId,OpensAt,ClosesAt,ClosesNextDay)
+            VALUES (@exception,'21:00','02:00',1);
+            INSERT INTO Review (OrderId,RestaurantRating,DeliveryRating,Comment,ModerationStatus,CreatedAtUtc)
+            VALUES (@order,5,4,N'Synthetic historical review',0,'2026-01-02');
+            DECLARE @review int=SCOPE_IDENTITY();
+            INSERT INTO ReviewReply (ReviewId,AuthorUserId,[Text],ModerationStatus,CreatedAtUtc)
+            VALUES (@review,N'owner',N'Synthetic historical reply',0,'2026-01-02');
+            INSERT INTO SupportTicket (CreatedByUserId,AssignedAdminId,OrderId,Subject,Category,Status,CreatedAtUtc,UpdatedAtUtc)
+            VALUES (N'customer',N'admin',@order,N'Synthetic historical subject',0,0,'2026-01-02','2026-01-02');
+            DECLARE @ticket int=SCOPE_IDENTITY();
+            INSERT INTO SupportTicketMessage (SupportTicketId,AuthorUserId,[Text],CreatedAtUtc)
+            VALUES (@ticket,N'customer',N'Synthetic historical message','2026-01-02');
+            INSERT INTO Notification (RecipientUserId,Type,Title,Message,OrderId,SupportTicketId,CreatedAtUtc)
+            VALUES (N'customer',0,N'Synthetic title',N'Synthetic message',@order,@ticket,'2026-01-02');
+            INSERT INTO AuditLog (ActorUserId,[Action],EntityType,EntityId,Reason,CreatedAtUtc)
+            VALUES (N'admin',N'LegacyAction',N'Order',N'legacy-order',N'Synthetic audit reason','2026-01-02');
             """;
     }
 }
