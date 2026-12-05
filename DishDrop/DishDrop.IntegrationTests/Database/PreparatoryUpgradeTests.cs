@@ -11,7 +11,7 @@ namespace DishDrop.IntegrationTests.Database
     [Trait("Category", "Database")]
     public class PreparatoryUpgradeTests
     {
-        private const string Baseline = "20261205131444_ExpandRestaurantDeliveryFee";
+        private const string Baseline = "20261114175432_AddInitialBusinessSchema";
 
         [Fact]
         public async Task EveryIntermediateMigration_PreservesAllOriginalRowsAndLeavesNewColumnsNull()
@@ -24,10 +24,12 @@ namespace DishDrop.IntegrationTests.Database
             var projections = await ReadProjectionsAsync(db);
             Assert.Equal(49, projections.Count);
             var before = await CaptureAsync(db, projections);
+            var originalSchema = await CaptureSchemaAsync(db);
+            var allowedAdditions = new HashSet<string>(StringComparer.Ordinal);
             var additions = db.Database.GetMigrations().SkipWhile(m => m != Baseline).Skip(1).ToArray();
             var expected = new[]
             {
-                "ExpandCategoryRestaurant", "ExpandDishPriceAndPortion", "ExpandRestaurantPhysicalArea",
+                "ExpandRestaurantOwner", "ExpandRestaurantDeliveryFee", "ExpandCategoryRestaurant", "ExpandDishPriceAndPortion", "ExpandRestaurantPhysicalArea",
                 "ExpandItemDishLinks", "ExpandAccountAndCourierState", "ExpandAssignmentActors"
             };
             Assert.Equal(expected.Length, additions.Length);
@@ -37,8 +39,27 @@ namespace DishDrop.IntegrationTests.Database
                 await migrator.MigrateAsync(additions[i]);
                 Assert.Equal(before, await CaptureAsync(db, projections));
                 await AssertAddedColumnsAsync(db, projections);
-                Assert.Equal(i + 5, (await db.Database.GetAppliedMigrationsAsync()).Count());
+                foreach (var addition in Additions[i])
+                {
+                    Assert.True(allowedAdditions.Add(addition));
+                }
+                var schema = await CaptureSchemaAsync(db);
+                foreach (var entry in originalSchema)
+                {
+                    Assert.Equal(entry.Value, schema[entry.Key]);
+                }
+                Assert.Equal(allowedAdditions.OrderBy(x => x, StringComparer.Ordinal),
+                    schema.Keys.Except(originalSchema.Keys).OrderBy(x => x, StringComparer.Ordinal));
+                Assert.Equal(i + 3, (await db.Database.GetAppliedMigrationsAsync()).Count());
             }
+            var finalSchema = await CaptureSchemaAsync(db);
+            var finalRows = await CaptureAsync(db, await ReadProjectionsAsync(db));
+            var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+            await db.Database.MigrateAsync();
+            Assert.Equal(applied, await db.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(finalRows, await CaptureAsync(db, await ReadProjectionsAsync(db)));
+            Assert.Equal(finalSchema.ToArray(), (await CaptureSchemaAsync(db)).ToArray());
             Assert.False(db.Database.HasPendingModelChanges());
         }
 
@@ -150,6 +171,86 @@ namespace DishDrop.IntegrationTests.Database
             }
         }
 
+        // Exact additive object manifest, in migration order. Existing catalog values
+        // must remain identical; any unlisted new object fails the rehearsal.
+        private static readonly string[][] Additions =
+        {
+            new[] { "Column:Restaurant.OwnerId", "Index:IX_Restaurant_OwnerId", "FK:FK_Restaurant_AspNetUsers_OwnerId" },
+            new[] { "Column:Restaurant.DeliveryFee", "Check:CK_Restaurant_DeliveryFee" },
+            new[] { "Column:MenuCategory.RestaurantId", "Index:IX_MenuCategory_RestaurantId", "FK:FK_MenuCategory_Restaurant_RestaurantId" },
+            new[] { "Column:Dish.Price", "Column:Dish.PortionText", "Check:CK_Dish_Price", "Check:CK_Dish_PortionText" },
+            new[] { "Column:Restaurant.DeliveryAreaId", "Index:IX_Restaurant_DeliveryAreaId", "FK:FK_Restaurant_DeliveryArea_DeliveryAreaId" },
+            new[] { "Column:CartItem.DishId", "Column:OrderItem.DishId", "Column:OrderItem.UnitPrice",
+                "Index:IX_CartItem_DishId", "Index:IX_OrderItem_DishId", "FK:FK_CartItem_Dish_DishId",
+                "FK:FK_OrderItem_Dish_DishId", "Check:CK_OrderItem_UnitPrice" },
+            new[] { "Column:AspNetUsers.IsBlockPending", "Column:CourierProfile.IsActive" },
+            new[] { "Column:DeliveryAssignmentHistory.AssignedByUserId", "Column:DeliveryAssignmentHistory.ReleasedByUserId",
+                "Index:IX_DeliveryAssignmentHistory_AssignedByUserId", "Index:IX_DeliveryAssignmentHistory_ReleasedByUserId",
+                "FK:FK_DeliveryAssignmentHistory_AspNetUsers_AssignedByUserId",
+                "FK:FK_DeliveryAssignmentHistory_AspNetUsers_ReleasedByUserId", "Check:CK_DeliveryAssignmentHistory_ReleaseActor" }
+        };
+
+        private static async Task<SortedDictionary<string, string>> CaptureSchemaAsync(ApplicationDbContext db)
+        {
+            await db.Database.OpenConnectionAsync();
+            try
+            {
+                await using var command = db.Database.GetDbConnection().CreateCommand();
+                command.CommandText = """
+                    SELECT N'Column:' + t.name + N'.' + c.name AS [Key],
+                        (SELECT TYPE_NAME(c.user_type_id) AS [Type], c.max_length, c.precision, c.scale,
+                            c.is_nullable, c.is_identity, c.is_computed, c.collation_name,
+                            dc.definition AS [Default], cc.definition AS Computed
+                         FOR JSON PATH, INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER) AS [Value]
+                    FROM sys.tables t JOIN sys.columns c ON c.object_id=t.object_id
+                    LEFT JOIN sys.default_constraints dc ON dc.object_id=c.default_object_id
+                    LEFT JOIN sys.computed_columns cc ON cc.object_id=c.object_id AND cc.column_id=c.column_id
+                    WHERE t.name <> N'__EFMigrationsHistory'
+                    UNION ALL
+                    SELECT N'Index:' + i.name,
+                        (SELECT t.name AS [Table], i.type_desc, i.is_unique, i.is_primary_key,
+                            i.is_unique_constraint, i.is_disabled, i.filter_definition,
+                            (SELECT c.name, ic.key_ordinal, ic.is_descending_key, ic.is_included_column
+                             FROM sys.index_columns ic JOIN sys.columns c
+                               ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+                             WHERE ic.object_id=i.object_id AND ic.index_id=i.index_id
+                             ORDER BY ic.index_column_id FOR JSON PATH) AS [Columns]
+                         FOR JSON PATH, INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER)
+                    FROM sys.indexes i JOIN sys.tables t ON t.object_id=i.object_id
+                    WHERE t.name <> N'__EFMigrationsHistory' AND i.index_id > 0
+                    UNION ALL
+                    SELECT N'FK:' + f.name,
+                        (SELECT OBJECT_NAME(f.parent_object_id) AS [Table],
+                            OBJECT_NAME(f.referenced_object_id) AS PrincipalTable,
+                            f.delete_referential_action_desc, f.update_referential_action_desc,
+                            f.is_disabled, f.is_not_trusted,
+                            (SELECT COL_NAME(fc.parent_object_id,fc.parent_column_id) AS [Column],
+                                COL_NAME(fc.referenced_object_id,fc.referenced_column_id) AS PrincipalColumn
+                             FROM sys.foreign_key_columns fc WHERE fc.constraint_object_id=f.object_id
+                             ORDER BY fc.constraint_column_id FOR JSON PATH) AS [Columns]
+                         FOR JSON PATH, INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER)
+                    FROM sys.foreign_keys f
+                    UNION ALL
+                    SELECT N'Check:' + c.name,
+                        (SELECT OBJECT_NAME(c.parent_object_id) AS [Table], c.definition,
+                            c.is_disabled, c.is_not_trusted
+                         FOR JSON PATH, INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER)
+                    FROM sys.check_constraints c
+                    """;
+                await using var reader = await command.ExecuteReaderAsync();
+                var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                while (await reader.ReadAsync())
+                {
+                    result.Add(reader.GetString(0), reader.GetString(1));
+                }
+                return result;
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
+        }
+
         private static string Quote(string identifier)
         {
             return "[" + identifier.Replace("]", "]]") + "]";
@@ -160,20 +261,37 @@ namespace DishDrop.IntegrationTests.Database
                 PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
             VALUES (N'customer', N'Existing', N'Customer', 1, 0, 0, 0, 0, 0),
                    (N'courier', N'Existing', N'Courier', 0, 1, 0, 0, 0, 0),
-                   (N'owner', N'Existing', N'Owner', 1, 1, 0, 0, 0, 0);
+                   (N'owner', N'Existing', N'Owner', 1, 1, 0, 0, 0, 0),
+                   (N'employee', N'Synthetic', N'Employee', 1, 0, 0, 0, 0, 0),
+                   (N'admin', N'Synthetic', N'Admin', 1, 1, 0, 0, 0, 0);
+            -- Synthetic active, unconfirmed, role-less account: no real account data is used.
+            INSERT INTO AspNetUsers (Id, FirstName, LastName, UserName, NormalizedUserName,
+                Email, NormalizedEmail, IsActive, EmailConfirmed, PhoneNumberConfirmed,
+                TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
+            VALUES (N'synthetic-unconfirmed', N'Synthetic', N'Account', N'synthetic@example.invalid',
+                N'SYNTHETIC@EXAMPLE.INVALID', N'synthetic@example.invalid', N'SYNTHETIC@EXAMPLE.INVALID',
+                1, 0, 0, 0, 0, 0);
+            INSERT INTO AspNetRoles (Id, Name, NormalizedName)
+            VALUES (N'role-customer', N'Customer', N'CUSTOMER'), (N'role-restaurant', N'Restaurant', N'RESTAURANT'),
+                (N'role-courier', N'Courier', N'COURIER'), (N'role-admin', N'Admin', N'ADMIN');
+            INSERT INTO AspNetUserRoles (UserId, RoleId)
+            VALUES (N'customer', N'role-customer'), (N'owner', N'role-customer'),
+                (N'owner', N'role-restaurant'), (N'employee', N'role-restaurant'),
+                (N'courier', N'role-customer'), (N'courier', N'role-courier'), (N'admin', N'role-admin');
             INSERT INTO City (Name, NormalizedName, IsActive) VALUES (N'Legacy city', N'LEGACY CITY', 1);
             DECLARE @city int = SCOPE_IDENTITY();
             INSERT INTO DeliveryArea (CityId, Name, NormalizedName, IsActive)
             VALUES (@city, N'First area', N'FIRST AREA', 1), (@city, N'Second area', N'SECOND AREA', 0);
             DECLARE @area int = SCOPE_IDENTITY();
-            INSERT INTO Restaurant (CityId, OwnerId, Name, Slug, Description, Address, PhoneNumber,
-                ApprovalStatus, IsActive, IsAcceptingOrders, DeliveryFee, MinimumOrderAmount,
+            INSERT INTO Restaurant (CityId, Name, Slug, Description, Address, PhoneNumber,
+                ApprovalStatus, IsActive, IsAcceptingOrders, MinimumOrderAmount,
                 EstimatedPreparationMinutes, CreatedAtUtc)
-            VALUES (@city, N'owner', N'Legacy restaurant', N'legacy', N'Original description', N'Original address',
-                N'000', 1, 1, 1, 3.25, 8, 25, '2026-01-01');
+            VALUES (@city, N'Legacy restaurant', N'legacy', N'Original description', N'Original address',
+                N'000', 1, 1, 1, 8, 25, '2026-01-01');
             DECLARE @restaurant int = SCOPE_IDENTITY();
             INSERT INTO RestaurantStaff (RestaurantId, UserId, StaffRole, IsActive, CreatedAtUtc)
-            VALUES (@restaurant, N'owner', 0, 1, '2026-01-01');
+            VALUES (@restaurant, N'owner', 0, 1, '2026-01-01'),
+                (@restaurant, N'employee', 1, 1, '2026-01-01');
             INSERT INTO RestaurantDeliveryArea (RestaurantId, DeliveryAreaId, DeliveryFee, IsActive)
             SELECT @restaurant, Id, CASE WHEN IsActive = 1 THEN 2.50 ELSE 7.75 END, IsActive FROM DeliveryArea;
             INSERT INTO RestaurantWorkingPeriod (RestaurantId, DayOfWeek, OpensAt, ClosesAt, ClosesNextDay)
