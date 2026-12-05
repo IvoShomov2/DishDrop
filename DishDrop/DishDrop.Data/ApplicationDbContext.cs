@@ -414,6 +414,17 @@ namespace DishDrop.Data
                 .HasIndex(c => new { c.MenuId, c.NormalizedName })
                 .IsUnique();
 
+            builder.Entity<MenuCategory>()
+                .HasOne(c => c.Restaurant)
+                .WithMany(r => r.Categories)
+                .HasForeignKey(c => c.RestaurantId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<MenuCategory>()
+                .HasIndex(c => c.RestaurantId)
+                .HasDatabaseName("IX_MenuCategory_RestaurantId")
+                .IsUnique(false);
+
             builder.Entity<Dish>()
                 .HasOne(d => d.MenuCategory)
                 .WithMany(c => c.Dishes)
@@ -869,6 +880,81 @@ namespace DishDrop.Data
 
             builder.Entity<AuditLog>()
                 .HasIndex(a => new { a.ActorUserId, a.CreatedAtUtc });
+
+            // Nullable audit actors: legacy identities are deliberately not inferred.
+            builder.Entity<DeliveryAssignmentHistory>()
+                .HasOne(h => h.AssignedByUser)
+                .WithMany(u => u.DeliveryClaims)
+                .HasForeignKey(h => h.AssignedByUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<DeliveryAssignmentHistory>()
+                .HasIndex(h => h.AssignedByUserId)
+                .HasDatabaseName("IX_DeliveryAssignmentHistory_AssignedByUserId")
+                .IsUnique(false)
+                .IsClustered(false);
+
+            builder.Entity<DeliveryAssignmentHistory>()
+                .HasOne(h => h.ReleasedByUser)
+                .WithMany(u => u.DeliveryReleases)
+                .HasForeignKey(h => h.ReleasedByUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<DeliveryAssignmentHistory>()
+                .HasIndex(h => h.ReleasedByUserId)
+                .HasDatabaseName("IX_DeliveryAssignmentHistory_ReleasedByUserId")
+                .IsUnique(false)
+                .IsClustered(false);
+
+            builder.Entity<DeliveryAssignmentHistory>()
+                .ToTable(t => t.HasCheckConstraint("CK_DeliveryAssignmentHistory_ReleaseActor",
+                    DataConstants.DeliveryAssignmentHistory.ReleaseActorCheckSql));
+
+            // Preparatory item links preserve all legacy variant references.
+            builder.Entity<CartItem>()
+                .HasOne(i => i.Dish)
+                .WithMany(d => d.CartItems)
+                .HasForeignKey(i => i.DishId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<CartItem>()
+                .HasIndex(i => i.DishId)
+                .HasDatabaseName("IX_CartItem_DishId")
+                .IsUnique(false);
+
+            builder.Entity<OrderItem>()
+                .HasOne(i => i.Dish)
+                .WithMany(d => d.OrderItems)
+                .HasForeignKey(i => i.DishId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<OrderItem>()
+                .HasIndex(i => i.DishId)
+                .HasDatabaseName("IX_OrderItem_DishId")
+                .IsUnique(false);
+
+            builder.Entity<OrderItem>()
+                .ToTable(t => t.HasCheckConstraint("CK_OrderItem_UnitPrice", DataConstants.OrderItem.UnitPriceCheckSql));
+
+            // Physical location is separate from the existing delivery coverage.
+            builder.Entity<Restaurant>()
+                .HasOne(r => r.DeliveryArea)
+                .WithMany(a => a.Restaurants)
+                .HasForeignKey(r => r.DeliveryAreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<Restaurant>()
+                .HasIndex(r => r.DeliveryAreaId)
+                .HasDatabaseName("IX_Restaurant_DeliveryAreaId")
+                .IsUnique(false);
+
+            // Preparatory live values; existing variants remain unchanged.
+            builder.Entity<Dish>()
+                .ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_Dish_Price", DataConstants.Dish.PriceCheckSql);
+                    t.HasCheckConstraint("CK_Dish_PortionText", DataConstants.Dish.PortionTextCheckSql);
+                });
         }
     }
 }

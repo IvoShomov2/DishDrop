@@ -25,6 +25,8 @@ namespace DishDrop.Data.Entities
         [ForeignKey(nameof(CityId))]
         public City City { get; set; } = null!;
 
+        public ICollection<Restaurant> Restaurants { get; set; } = new List<Restaurant>();
+
         public ICollection<CustomerAddress> CustomerAddresses { get; set; } = new List<CustomerAddress>();
 
         public ICollection<RestaurantDeliveryArea> RestaurantDeliveryAreas { get; set; } = new List<RestaurantDeliveryArea>();

@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using DishDrop.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -26,10 +25,15 @@ public class MigrationScriptTests
             Assert.Equal(2, (await db.Database.GetAppliedMigrationsAsync()).Count());
             if (run == 0)
             {
-                db.Users.Add(new ApplicationUser { Id = "script-preserved-user", FirstName = "Test" });
-                await db.SaveChangesAsync();
+                // The current EF entity includes columns absent from this historical schema.
+                await db.Database.ExecuteSqlRawAsync("""
+                    INSERT INTO AspNetUsers (Id, FirstName, EmailConfirmed, PhoneNumberConfirmed,
+                        TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
+                    VALUES (N'script-preserved-user', N'Test', 0, 0, 0, 0, 0)
+                    """);
             }
-            Assert.Equal("Test", (await db.Users.SingleAsync()).FirstName);
+            Assert.Equal("Test", await db.Database.SqlQueryRaw<string>(
+                "SELECT FirstName AS [Value] FROM AspNetUsers").SingleAsync());
         }
         // The delivered script intentionally remains the original two-migration baseline.
         // Verify that its database upgrades to the current model without losing its user.

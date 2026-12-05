@@ -9,6 +9,11 @@ namespace DishDrop.Data.Entities
     [Table("Restaurant")]
     public class Restaurant
     {
+        public int? DeliveryAreaId { get; set; }
+
+        [ForeignKey(nameof(DeliveryAreaId))]
+        public DeliveryArea? DeliveryArea { get; set; }
+
         [Key]
         public int Id { get; set; }
 
@@ -80,6 +85,8 @@ namespace DishDrop.Data.Entities
         public ICollection<RestaurantApprovalHistory> ApprovalHistory { get; set; } = new List<RestaurantApprovalHistory>();
 
         public ICollection<Menu> Menus { get; set; } = new List<Menu>();
+
+        public ICollection<MenuCategory> Categories { get; set; } = new List<MenuCategory>();
 
         public ICollection<Cart> Carts { get; set; } = new List<Cart>();
 

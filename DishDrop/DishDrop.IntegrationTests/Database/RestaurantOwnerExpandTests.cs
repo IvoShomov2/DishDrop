@@ -173,7 +173,7 @@ namespace DishDrop.IntegrationTests.Database
             // Project the original Restaurant columns on both sides of the migration;
             // include rowversion and all user/staff values, but not the new OwnerId.
             var users = await db.Database.SqlQueryRaw<string>("""
-                SELECT (SELECT * FROM AspNetUsers ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]
+                SELECT (SELECT [AccessFailedCount], [ConcurrencyStamp], [CreatedAtUtc], [Email], [EmailConfirmed], [FirstName], [Id], [IsActive], [LastName], [LockoutEnabled], [LockoutEnd], [NormalizedEmail], [NormalizedUserName], [PasswordHash], [PhoneNumber], [PhoneNumberConfirmed], [SecurityStamp], [TwoFactorEnabled], [UserName] FROM AspNetUsers ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]
                 """).SingleAsync();
             var restaurants = await db.Database.SqlQueryRaw<string>("""
                 SELECT (SELECT Id, CityId, Name, Slug, Description, Address, PhoneNumber, ImagePath,

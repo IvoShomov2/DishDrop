@@ -8,6 +8,18 @@ namespace DishDrop.Data.Entities
     [Table("DeliveryAssignmentHistory")]
     public class DeliveryAssignmentHistory
     {
+        [MaxLength(UserIdMaxLength)]
+        public string? AssignedByUserId { get; set; }
+
+        [MaxLength(UserIdMaxLength)]
+        public string? ReleasedByUserId { get; set; }
+
+        [ForeignKey(nameof(AssignedByUserId))]
+        public ApplicationUser? AssignedByUser { get; set; }
+
+        [ForeignKey(nameof(ReleasedByUserId))]
+        public ApplicationUser? ReleasedByUser { get; set; }
+
         [Key]
         public int Id { get; set; }
 

@@ -12,6 +12,8 @@ namespace DishDrop.Data.Entities
 
         public int MenuId { get; set; }
 
+        public int? RestaurantId { get; set; }
+
         [Required]
         [MaxLength(NameMaxLength)]
         public string Name { get; set; } = null!;
@@ -26,6 +28,9 @@ namespace DishDrop.Data.Entities
 
         [ForeignKey(nameof(MenuId))]
         public Menu Menu { get; set; } = null!;
+
+        [ForeignKey(nameof(RestaurantId))]
+        public Restaurant? Restaurant { get; set; }
 
         public ICollection<Dish> Dishes { get; set; } = new List<Dish>();
     }

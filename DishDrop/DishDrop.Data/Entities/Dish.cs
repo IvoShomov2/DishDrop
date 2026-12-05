@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 using static DishDrop.Data.DataConstants.Dish;
 
 namespace DishDrop.Data.Entities
@@ -7,6 +8,13 @@ namespace DishDrop.Data.Entities
     [Table("Dish")]
     public class Dish
     {
+        [Column(TypeName = DataConstants.Money.SqlType)]
+        [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
+        public decimal? Price { get; set; }
+
+        [MaxLength(PortionTextMaxLength)]
+        public string? PortionText { get; set; }
+
         [Key]
         public int Id { get; set; }
 
@@ -36,6 +44,10 @@ namespace DishDrop.Data.Entities
 
         [ForeignKey(nameof(MenuCategoryId))]
         public MenuCategory MenuCategory { get; set; } = null!;
+
+        public ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
+
+        public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
         public ICollection<DishVariant> Variants { get; set; } = new List<DishVariant>();
 
