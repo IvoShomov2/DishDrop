@@ -91,6 +91,7 @@ namespace DishDrop.Data
 
         public static class DeliveryAssignmentHistory
         {
+            public const string ReleaseActorCheckSql = "[ReleasedByUserId] IS NULL OR [ReleasedAtUtc] IS NOT NULL";
             public const int ReleaseReasonMaxLength = 1000;
             public const string OpenAssignmentFilter = "[ReleasedAtUtc] IS NULL";
             public const string ReleaseCheckSql = "[ReleasedAtUtc] IS NULL OR [ReleasedAtUtc] >= [AssignedAtUtc]";
@@ -112,6 +113,9 @@ namespace DishDrop.Data
 
         public static class Dish
         {
+            public const int PortionTextMaxLength = 50;
+            public const string PriceCheckSql = "[Price] IS NULL OR [Price] BETWEEN 0.01 AND 999.99";
+            public const string PortionTextCheckSql = "[PortionText] IS NULL OR LEN(LTRIM(RTRIM([PortionText]))) BETWEEN 1 AND 50";
             public const int NameMaxLength = 150;
             public const int DescriptionMaxLength = 2000;
             public const int ImagePathMaxLength = 500;
@@ -193,6 +197,7 @@ namespace DishDrop.Data
 
         public static class OrderItem
         {
+            public const string UnitPriceCheckSql = "[UnitPrice] IS NULL OR [UnitPrice] > 0";
             public const int DishNameMaxLength = 150;
             public const int VariantNameMaxLength = 100;
             public const int SpecialInstructionsMaxLength = 1000;

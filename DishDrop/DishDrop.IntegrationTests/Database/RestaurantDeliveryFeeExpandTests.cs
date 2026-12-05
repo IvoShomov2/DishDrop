@@ -149,7 +149,7 @@ namespace DishDrop.IntegrationTests.Database
             var rows = new List<string>();
             foreach (var query in new[]
             {
-                "SELECT (SELECT * FROM AspNetUsers ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]",
+                "SELECT (SELECT [AccessFailedCount], [ConcurrencyStamp], [CreatedAtUtc], [Email], [EmailConfirmed], [FirstName], [Id], [IsActive], [LastName], [LockoutEnabled], [LockoutEnd], [NormalizedEmail], [NormalizedUserName], [PasswordHash], [PhoneNumber], [PhoneNumberConfirmed], [SecurityStamp], [TwoFactorEnabled], [UserName] FROM AspNetUsers ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]",
                 "SELECT (SELECT * FROM City ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]",
                 "SELECT (SELECT * FROM DeliveryArea ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]",
                 "SELECT (SELECT * FROM RestaurantStaff ORDER BY RestaurantId, UserId FOR JSON PATH, INCLUDE_NULL_VALUES) AS [Value]",

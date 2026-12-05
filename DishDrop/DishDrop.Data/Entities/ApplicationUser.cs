@@ -18,6 +18,8 @@ namespace DishDrop.Data.Entities
 
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
+        public bool? IsBlockPending { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         public ICollection<CustomerAddress> CustomerAddresses { get; set; } = new List<CustomerAddress>();
@@ -51,6 +53,10 @@ namespace DishDrop.Data.Entities
         public ICollection<SupportTicketMessage> SupportMessages { get; set; } = new List<SupportTicketMessage>();
 
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+
+        public ICollection<DeliveryAssignmentHistory> DeliveryClaims { get; set; } = new List<DeliveryAssignmentHistory>();
+
+        public ICollection<DeliveryAssignmentHistory> DeliveryReleases { get; set; } = new List<DeliveryAssignmentHistory>();
 
         public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
 

@@ -8,6 +8,11 @@ namespace DishDrop.Data.Entities
     [Table("OrderItem")]
     public class OrderItem
     {
+        public int? DishId { get; set; }
+
+        [ForeignKey(nameof(DishId))]
+        public Dish? Dish { get; set; }
+
         [Key]
         public int Id { get; set; }
 
@@ -22,6 +27,10 @@ namespace DishDrop.Data.Entities
         [Required]
         [MaxLength(VariantNameMaxLength)]
         public string VariantName { get; set; } = null!;
+
+        [Column(TypeName = DataConstants.Money.SqlType)]
+        [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
+        public decimal? UnitPrice { get; set; }
 
         [Column(TypeName = DataConstants.Money.SqlType)]
         [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]

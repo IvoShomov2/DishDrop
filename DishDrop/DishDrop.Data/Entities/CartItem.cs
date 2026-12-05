@@ -7,6 +7,11 @@ namespace DishDrop.Data.Entities
     [Table("CartItem")]
     public class CartItem
     {
+        public int? DishId { get; set; }
+
+        [ForeignKey(nameof(DishId))]
+        public Dish? Dish { get; set; }
+
         [Key]
         public int Id { get; set; }
 
