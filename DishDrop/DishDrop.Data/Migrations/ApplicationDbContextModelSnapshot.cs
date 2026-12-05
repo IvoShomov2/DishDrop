@@ -1383,6 +1383,10 @@ namespace DishDrop.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal?>("DeliveryFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -1445,6 +1449,8 @@ namespace DishDrop.Data.Migrations
                     b.ToTable("Restaurant", t =>
                         {
                             t.HasCheckConstraint("CK_Restaurant_ApprovalStatus", "[ApprovalStatus] BETWEEN 0 AND 2");
+
+                            t.HasCheckConstraint("CK_Restaurant_DeliveryFee", "[DeliveryFee] IS NULL OR [DeliveryFee] BETWEEN 0 AND 99.99");
 
                             t.HasCheckConstraint("CK_Restaurant_MinimumOrder", "[MinimumOrderAmount] >= 0");
 

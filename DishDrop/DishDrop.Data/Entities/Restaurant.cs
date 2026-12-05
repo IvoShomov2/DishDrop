@@ -48,6 +48,10 @@ namespace DishDrop.Data.Entities
 
         [Column(TypeName = DataConstants.Money.SqlType)]
         [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
+        public decimal? DeliveryFee { get; set; }
+
+        [Column(TypeName = DataConstants.Money.SqlType)]
+        [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
         public decimal MinimumOrderAmount { get; set; }
 
         public int EstimatedPreparationMinutes { get; set; }
