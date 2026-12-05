@@ -31,6 +31,12 @@ public class MigrationScriptTests
             }
             Assert.Equal("Test", (await db.Users.SingleAsync()).FirstName);
         }
+        // The delivered script intentionally remains the original two-migration baseline.
+        // Verify that its database upgrades to the current model without losing its user.
+        await db.Database.CloseConnectionAsync();
+        await db.Database.MigrateAsync();
+        Assert.Equal(db.Database.GetMigrations(), await db.Database.GetAppliedMigrationsAsync());
+        Assert.Equal("Test", (await db.Users.SingleAsync()).FirstName);
         Assert.False(db.Database.HasPendingModelChanges());
     }
 }
