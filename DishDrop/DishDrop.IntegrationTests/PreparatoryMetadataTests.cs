@@ -22,22 +22,28 @@ namespace DishDrop.IntegrationTests
         [InlineData("MenuCategory", "RestaurantId", "int", null, null, null)]
         [InlineData("Dish", "Price", "decimal(18,2)", null, 18, 2)]
         [InlineData("Dish", "PortionText", "nvarchar(50)", 50, null, null)]
-        public void NewColumns_AreNullableWithoutDefaults(string entityName, string propertyName,
+        public void TargetColumns_HaveApprovedNullabilityTypesAndDefaults(string entityName, string propertyName,
             string sqlType, int? length, int? precision, int? scale)
         {
             using var context = CreateContext();
             var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(
                 typeof(Restaurant).Assembly.GetType("DishDrop.Data.Entities." + entityName)!)!;
             var property = entity.FindProperty(propertyName)!;
-            Assert.True(property.IsNullable);
+            Assert.Equal(entityName == "DeliveryAssignmentHistory", property.IsNullable);
             Assert.Equal(sqlType, property.GetColumnType());
             Assert.Equal(length, property.GetMaxLength());
             Assert.Equal(precision, property.GetPrecision());
             Assert.Equal(scale, property.GetScale());
-            Assert.Null(property.GetDefaultValue());
+            if (entityName == "ApplicationUser" || entityName == "CourierProfile")
+            {
+                Assert.Equal(entityName == "CourierProfile", property.GetDefaultValue());
+            }
+            else
+            {
+                Assert.Null(property.FindAnnotation(RelationalAnnotationNames.DefaultValue));
+            }
             Assert.Null(property.GetDefaultValueSql());
-            Assert.Equal(ValueGenerated.Never, property.ValueGenerated);
-            Assert.Null(entity.ClrType.GetProperty(propertyName)!.GetValue(Activator.CreateInstance(entity.ClrType)));
+            Assert.Equal(entityName == "ApplicationUser" || entityName == "CourierProfile" ? ValueGenerated.OnAdd : ValueGenerated.Never, property.ValueGenerated);
         }
 
         [Theory]
@@ -47,7 +53,7 @@ namespace DishDrop.IntegrationTests
         [InlineData("OrderItem", "DishId", "Dish", "Dish", "OrderItems", false)]
         [InlineData("Restaurant", "DeliveryAreaId", "DeliveryArea", "DeliveryArea", "Restaurants", false)]
         [InlineData("MenuCategory", "RestaurantId", "Restaurant", "Restaurant", "Categories", false)]
-        public void NewForeignKeys_AreOptionalNonuniqueNoActionWithExplicitInverses(string entityName,
+        public void TargetForeignKeys_HaveExplicitNoActionInversesAndApprovedIndexes(string entityName,
             string propertyName, string principalName, string referenceName, string inverseName, bool nonclustered)
         {
             using var context = CreateContext();
@@ -56,8 +62,10 @@ namespace DishDrop.IntegrationTests
             var property = entity.FindProperty(propertyName)!;
             var navigation = entity.FindNavigation(referenceName)!;
             var fk = navigation.ForeignKey;
-            var index = entity.FindIndex(new[] { property })!;
-            Assert.False(fk.IsRequired);
+            var index = entityName == "MenuCategory"
+                ? entity.FindIndex(new[] { property, entity.FindProperty("NormalizedName")! })!
+                : entity.FindIndex(new[] { property })!;
+            Assert.Equal(entityName != "DeliveryAssignmentHistory", fk.IsRequired);
             Assert.False(fk.IsUnique);
             Assert.Equal(DeleteBehavior.NoAction, fk.DeleteBehavior);
             Assert.Same(property, Assert.Single(fk.Properties));
@@ -66,8 +74,8 @@ namespace DishDrop.IntegrationTests
             Assert.Equal(principalName, fk.PrincipalEntityType.ClrType.Name);
             Assert.Equal(inverseName, fk.PrincipalToDependent!.Name);
             Assert.True(fk.PrincipalToDependent.IsCollection);
-            Assert.Equal($"IX_{entityName}_{propertyName}", index.GetDatabaseName());
-            Assert.False(index.IsUnique);
+            Assert.Equal(entityName == "MenuCategory" ? "IX_MenuCategory_RestaurantId_NormalizedName" : $"IX_{entityName}_{propertyName}", index.GetDatabaseName());
+            Assert.Equal(entityName == "MenuCategory", index.IsUnique);
             Assert.Null(index.GetFilter());
             if (nonclustered)
             {

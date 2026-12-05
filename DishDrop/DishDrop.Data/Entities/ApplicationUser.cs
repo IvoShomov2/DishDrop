@@ -18,15 +18,13 @@ namespace DishDrop.Data.Entities
 
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
-        public bool? IsBlockPending { get; set; }
+        public bool IsBlockPending { get; set; }
 
         public bool IsActive { get; set; } = true;
 
         public ICollection<CustomerAddress> CustomerAddresses { get; set; } = new List<CustomerAddress>();
 
-        public ICollection<RestaurantStaff> RestaurantMemberships { get; set; } = new List<RestaurantStaff>();
-
-        public ICollection<Restaurant> OwnedRestaurants { get; set; } = new List<Restaurant>();
+        public Restaurant? OwnedRestaurant { get; set; }
 
         public CourierProfile? CourierProfile { get; set; }
 
@@ -44,21 +42,9 @@ namespace DishDrop.Data.Entities
 
         public ICollection<DeliveryStatusHistory> DeliveryStatusChanges { get; set; } = new List<DeliveryStatusHistory>();
 
-        public ICollection<ReviewReply> ReviewReplies { get; set; } = new List<ReviewReply>();
-
-        public ICollection<SupportTicket> CreatedSupportTickets { get; set; } = new List<SupportTicket>();
-
-        public ICollection<SupportTicket> AssignedSupportTickets { get; set; } = new List<SupportTicket>();
-
-        public ICollection<SupportTicketMessage> SupportMessages { get; set; } = new List<SupportTicketMessage>();
-
-        public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
-
         public ICollection<DeliveryAssignmentHistory> DeliveryClaims { get; set; } = new List<DeliveryAssignmentHistory>();
 
         public ICollection<DeliveryAssignmentHistory> DeliveryReleases { get; set; } = new List<DeliveryAssignmentHistory>();
-
-        public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
 
         public ICollection<IdentityUserClaim<string>> UserClaims { get; set; } = new List<IdentityUserClaim<string>>();
 

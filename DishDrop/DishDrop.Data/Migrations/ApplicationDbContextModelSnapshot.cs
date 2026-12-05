@@ -22,32 +22,6 @@ namespace DishDrop.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("DishDrop.Data.Entities.Allergen", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("Allergen");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -75,8 +49,8 @@ namespace DishDrop.Data.Migrations
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
                         .HasDefaultValue("");
 
                     b.Property<bool>("IsActive")
@@ -84,14 +58,16 @@ namespace DishDrop.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
-                    b.Property<bool?>("IsBlockPending")
-                        .HasColumnType("bit");
+                    b.Property<bool>("IsBlockPending")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("LastName")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
                         .HasDefaultValue("");
 
                     b.Property<bool>("LockoutEnabled")
@@ -142,53 +118,6 @@ namespace DishDrop.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.AuditLog", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("ActorUserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("CorrelationId")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("EntityId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("EntityType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ActorUserId", "CreatedAtUtc");
-
-                    b.HasIndex("EntityType", "EntityId", "CreatedAtUtc");
-
-                    b.ToTable("AuditLog");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.Cart", b =>
                 {
                     b.Property<int>("Id")
@@ -235,18 +164,11 @@ namespace DishDrop.Data.Migrations
                     b.Property<int>("CartId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("DishId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DishVariantId")
+                    b.Property<int>("DishId")
                         .HasColumnType("int");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
-
-                    b.Property<string>("SpecialInstructions")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
 
                     b.HasKey("Id");
 
@@ -255,56 +177,10 @@ namespace DishDrop.Data.Migrations
                     b.HasIndex("DishId")
                         .HasDatabaseName("IX_CartItem_DishId");
 
-                    b.HasIndex("DishVariantId");
-
                     b.ToTable("CartItem", t =>
                         {
                             t.HasCheckConstraint("CK_CartItem_Quantity", "[Quantity] BETWEEN 1 AND 99");
                         });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.CartItemOption", b =>
-                {
-                    b.Property<int>("CartItemId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DishOptionId")
-                        .HasColumnType("int");
-
-                    b.HasKey("CartItemId", "DishOptionId");
-
-                    b.HasIndex("DishOptionId");
-
-                    b.ToTable("CartItemOption");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.City", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("NormalizedName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NormalizedName")
-                        .IsUnique();
-
-                    b.ToTable("City");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.CourierApprovalHistory", b =>
@@ -386,8 +262,10 @@ namespace DishDrop.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool?>("IsActive")
-                        .HasColumnType("bit");
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("bit");
@@ -411,35 +289,6 @@ namespace DishDrop.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.CuisineType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("NormalizedName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NormalizedName")
-                        .IsUnique();
-
-                    b.ToTable("CuisineType");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.CustomerAddress", b =>
                 {
                     b.Property<int>("Id")
@@ -449,40 +298,28 @@ namespace DishDrop.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Apartment")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("Building")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("DeliveryAreaId")
                         .HasColumnType("int");
 
                     b.Property<string>("DeliveryInstructions")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Entrance")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Floor")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Label")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("StreetAddress")
                         .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -493,9 +330,7 @@ namespace DishDrop.Data.Migrations
 
                     b.HasIndex("DeliveryAreaId");
 
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasFilter("[IsDefault] = 1");
+                    b.HasIndex("UserId");
 
                     b.ToTable("CustomerAddress");
                 });
@@ -566,9 +401,6 @@ namespace DishDrop.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("CityId")
-                        .HasColumnType("int");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -584,7 +416,7 @@ namespace DishDrop.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CityId", "NormalizedName")
+                    b.HasIndex("NormalizedName")
                         .IsUnique();
 
                     b.ToTable("DeliveryArea");
@@ -706,15 +538,15 @@ namespace DishDrop.Data.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
 
                     b.Property<string>("ImagePath")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -727,14 +559,15 @@ namespace DishDrop.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("PortionText")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<decimal?>("Price")
+                    b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -750,206 +583,10 @@ namespace DishDrop.Data.Migrations
 
                     b.ToTable("Dish", t =>
                         {
-                            t.HasCheckConstraint("CK_Dish_PortionText", "[PortionText] IS NULL OR LEN(LTRIM(RTRIM([PortionText]))) BETWEEN 1 AND 50");
+                            t.HasCheckConstraint("CK_Dish_PortionText", "LEN(LTRIM(RTRIM([PortionText]))) BETWEEN 1 AND 50");
 
-                            t.HasCheckConstraint("CK_Dish_Price", "[Price] IS NULL OR [Price] BETWEEN 0.01 AND 999.99");
+                            t.HasCheckConstraint("CK_Dish_Price", "[Price] BETWEEN 0.01 AND 999.99");
                         });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishAllergen", b =>
-                {
-                    b.Property<int>("DishId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("AllergenId")
-                        .HasColumnType("int");
-
-                    b.HasKey("DishId", "AllergenId");
-
-                    b.HasIndex("AllergenId");
-
-                    b.ToTable("DishAllergen");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOption", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("AdditionalPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("DishOptionGroupId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsAvailable")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DishOptionGroupId");
-
-                    b.ToTable("DishOption", t =>
-                        {
-                            t.HasCheckConstraint("CK_DishOption_Price", "[AdditionalPrice] >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOptionAllergen", b =>
-                {
-                    b.Property<int>("DishOptionId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("AllergenId")
-                        .HasColumnType("int");
-
-                    b.HasKey("DishOptionId", "AllergenId");
-
-                    b.HasIndex("AllergenId");
-
-                    b.ToTable("DishOptionAllergen");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOptionGroup", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("DishId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("MaxSelections")
-                        .HasColumnType("int");
-
-                    b.Property<int>("MinSelections")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DishId");
-
-                    b.ToTable("DishOptionGroup", t =>
-                        {
-                            t.HasCheckConstraint("CK_DishOptionGroup_Selections", "[MinSelections] >= 0 AND [MinSelections] <= [MaxSelections] AND [MaxSelections] > 0");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishVariant", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("DishId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsAvailable")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("NormalizedName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<decimal?>("PortionQuantity")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
-                    b.Property<int?>("PortionUnit")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Price")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DishId", "NormalizedName")
-                        .IsUnique();
-
-                    b.ToTable("DishVariant", t =>
-                        {
-                            t.HasCheckConstraint("CK_DishVariant_Portion", "([PortionQuantity] IS NULL AND [PortionUnit] IS NULL) OR ([PortionQuantity] IS NOT NULL AND [PortionUnit] IS NOT NULL AND [PortionQuantity] > 0)");
-
-                            t.HasCheckConstraint("CK_DishVariant_PortionUnit", "[PortionUnit] IS NULL OR [PortionUnit] BETWEEN 0 AND 2");
-
-                            t.HasCheckConstraint("CK_DishVariant_Price", "[Price] > 0");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Menu", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<int>("RestaurantId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RestaurantId", "DisplayOrder");
-
-                    b.ToTable("Menu");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.MenuCategory", b =>
@@ -966,87 +603,26 @@ namespace DishDrop.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<int>("MenuId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("NormalizedName")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
-                    b.Property<int?>("RestaurantId")
+                    b.Property<int>("RestaurantId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RestaurantId")
-                        .HasDatabaseName("IX_MenuCategory_RestaurantId");
-
-                    b.HasIndex("MenuId", "NormalizedName")
-                        .IsUnique();
+                    b.HasIndex("RestaurantId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MenuCategory_RestaurantId_NormalizedName");
 
                     b.ToTable("MenuCategory");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Notification", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Message")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<int?>("OrderId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ReadAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RecipientUserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int?>("SupportTicketId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OrderId");
-
-                    b.HasIndex("SupportTicketId");
-
-                    b.HasIndex("RecipientUserId", "CreatedAtUtc");
-
-                    b.HasIndex(new[] { "RecipientUserId", "CreatedAtUtc" }, "UnreadNotifications")
-                        .HasDatabaseName("IX_Notification_Unread")
-                        .HasFilter("[ReadAtUtc] IS NULL");
-
-                    b.ToTable("Notification", t =>
-                        {
-                            t.HasCheckConstraint("CK_Notification_Type", "[Type] BETWEEN 0 AND 4");
-                        });
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.Order", b =>
@@ -1085,9 +661,6 @@ namespace DishDrop.Data.Migrations
                     b.Property<decimal>("DeliveryFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("EstimatedReadyAtUtc")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("OrderNumber")
                         .IsRequired()
@@ -1154,7 +727,7 @@ namespace DishDrop.Data.Migrations
 
                             t.HasCheckConstraint("CK_Order_Hash", "LEN([CheckoutRequestHash]) = 64 AND [CheckoutRequestHash] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9A-Fa-f]%'");
 
-                            t.HasCheckConstraint("CK_Order_Status", "[Status] BETWEEN 0 AND 8");
+                            t.HasCheckConstraint("CK_Order_Status", "[Status] BETWEEN 0 AND 9");
                         });
                 });
 
@@ -1226,11 +799,7 @@ namespace DishDrop.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("BaseUnitPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int?>("DishId")
+                    b.Property<int>("DishId")
                         .HasColumnType("int");
 
                     b.Property<string>("DishName")
@@ -1238,14 +807,7 @@ namespace DishDrop.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<int>("DishVariantId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("LineTotal")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("OptionsUnitPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -1255,71 +817,22 @@ namespace DishDrop.Data.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
-                    b.Property<string>("SpecialInstructions")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<decimal?>("UnitPrice")
+                    b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("VariantName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("DishId")
                         .HasDatabaseName("IX_OrderItem_DishId");
 
-                    b.HasIndex("DishVariantId");
-
                     b.HasIndex("OrderId");
 
                     b.ToTable("OrderItem", t =>
                         {
-                            t.HasCheckConstraint("CK_OrderItem_Amounts", "[BaseUnitPrice] > 0 AND [OptionsUnitPrice] >= 0 AND [LineTotal] = ([BaseUnitPrice] + [OptionsUnitPrice]) * [Quantity]");
+                            t.HasCheckConstraint("CK_OrderItem_Amounts", "[UnitPrice] > 0 AND [LineTotal] = [UnitPrice] * [Quantity]");
 
                             t.HasCheckConstraint("CK_OrderItem_Quantity", "[Quantity] BETWEEN 1 AND 99");
-
-                            t.HasCheckConstraint("CK_OrderItem_UnitPrice", "[UnitPrice] IS NULL OR [UnitPrice] > 0");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.OrderItemOption", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("AdditionalPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("DishOptionId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("NameSnapshot")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<int>("OrderItemId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DishOptionId");
-
-                    b.HasIndex("OrderItemId", "DishOptionId")
-                        .IsUnique();
-
-                    b.ToTable("OrderItemOption", t =>
-                        {
-                            t.HasCheckConstraint("CK_OrderItemOption_Price", "[AdditionalPrice] >= 0");
                         });
                 });
 
@@ -1360,9 +873,9 @@ namespace DishDrop.Data.Migrations
 
                     b.ToTable("OrderStatusHistory", t =>
                         {
-                            t.HasCheckConstraint("CK_OrderStatusHistory_FromStatus", "[FromStatus] IS NULL OR [FromStatus] BETWEEN 0 AND 8");
+                            t.HasCheckConstraint("CK_OrderStatusHistory_FromStatus", "[FromStatus] IS NULL OR [FromStatus] BETWEEN 0 AND 9");
 
-                            t.HasCheckConstraint("CK_OrderStatusHistory_ToStatus", "[ToStatus] BETWEEN 0 AND 8");
+                            t.HasCheckConstraint("CK_OrderStatusHistory_ToStatus", "[ToStatus] BETWEEN 0 AND 9");
                         });
                 });
 
@@ -1440,26 +953,20 @@ namespace DishDrop.Data.Migrations
                     b.Property<int>("ApprovalStatus")
                         .HasColumnType("int");
 
-                    b.Property<int>("CityId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("DeliveryAreaId")
+                    b.Property<int>("DeliveryAreaId")
                         .HasColumnType("int");
 
-                    b.Property<decimal?>("DeliveryFee")
+                    b.Property<decimal>("DeliveryFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<int>("EstimatedPreparationMinutes")
-                        .HasColumnType("int");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("ImagePath")
                         .HasMaxLength(500)
@@ -1471,16 +978,13 @@ namespace DishDrop.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<decimal>("MinimumOrderAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("OwnerId")
+                        .IsRequired()
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
@@ -1502,12 +1006,11 @@ namespace DishDrop.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CityId");
-
                     b.HasIndex("DeliveryAreaId")
                         .HasDatabaseName("IX_Restaurant_DeliveryAreaId");
 
                     b.HasIndex("OwnerId")
+                        .IsUnique()
                         .HasDatabaseName("IX_Restaurant_OwnerId");
 
                     SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("OwnerId"), false);
@@ -1519,11 +1022,7 @@ namespace DishDrop.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Restaurant_ApprovalStatus", "[ApprovalStatus] BETWEEN 0 AND 2");
 
-                            t.HasCheckConstraint("CK_Restaurant_DeliveryFee", "[DeliveryFee] IS NULL OR [DeliveryFee] BETWEEN 0 AND 99.99");
-
-                            t.HasCheckConstraint("CK_Restaurant_MinimumOrder", "[MinimumOrderAmount] >= 0");
-
-                            t.HasCheckConstraint("CK_Restaurant_Preparation", "[EstimatedPreparationMinutes] > 0");
+                            t.HasCheckConstraint("CK_Restaurant_DeliveryFee", "[DeliveryFee] BETWEEN 0 AND 99.99");
                         });
                 });
 
@@ -1571,21 +1070,6 @@ namespace DishDrop.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantCuisineType", b =>
-                {
-                    b.Property<int>("RestaurantId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CuisineTypeId")
-                        .HasColumnType("int");
-
-                    b.HasKey("RestaurantId", "CuisineTypeId");
-
-                    b.HasIndex("CuisineTypeId");
-
-                    b.ToTable("RestaurantCuisineType");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.RestaurantDeliveryArea", b =>
                 {
                     b.Property<int>("RestaurantId")
@@ -1594,10 +1078,6 @@ namespace DishDrop.Data.Migrations
                     b.Property<int>("DeliveryAreaId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("DeliveryFee")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -1605,95 +1085,7 @@ namespace DishDrop.Data.Migrations
 
                     b.HasIndex("DeliveryAreaId");
 
-                    b.ToTable("RestaurantDeliveryArea", t =>
-                        {
-                            t.HasCheckConstraint("CK_RestaurantDeliveryArea_Fee", "[DeliveryFee] >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantScheduleException", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("IsClosed")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("RestaurantId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RestaurantId", "Date")
-                        .IsUnique();
-
-                    b.ToTable("RestaurantScheduleException");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantScheduleExceptionPeriod", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<TimeOnly>("ClosesAt")
-                        .HasColumnType("time");
-
-                    b.Property<bool>("ClosesNextDay")
-                        .HasColumnType("bit");
-
-                    b.Property<TimeOnly>("OpensAt")
-                        .HasColumnType("time");
-
-                    b.Property<int>("RestaurantScheduleExceptionId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RestaurantScheduleExceptionId");
-
-                    b.ToTable("RestaurantScheduleExceptionPeriod", t =>
-                        {
-                            t.HasCheckConstraint("CK_RestaurantScheduleExceptionPeriod_Period", "([ClosesNextDay] = 0 AND [ClosesAt] > [OpensAt]) OR ([ClosesNextDay] = 1 AND [ClosesAt] < [OpensAt])");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantStaff", b =>
-                {
-                    b.Property<int>("RestaurantId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("UserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("StaffRole")
-                        .HasColumnType("int");
-
-                    b.HasKey("RestaurantId", "UserId");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("RestaurantId", "UserId"), false);
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("RestaurantStaff", t =>
-                        {
-                            t.HasCheckConstraint("CK_RestaurantStaff_StaffRole", "[StaffRole] BETWEEN 0 AND 1");
-                        });
+                    b.ToTable("RestaurantDeliveryArea");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.RestaurantWorkingPeriod", b =>
@@ -1707,9 +1099,6 @@ namespace DishDrop.Data.Migrations
                     b.Property<TimeOnly>("ClosesAt")
                         .HasColumnType("time");
 
-                    b.Property<bool>("ClosesNextDay")
-                        .HasColumnType("bit");
-
                     b.Property<int>("DayOfWeek")
                         .HasColumnType("int");
 
@@ -1721,191 +1110,15 @@ namespace DishDrop.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RestaurantId", "DayOfWeek");
+                    b.HasIndex("RestaurantId", "DayOfWeek")
+                        .IsUnique();
 
                     b.ToTable("RestaurantWorkingPeriod", t =>
                         {
                             t.HasCheckConstraint("CK_RestaurantWorkingPeriod_DayOfWeek", "[DayOfWeek] BETWEEN 0 AND 6");
 
-                            t.HasCheckConstraint("CK_RestaurantWorkingPeriod_Period", "([ClosesNextDay] = 0 AND [ClosesAt] > [OpensAt]) OR ([ClosesNextDay] = 1 AND [ClosesAt] < [OpensAt])");
+                            t.HasCheckConstraint("CK_RestaurantWorkingPeriod_Period", "[ClosesAt] > [OpensAt]");
                         });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Review", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Comment")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("DeliveryRating")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ModerationStatus")
-                        .HasColumnType("int");
-
-                    b.Property<int>("OrderId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("RestaurantRating")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OrderId")
-                        .IsUnique();
-
-                    b.ToTable("Review", t =>
-                        {
-                            t.HasCheckConstraint("CK_Review_ModerationStatus", "[ModerationStatus] BETWEEN 0 AND 1");
-
-                            t.HasCheckConstraint("CK_Review_Ratings", "[RestaurantRating] BETWEEN 1 AND 5 AND ([DeliveryRating] IS NULL OR [DeliveryRating] BETWEEN 1 AND 5)");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.ReviewReply", b =>
-                {
-                    b.Property<int>("ReviewId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("AuthorUserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("ModerationStatus")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<DateTime?>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("ReviewId");
-
-                    b.HasIndex("AuthorUserId");
-
-                    b.ToTable("ReviewReply", t =>
-                        {
-                            t.HasCheckConstraint("CK_ReviewReply_ModerationStatus", "[ModerationStatus] BETWEEN 0 AND 1");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.SupportTicket", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AssignedAdminId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("Category")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CreatedByUserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int?>("OrderId")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AssignedAdminId");
-
-                    b.HasIndex("OrderId");
-
-                    b.HasIndex("CreatedByUserId", "CreatedAtUtc");
-
-                    b.HasIndex("Status", "UpdatedAtUtc");
-
-                    b.ToTable("SupportTicket", t =>
-                        {
-                            t.HasCheckConstraint("CK_SupportTicket_Category", "[Category] BETWEEN 0 AND 3");
-
-                            t.HasCheckConstraint("CK_SupportTicket_Status", "[Status] BETWEEN 0 AND 3");
-                        });
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.SupportTicketMessage", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AuthorUserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("SupportTicketId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AuthorUserId");
-
-                    b.HasIndex("SupportTicketId", "CreatedAtUtc");
-
-                    b.ToTable("SupportTicketMessage");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -2045,16 +1258,6 @@ namespace DishDrop.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.AuditLog", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "ActorUser")
-                        .WithMany("AuditLogs")
-                        .HasForeignKey("ActorUserId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("ActorUser");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.Cart", b =>
                 {
                     b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
@@ -2084,38 +1287,12 @@ namespace DishDrop.Data.Migrations
                     b.HasOne("DishDrop.Data.Entities.Dish", "Dish")
                         .WithMany("CartItems")
                         .HasForeignKey("DishId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("DishDrop.Data.Entities.DishVariant", "DishVariant")
-                        .WithMany("CartItems")
-                        .HasForeignKey("DishVariantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("Cart");
 
                     b.Navigation("Dish");
-
-                    b.Navigation("DishVariant");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.CartItemOption", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.CartItem", "CartItem")
-                        .WithMany("Options")
-                        .HasForeignKey("CartItemId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.DishOption", "DishOption")
-                        .WithMany("CartItemOptions")
-                        .HasForeignKey("DishOptionId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("CartItem");
-
-                    b.Navigation("DishOption");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.CourierApprovalHistory", b =>
@@ -2212,17 +1389,6 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.DeliveryArea", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.City", "City")
-                        .WithMany("DeliveryAreas")
-                        .HasForeignKey("CityId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("City");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.DeliveryAssignmentHistory", b =>
                 {
                     b.HasOne("DishDrop.Data.Entities.ApplicationUser", "AssignedByUser")
@@ -2285,129 +1451,15 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("MenuCategory");
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.DishAllergen", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Allergen", "Allergen")
-                        .WithMany("DishAllergens")
-                        .HasForeignKey("AllergenId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.Dish", "Dish")
-                        .WithMany("DishAllergens")
-                        .HasForeignKey("DishId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Allergen");
-
-                    b.Navigation("Dish");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOption", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.DishOptionGroup", "DishOptionGroup")
-                        .WithMany("Options")
-                        .HasForeignKey("DishOptionGroupId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("DishOptionGroup");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOptionAllergen", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Allergen", "Allergen")
-                        .WithMany("DishOptionAllergens")
-                        .HasForeignKey("AllergenId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.DishOption", "DishOption")
-                        .WithMany("DishOptionAllergens")
-                        .HasForeignKey("DishOptionId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Allergen");
-
-                    b.Navigation("DishOption");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOptionGroup", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Dish", "Dish")
-                        .WithMany("OptionGroups")
-                        .HasForeignKey("DishId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Dish");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishVariant", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Dish", "Dish")
-                        .WithMany("Variants")
-                        .HasForeignKey("DishId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Dish");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Menu", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
-                        .WithMany("Menus")
-                        .HasForeignKey("RestaurantId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Restaurant");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.MenuCategory", b =>
                 {
-                    b.HasOne("DishDrop.Data.Entities.Menu", "Menu")
-                        .WithMany("Categories")
-                        .HasForeignKey("MenuId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
                     b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
                         .WithMany("Categories")
                         .HasForeignKey("RestaurantId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("Menu");
-
-                    b.Navigation("Restaurant");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Notification", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Order", "Order")
-                        .WithMany("Notifications")
-                        .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "RecipientUser")
-                        .WithMany("Notifications")
-                        .HasForeignKey("RecipientUserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("DishDrop.Data.Entities.SupportTicket", "SupportTicket")
-                        .WithMany("Notifications")
-                        .HasForeignKey("SupportTicketId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("Order");
-
-                    b.Navigation("RecipientUser");
-
-                    b.Navigation("SupportTicket");
+                    b.Navigation("Restaurant");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.Order", b =>
@@ -2453,11 +1505,6 @@ namespace DishDrop.Data.Migrations
                     b.HasOne("DishDrop.Data.Entities.Dish", "Dish")
                         .WithMany("OrderItems")
                         .HasForeignKey("DishId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("DishDrop.Data.Entities.DishVariant", "DishVariant")
-                        .WithMany("OrderItems")
-                        .HasForeignKey("DishVariantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
@@ -2469,28 +1516,7 @@ namespace DishDrop.Data.Migrations
 
                     b.Navigation("Dish");
 
-                    b.Navigation("DishVariant");
-
                     b.Navigation("Order");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.OrderItemOption", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.DishOption", "DishOption")
-                        .WithMany("OrderItemOptions")
-                        .HasForeignKey("DishOptionId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.OrderItem", "OrderItem")
-                        .WithMany("Options")
-                        .HasForeignKey("OrderItemId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("DishOption");
-
-                    b.Navigation("OrderItem");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.OrderStatusHistory", b =>
@@ -2531,23 +1557,17 @@ namespace DishDrop.Data.Migrations
 
             modelBuilder.Entity("DishDrop.Data.Entities.Restaurant", b =>
                 {
-                    b.HasOne("DishDrop.Data.Entities.City", "City")
-                        .WithMany("Restaurants")
-                        .HasForeignKey("CityId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
                     b.HasOne("DishDrop.Data.Entities.DeliveryArea", "DeliveryArea")
                         .WithMany("Restaurants")
                         .HasForeignKey("DeliveryAreaId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
 
                     b.HasOne("DishDrop.Data.Entities.ApplicationUser", "Owner")
-                        .WithMany("OwnedRestaurants")
-                        .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("City");
+                        .WithOne("OwnedRestaurant")
+                        .HasForeignKey("DishDrop.Data.Entities.Restaurant", "OwnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
 
                     b.Navigation("DeliveryArea");
 
@@ -2573,25 +1593,6 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("Restaurant");
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantCuisineType", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.CuisineType", "CuisineType")
-                        .WithMany("RestaurantCuisineTypes")
-                        .HasForeignKey("CuisineTypeId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
-                        .WithMany("RestaurantCuisineTypes")
-                        .HasForeignKey("RestaurantId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("CuisineType");
-
-                    b.Navigation("Restaurant");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.RestaurantDeliveryArea", b =>
                 {
                     b.HasOne("DishDrop.Data.Entities.DeliveryArea", "DeliveryArea")
@@ -2611,47 +1612,6 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("Restaurant");
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantScheduleException", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
-                        .WithMany("ScheduleExceptions")
-                        .HasForeignKey("RestaurantId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Restaurant");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantScheduleExceptionPeriod", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.RestaurantScheduleException", "RestaurantScheduleException")
-                        .WithMany("Periods")
-                        .HasForeignKey("RestaurantScheduleExceptionId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("RestaurantScheduleException");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantStaff", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
-                        .WithMany("Staff")
-                        .HasForeignKey("RestaurantId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "User")
-                        .WithMany("RestaurantMemberships")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Restaurant");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.RestaurantWorkingPeriod", b =>
                 {
                     b.HasOne("DishDrop.Data.Entities.Restaurant", "Restaurant")
@@ -2661,80 +1621,6 @@ namespace DishDrop.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Restaurant");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Review", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.Order", "Order")
-                        .WithMany("Reviews")
-                        .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Order");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.ReviewReply", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "AuthorUser")
-                        .WithMany("ReviewReplies")
-                        .HasForeignKey("AuthorUserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.Review", "Review")
-                        .WithOne("Reply")
-                        .HasForeignKey("DishDrop.Data.Entities.ReviewReply", "ReviewId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("AuthorUser");
-
-                    b.Navigation("Review");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.SupportTicket", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "AssignedAdmin")
-                        .WithMany("AssignedSupportTickets")
-                        .HasForeignKey("AssignedAdminId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "CreatedByUser")
-                        .WithMany("CreatedSupportTickets")
-                        .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.Order", "Order")
-                        .WithMany("SupportTickets")
-                        .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("AssignedAdmin");
-
-                    b.Navigation("CreatedByUser");
-
-                    b.Navigation("Order");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.SupportTicketMessage", b =>
-                {
-                    b.HasOne("DishDrop.Data.Entities.ApplicationUser", "AuthorUser")
-                        .WithMany("SupportMessages")
-                        .HasForeignKey("AuthorUserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("DishDrop.Data.Entities.SupportTicket", "SupportTicket")
-                        .WithMany("Messages")
-                        .HasForeignKey("SupportTicketId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("AuthorUser");
-
-                    b.Navigation("SupportTicket");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -2788,19 +1674,8 @@ namespace DishDrop.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.Allergen", b =>
-                {
-                    b.Navigation("DishAllergens");
-
-                    b.Navigation("DishOptionAllergens");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.ApplicationUser", b =>
                 {
-                    b.Navigation("AssignedSupportTickets");
-
-                    b.Navigation("AuditLogs");
-
                     b.Navigation("Carts");
 
                     b.Navigation("CollectedPayments");
@@ -2808,8 +1683,6 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("CourierApprovalChanges");
 
                     b.Navigation("CourierProfile");
-
-                    b.Navigation("CreatedSupportTickets");
 
                     b.Navigation("CustomerAddresses");
 
@@ -2819,21 +1692,13 @@ namespace DishDrop.Data.Migrations
 
                     b.Navigation("DeliveryStatusChanges");
 
-                    b.Navigation("Notifications");
-
                     b.Navigation("OrderStatusChanges");
 
                     b.Navigation("Orders");
 
-                    b.Navigation("OwnedRestaurants");
+                    b.Navigation("OwnedRestaurant");
 
                     b.Navigation("RestaurantApprovalChanges");
-
-                    b.Navigation("RestaurantMemberships");
-
-                    b.Navigation("ReviewReplies");
-
-                    b.Navigation("SupportMessages");
 
                     b.Navigation("UserClaims");
 
@@ -2849,18 +1714,6 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("DishDrop.Data.Entities.CartItem", b =>
-                {
-                    b.Navigation("Options");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.City", b =>
-                {
-                    b.Navigation("DeliveryAreas");
-
-                    b.Navigation("Restaurants");
-                });
-
             modelBuilder.Entity("DishDrop.Data.Entities.CourierProfile", b =>
                 {
                     b.Navigation("ApprovalHistory");
@@ -2870,11 +1723,6 @@ namespace DishDrop.Data.Migrations
                     b.Navigation("Deliveries");
 
                     b.Navigation("DeliveryAreas");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.CuisineType", b =>
-                {
-                    b.Navigation("RestaurantCuisineTypes");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.Delivery", b =>
@@ -2903,39 +1751,7 @@ namespace DishDrop.Data.Migrations
                 {
                     b.Navigation("CartItems");
 
-                    b.Navigation("DishAllergens");
-
-                    b.Navigation("OptionGroups");
-
                     b.Navigation("OrderItems");
-
-                    b.Navigation("Variants");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOption", b =>
-                {
-                    b.Navigation("CartItemOptions");
-
-                    b.Navigation("DishOptionAllergens");
-
-                    b.Navigation("OrderItemOptions");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishOptionGroup", b =>
-                {
-                    b.Navigation("Options");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.DishVariant", b =>
-                {
-                    b.Navigation("CartItems");
-
-                    b.Navigation("OrderItems");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Menu", b =>
-                {
-                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.MenuCategory", b =>
@@ -2951,20 +1767,9 @@ namespace DishDrop.Data.Migrations
 
                     b.Navigation("Items");
 
-                    b.Navigation("Notifications");
-
                     b.Navigation("Payments");
 
-                    b.Navigation("Reviews");
-
                     b.Navigation("StatusHistory");
-
-                    b.Navigation("SupportTickets");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.OrderItem", b =>
-                {
-                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("DishDrop.Data.Entities.Restaurant", b =>
@@ -2975,36 +1780,11 @@ namespace DishDrop.Data.Migrations
 
                     b.Navigation("Categories");
 
-                    b.Navigation("Menus");
-
                     b.Navigation("Orders");
-
-                    b.Navigation("RestaurantCuisineTypes");
 
                     b.Navigation("RestaurantDeliveryAreas");
 
-                    b.Navigation("ScheduleExceptions");
-
-                    b.Navigation("Staff");
-
                     b.Navigation("WorkingPeriods");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.RestaurantScheduleException", b =>
-                {
-                    b.Navigation("Periods");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.Review", b =>
-                {
-                    b.Navigation("Reply");
-                });
-
-            modelBuilder.Entity("DishDrop.Data.Entities.SupportTicket", b =>
-                {
-                    b.Navigation("Messages");
-
-                    b.Navigation("Notifications");
                 });
 #pragma warning restore 612, 618
         }

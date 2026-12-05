@@ -10,10 +10,11 @@ namespace DishDrop.Data.Entities
     {
         [Column(TypeName = DataConstants.Money.SqlType)]
         [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
-        public decimal? Price { get; set; }
+        public decimal Price { get; set; }
 
+        [Required]
         [MaxLength(PortionTextMaxLength)]
-        public string? PortionText { get; set; }
+        public string PortionText { get; set; } = null!;
 
         [Key]
         public int Id { get; set; }
@@ -49,10 +50,5 @@ namespace DishDrop.Data.Entities
 
         public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
-        public ICollection<DishVariant> Variants { get; set; } = new List<DishVariant>();
-
-        public ICollection<DishOptionGroup> OptionGroups { get; set; } = new List<DishOptionGroup>();
-
-        public ICollection<DishAllergen> DishAllergens { get; set; } = new List<DishAllergen>();
     }
 }

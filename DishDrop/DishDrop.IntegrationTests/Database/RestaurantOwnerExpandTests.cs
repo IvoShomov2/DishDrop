@@ -50,122 +50,70 @@ namespace DishDrop.IntegrationTests.Database
                 """);
             var before = await CaptureExistingRowsAsync(db);
 
-            await db.Database.MigrateAsync();
+            await db.GetService<IMigrator>().MigrateAsync("20261205125517_ExpandRestaurantOwner");
 
             Assert.Equal(before, await CaptureExistingRowsAsync(db));
-            Assert.Equal(db.Database.GetMigrations(), await db.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(3, (await db.Database.GetAppliedMigrationsAsync()).Count());
             Assert.False(db.Database.HasPendingModelChanges());
-            Assert.Equal(2, await db.Users.CountAsync());
-            Assert.Equal(4, await db.RestaurantStaff.CountAsync());
-            var restaurants = await db.Restaurants.Include(r => r.Owner).ToListAsync();
-            Assert.Equal(2, restaurants.Count);
-            Assert.All(restaurants, restaurant =>
-            {
-                Assert.Null(restaurant.OwnerId);
-                Assert.Null(restaurant.Owner);
-            });
+            Assert.Equal(2, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM AspNetUsers").SingleAsync());
+            Assert.Equal(4, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM RestaurantStaff").SingleAsync());
+            Assert.Equal(2, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM Restaurant WHERE OwnerId IS NULL").SingleAsync());
+            // Historical expand allowed repeats; final uniqueness is tested separately.
+            await db.Database.ExecuteSqlRawAsync("UPDATE Restaurant SET OwnerId=N'existing-owner'");
+            Assert.Equal(2, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM Restaurant WHERE OwnerId=N'existing-owner'").SingleAsync());
         }
 
         [Fact]
-        public async Task NullableAndRepeatedOwners_AllowOriginal450CharacterUserKeyAndRoundTripNavigations()
+        public async Task FinalOwner_Supports450CharacterKeyAndOneToOneRoundTrip()
         {
             await using var database = await SqlTestDatabase.CreateAsync();
-            var ownerId = new string('o', 450);
             await using (var db = database.Context())
             {
-                var city = new City { Name = "Test city", NormalizedName = "TEST CITY" };
-                db.Users.Add(new ApplicationUser { Id = ownerId });
-                db.Restaurants.AddRange(
-                    CreateRestaurant(city, "unowned-first"),
-                    CreateRestaurant(city, "unowned-second"),
-                    CreateRestaurant(city, "owned-first", ownerId),
-                    CreateRestaurant(city, "owned-second", ownerId));
+                db.Add(CreateRestaurant(new string('o', 450)));
                 await db.SaveChangesAsync();
             }
-
             await using var read = database.Context();
-            Assert.Equal(2, await read.Restaurants.CountAsync(r => r.OwnerId == null));
-            Assert.Equal(2, await read.Restaurants.CountAsync(r => r.OwnerId == ownerId));
-            Assert.False(await read.RestaurantStaff.AnyAsync());
-            var owner = await read.Users.Include(u => u.OwnedRestaurants).SingleAsync();
+            var owner = await read.Users.Include(u => u.OwnedRestaurant).SingleAsync();
             Assert.Equal(450, owner.Id.Length);
-            Assert.Equal(2, owner.OwnedRestaurants.Count);
-            Assert.All(owner.OwnedRestaurants, restaurant =>
-            {
-                Assert.Equal(ownerId, restaurant.OwnerId);
-                Assert.Same(owner, restaurant.Owner);
-            });
+            Assert.NotNull(owner.OwnedRestaurant);
+            Assert.Same(owner, owner.OwnedRestaurant.Owner);
         }
 
-        [Fact]
-        public async Task NonexistentOwner_IsRejectedByOwnerForeignKey()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task OwnerForeignKey_RejectsMissingReferenceOrUntrackedParentDeletion(bool delete)
         {
             await using var database = await SqlTestDatabase.CreateAsync();
-            await using var db = database.Context();
-            var city = new City { Name = "Test city", NormalizedName = "TEST CITY" };
-            db.Cities.Add(city);
-            await db.SaveChangesAsync();
-            db.Restaurants.Add(CreateRestaurant(city, "missing-owner", "nonexistent-owner"));
-
-            var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-
-            AssertOwnerForeignKeyViolation(exception);
-            await using var read = database.Context();
-            Assert.Empty(await read.Restaurants.ToListAsync());
-            Assert.Empty(await read.RestaurantStaff.ToListAsync());
-        }
-
-        [Fact]
-        public async Task ReferencedOwnerDeletion_IsRejectedIndependentlyOfStaffMembership()
-        {
-            await using var database = await SqlTestDatabase.CreateAsync();
-            const string ownerId = "owner-without-staff-membership";
             await using (var db = database.Context())
             {
-                var city = new City { Name = "Test city", NormalizedName = "TEST CITY" };
-                db.Users.Add(new ApplicationUser { Id = ownerId });
-                db.Restaurants.Add(CreateRestaurant(city, "owned-restaurant", ownerId));
-                await db.SaveChangesAsync();
+                var restaurant = CreateRestaurant("owner");
+                db.Add(restaurant); await db.SaveChangesAsync();
+                if (!delete)
+                {
+                    restaurant.OwnerId = "missing-owner";
+                    var error = Assert.IsType<SqlException>((await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync())).InnerException);
+                    Assert.Equal(547, error.Number); Assert.Contains(OwnerForeignKey, error.Message); return;
+                }
             }
-
-            // A fresh context leaves dependents untracked, so only the database FK
-            // can reject the deletion; there are no staff or other user references.
-            await using (var db = database.Context())
-            {
-                Assert.False(await db.RestaurantStaff.AnyAsync());
-                var owner = await db.Users.SingleAsync(u => u.Id == ownerId);
-                db.Users.Remove(owner);
-
-                var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-
-                AssertOwnerForeignKeyViolation(exception);
-            }
-
-            await using var read = database.Context();
-            Assert.True(await read.Users.AnyAsync(u => u.Id == ownerId));
-            Assert.Equal(ownerId, (await read.Restaurants.SingleAsync()).OwnerId);
+            await using var deletion = database.Context();
+            deletion.Remove(await deletion.Users.SingleAsync());
+            var sql = Assert.IsType<SqlException>((await Assert.ThrowsAsync<DbUpdateException>(() => deletion.SaveChangesAsync())).InnerException);
+            Assert.Equal(547, sql.Number); Assert.Contains(OwnerForeignKey, sql.Message);
         }
 
-        private static Restaurant CreateRestaurant(City city, string slug, string? ownerId = null)
+        private static Restaurant CreateRestaurant(string ownerId)
         {
             return new Restaurant
             {
-                City = city,
-                OwnerId = ownerId,
-                Name = "Test restaurant",
-                Slug = slug,
-                Description = "Test description",
-                Address = "Test address",
-                PhoneNumber = "000",
-                EstimatedPreparationMinutes = 1
+                Owner = new ApplicationUser { Id = ownerId },
+                DeliveryArea = new DeliveryArea { Name = "Synthetic", NormalizedName = "SYNTHETIC" },
+                Name = "Synthetic restaurant",
+                Slug = "synthetic",
+                Description = "Synthetic description",
+                Address = "Synthetic",
+                PhoneNumber = "000"
             };
-        }
-
-        private static void AssertOwnerForeignKeyViolation(DbUpdateException exception)
-        {
-            var sql = Assert.IsType<SqlException>(exception.InnerException);
-            Assert.Equal(547, sql.Number);
-            Assert.Contains(OwnerForeignKey, sql.Message, StringComparison.Ordinal);
         }
 
         private static async Task<string[]> CaptureExistingRowsAsync(ApplicationDbContext db)

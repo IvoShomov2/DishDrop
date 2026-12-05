@@ -46,8 +46,6 @@ namespace DishDrop.Data.Entities
 
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
-        public DateTime? EstimatedReadyAtUtc { get; set; }
-
         public Guid CheckoutToken { get; set; }
 
         [Required]
@@ -89,10 +87,5 @@ namespace DishDrop.Data.Entities
 
         public ICollection<Delivery> Deliveries { get; set; } = new List<Delivery>();
 
-        public ICollection<Review> Reviews { get; set; } = new List<Review>();
-
-        public ICollection<SupportTicket> SupportTickets { get; set; } = new List<SupportTicket>();
-
-        public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     }
 }

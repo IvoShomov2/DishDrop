@@ -58,16 +58,14 @@ namespace DishDrop.IntegrationTests.Database
                 """);
             var before = await CaptureExistingRowsAsync(db);
 
-            await db.Database.MigrateAsync();
+            await db.GetService<IMigrator>().MigrateAsync("20261205131444_ExpandRestaurantDeliveryFee");
 
             Assert.Equal(before, await CaptureExistingRowsAsync(db));
-            Assert.Equal(db.Database.GetMigrations(), await db.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(4, (await db.Database.GetAppliedMigrationsAsync()).Count());
             Assert.False(db.Database.HasPendingModelChanges());
-            var restaurants = await db.Restaurants.ToListAsync();
-            Assert.Equal(2, restaurants.Count);
-            Assert.All(restaurants, restaurant => Assert.Null(restaurant.DeliveryFee));
+            Assert.Equal(2, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM Restaurant WHERE DeliveryFee IS NULL").SingleAsync());
             Assert.Equal(new[] { 0m, 2.50m, 7.75m, 99.99m },
-                await db.RestaurantDeliveryAreas.OrderBy(a => a.DeliveryFee).Select(a => a.DeliveryFee).ToArrayAsync());
+                await db.Database.SqlQueryRaw<decimal>("SELECT DeliveryFee AS [Value] FROM RestaurantDeliveryArea ORDER BY DeliveryFee").ToArrayAsync());
 
             Assert.Equal(18, await db.Database.SqlQueryRaw<int>("""
                 SELECT CONVERT(int, [precision]) AS [Value] FROM sys.columns
@@ -88,7 +86,6 @@ namespace DishDrop.IntegrationTests.Database
         }
 
         [Theory]
-        [InlineData(null)]
         [InlineData("0")]
         [InlineData("2.50")]
         [InlineData("99.99")]
@@ -124,21 +121,21 @@ namespace DishDrop.IntegrationTests.Database
             Assert.Equal(547, sql.Number);
             Assert.Contains("CK_Restaurant_DeliveryFee", sql.Message, StringComparison.Ordinal);
             await using var read = database.Context();
-            Assert.Null((await read.Restaurants.SingleAsync()).DeliveryFee);
+            Assert.Equal(0m, (await read.Restaurants.SingleAsync()).DeliveryFee);
         }
 
         private static Restaurant CreateRestaurant(decimal? fee)
         {
             return new Restaurant
             {
-                City = new City { Name = "Test city", NormalizedName = "TEST CITY" },
+                Owner = new ApplicationUser(),
+                DeliveryArea = new DeliveryArea { Name = "Test area", NormalizedName = "TEST AREA" },
                 Name = "Test restaurant",
                 Slug = "test-restaurant",
                 Description = "Test description",
                 Address = "Test address",
                 PhoneNumber = "000",
-                DeliveryFee = fee,
-                EstimatedPreparationMinutes = 1
+                DeliveryFee = fee ?? 0m
             };
         }
 

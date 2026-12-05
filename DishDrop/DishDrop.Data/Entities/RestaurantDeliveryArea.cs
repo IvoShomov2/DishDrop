@@ -10,10 +10,6 @@ namespace DishDrop.Data.Entities
 
         public int DeliveryAreaId { get; set; }
 
-        [Column(TypeName = DataConstants.Money.SqlType)]
-        [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
-        public decimal DeliveryFee { get; set; }
-
         public bool IsActive { get; set; } = true;
 
         [ForeignKey(nameof(RestaurantId))]

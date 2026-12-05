@@ -9,18 +9,17 @@ namespace DishDrop.Data.Entities
     [Table("Restaurant")]
     public class Restaurant
     {
-        public int? DeliveryAreaId { get; set; }
+        public int DeliveryAreaId { get; set; }
 
         [ForeignKey(nameof(DeliveryAreaId))]
-        public DeliveryArea? DeliveryArea { get; set; }
+        public DeliveryArea DeliveryArea { get; set; } = null!;
 
         [Key]
         public int Id { get; set; }
 
-        public int CityId { get; set; }
-
+        [Required]
         [MaxLength(DataConstants.Identity.UserIdMaxLength)]
-        public string? OwnerId { get; set; }
+        public string OwnerId { get; set; } = null!;
 
         [Required]
         [MaxLength(NameMaxLength)]
@@ -53,38 +52,21 @@ namespace DishDrop.Data.Entities
 
         [Column(TypeName = DataConstants.Money.SqlType)]
         [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
-        public decimal? DeliveryFee { get; set; }
-
-        [Column(TypeName = DataConstants.Money.SqlType)]
-        [Precision(DataConstants.Money.Precision, DataConstants.Money.Scale)]
-        public decimal MinimumOrderAmount { get; set; }
-
-        public int EstimatedPreparationMinutes { get; set; }
+        public decimal DeliveryFee { get; set; }
 
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
         [Timestamp]
         public byte[] RowVersion { get; set; } = [];
 
-        [ForeignKey(nameof(CityId))]
-        public City City { get; set; } = null!;
-
         [ForeignKey(nameof(OwnerId))]
-        public ApplicationUser? Owner { get; set; }
-
-        public ICollection<RestaurantStaff> Staff { get; set; } = new List<RestaurantStaff>();
+        public ApplicationUser Owner { get; set; } = null!;
 
         public ICollection<RestaurantWorkingPeriod> WorkingPeriods { get; set; } = new List<RestaurantWorkingPeriod>();
 
-        public ICollection<RestaurantScheduleException> ScheduleExceptions { get; set; } = new List<RestaurantScheduleException>();
-
         public ICollection<RestaurantDeliveryArea> RestaurantDeliveryAreas { get; set; } = new List<RestaurantDeliveryArea>();
 
-        public ICollection<RestaurantCuisineType> RestaurantCuisineTypes { get; set; } = new List<RestaurantCuisineType>();
-
         public ICollection<RestaurantApprovalHistory> ApprovalHistory { get; set; } = new List<RestaurantApprovalHistory>();
-
-        public ICollection<Menu> Menus { get; set; } = new List<Menu>();
 
         public ICollection<MenuCategory> Categories { get; set; } = new List<MenuCategory>();
 

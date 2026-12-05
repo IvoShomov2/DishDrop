@@ -11,5 +11,6 @@ public enum OrderStatus
     Rejected = 5,
     Cancelled = 6,
     RequiresResolution = 7,
-    Failed = 8
+    Failed = 8,
+    InDelivery = 9
 }

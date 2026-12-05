@@ -1,476 +1,322 @@
 # ER diagrams
 
-> **Diagrams of the actual current schema.** The simplification dated 16.11.2026 has not yet been applied. Menu, variants, staff, and the other tables shown still exist in code/migrations; their presence does not make them mandatory for the new initial version. See the [change plan](database-change-plan.md) and [new specification](project-specification.md). The Mermaid diagrams have not been replaced with a future schema.
+> **Implemented code model: 21 business + 7 Identity tables.** The application database has not been migrated or connected to in this task. These are generated diagrams of the EF model, not screenshots or evidence of an applied application schema. See [database.md](database.md) for exact types, defaults, indexes, CHECKs, migration guards and reversal limitations.
 
-Grouped by area; tables external to an area are shown only as relationships.
-ApplicationUser is AspNetUsers; other names match the SQL tables.
-Exact FK, nullable, checks, and NO ACTION are in [database.md](database.md).
+Domain FKs are NO ACTION; standard Identity cascade relationships remain. Optional history actors acknowledge unknown legacy actors. One-to-one principal navigations may be empty; required FK means each dependent has its principal. The infrastructure migration-history table and unrelated sysdiagrams are excluded.
 
-## Users, geography, and restaurants
+## Complete implemented model
 
 ```mermaid
 erDiagram
-    ApplicationUser ||--o{ AspNetUserRoles : has
-    AspNetRoles ||--o{ AspNetUserRoles : grants
-    ApplicationUser {
+    AspNetRoleClaims {
+        string ClaimType
+        string ClaimValue
+        int Id PK
+        string RoleId FK
+    }
+    AspNetRoles {
+        string ConcurrencyStamp
         string Id PK
-        string FirstName
-        string LastName
-        DateTime CreatedAtUtc
-        bool IsActive
-    }
-    City {
-        int Id PK
         string Name
         string NormalizedName
-        bool IsActive
     }
-    DeliveryArea {
-        int Id PK
-        int CityId FK
-        string Name
-        string NormalizedName
-        bool IsActive
-    }
-    City ||--o{ DeliveryArea : City
-    CustomerAddress {
+    AspNetUserClaims {
+        string ClaimType
+        string ClaimValue
         int Id PK
         string UserId FK
-        int DeliveryAreaId FK
-        string Label
-        string StreetAddress
-        string Building
-        string Entrance
-        string Floor
-        string Apartment
-        string DeliveryInstructions
-        bool IsDefault
     }
-    ApplicationUser ||--o{ CustomerAddress : User
-    DeliveryArea ||--o{ CustomerAddress : DeliveryArea
-    Restaurant {
-        int Id PK
-        int CityId FK
-        string Name
-        string Slug
-        string Description
-        string Address
+    AspNetUserLogins {
+        string LoginProvider PK
+        string ProviderDisplayName
+        string ProviderKey PK
+        string UserId FK
+    }
+    AspNetUserRoles {
+        string RoleId PK,FK
+        string UserId PK,FK
+    }
+    AspNetUserTokens {
+        string LoginProvider PK
+        string Name PK
+        string UserId PK,FK
+        string Value
+    }
+    AspNetUsers {
+        int AccessFailedCount
+        string ConcurrencyStamp
+        datetime CreatedAtUtc
+        string Email
+        bool EmailConfirmed
+        string FirstName
+        string Id PK
+        bool IsActive
+        bool IsBlockPending
+        string LastName
+        bool LockoutEnabled
+        datetimeoffset LockoutEnd
+        string NormalizedEmail
+        string NormalizedUserName
+        string PasswordHash
         string PhoneNumber
-        string ImagePath
-        ApprovalStatus ApprovalStatus
-        bool IsActive
-        bool IsAcceptingOrders
-        decimal MinimumOrderAmount
-        int EstimatedPreparationMinutes
-        DateTime CreatedAtUtc
-        byte_array RowVersion
+        bool PhoneNumberConfirmed
+        string SecurityStamp
+        bool TwoFactorEnabled
+        string UserName
     }
-    City ||--o{ Restaurant : City
-    RestaurantStaff {
-        int RestaurantId PK,FK
-        string UserId PK,FK
-        StaffRole StaffRole
-        bool IsActive
-        DateTime CreatedAtUtc
-    }
-    Restaurant ||--o{ RestaurantStaff : Restaurant
-    ApplicationUser ||--o{ RestaurantStaff : User
-    RestaurantWorkingPeriod {
+    Cart {
         int Id PK
         int RestaurantId FK
-        DayOfWeek DayOfWeek
-        TimeOnly OpensAt
-        TimeOnly ClosesAt
-        bool ClosesNextDay
+        bytes RowVersion
+        datetime UpdatedAtUtc
+        string UserId FK
     }
-    Restaurant ||--o{ RestaurantWorkingPeriod : Restaurant
-    RestaurantScheduleException {
+    CartItem {
+        int CartId FK
+        int DishId FK
         int Id PK
-        int RestaurantId FK
-        DateOnly Date
-        bool IsClosed
+        int Quantity
     }
-    Restaurant ||--o{ RestaurantScheduleException : Restaurant
-    RestaurantScheduleExceptionPeriod {
+    CourierApprovalHistory {
+        datetime ChangedAtUtc
+        string ChangedByUserId FK
+        string CourierId FK
+        int FromStatus
         int Id PK
-        int RestaurantScheduleExceptionId FK
-        TimeOnly OpensAt
-        TimeOnly ClosesAt
-        bool ClosesNextDay
+        string Reason
+        int ToStatus
     }
-    RestaurantScheduleException ||--o{ RestaurantScheduleExceptionPeriod : RestaurantScheduleException
-    RestaurantDeliveryArea {
-        int RestaurantId PK,FK
-        int DeliveryAreaId PK,FK
-        decimal DeliveryFee
-        bool IsActive
-    }
-    Restaurant ||--o{ RestaurantDeliveryArea : Restaurant
-    DeliveryArea ||--o{ RestaurantDeliveryArea : DeliveryArea
-    CuisineType {
-        int Id PK
-        string Name
-        string NormalizedName
-        bool IsActive
-    }
-    RestaurantCuisineType {
-        int RestaurantId PK,FK
-        int CuisineTypeId PK,FK
-    }
-    Restaurant ||--o{ RestaurantCuisineType : Restaurant
-    CuisineType ||--o{ RestaurantCuisineType : CuisineType
-    CourierProfile {
-        string UserId PK,FK
-        ApprovalStatus ApprovalStatus
-        VehicleType VehicleType
-        bool IsAvailable
-        DateTime CreatedAtUtc
-        DateTime ApprovedAtUtc
-        byte_array RowVersion
-    }
-    ApplicationUser ||--o| CourierProfile : User
     CourierDeliveryArea {
         string CourierId PK,FK
         int DeliveryAreaId PK,FK
     }
-    CourierProfile ||--o{ CourierDeliveryArea : Courier
-    DeliveryArea ||--o{ CourierDeliveryArea : DeliveryArea
-    RestaurantApprovalHistory {
-        int Id PK
-        int RestaurantId FK
-        ApprovalStatus FromStatus
-        ApprovalStatus ToStatus
-        string ChangedByUserId FK
-        DateTime ChangedAtUtc
-        string Reason
-    }
-    Restaurant ||--o{ RestaurantApprovalHistory : Restaurant
-    ApplicationUser ||--o{ RestaurantApprovalHistory : ChangedByUser
-    CourierApprovalHistory {
-        int Id PK
-        string CourierId FK
-        ApprovalStatus FromStatus
-        ApprovalStatus ToStatus
-        string ChangedByUserId FK
-        DateTime ChangedAtUtc
-        string Reason
-    }
-    CourierProfile ||--o{ CourierApprovalHistory : Courier
-    ApplicationUser ||--o{ CourierApprovalHistory : ChangedByUser
-```
-
-## Menu and cart
-
-```mermaid
-erDiagram
-    Menu {
-        int Id PK
-        int RestaurantId FK
-        string Name
-        string Description
+    CourierProfile {
+        int ApprovalStatus
+        datetime ApprovedAtUtc
+        datetime CreatedAtUtc
         bool IsActive
-        int DisplayOrder
+        bool IsAvailable
+        bytes RowVersion
+        string UserId PK,FK
+        int VehicleType
     }
-    Restaurant ||--o{ Menu : Restaurant
-    MenuCategory {
+    CustomerAddress {
+        string Apartment
+        int DeliveryAreaId FK
+        string DeliveryInstructions
+        string Entrance
+        string Floor
         int Id PK
-        int MenuId FK
+        string StreetAddress
+        string UserId FK
+    }
+    Delivery {
+        datetime AssignedAtUtc
+        string CourierId FK
+        datetime CreatedAtUtc
+        datetime DeliveredAtUtc
+        int DeliveryAreaId FK
+        int Id PK
+        int OrderId FK
+        datetime PickedUpAtUtc
+        bytes RowVersion
+        int Status
+    }
+    DeliveryArea {
+        int Id PK
+        bool IsActive
         string Name
         string NormalizedName
-        bool IsActive
-        int DisplayOrder
     }
-    Menu ||--o{ MenuCategory : Menu
-    Dish {
+    DeliveryAssignmentHistory {
+        datetime AssignedAtUtc
+        string AssignedByUserId FK
+        string CourierId FK
+        int DeliveryId FK
         int Id PK
-        int MenuCategoryId FK
-        string Name
+        string ReleaseReason
+        datetime ReleasedAtUtc
+        string ReleasedByUserId FK
+    }
+    DeliveryStatusHistory {
+        datetime ChangedAtUtc
+        string ChangedByUserId FK
+        int DeliveryId FK
+        int FromStatus
+        int Id PK
+        string Reason
+        int ToStatus
+    }
+    Dish {
+        datetime CreatedAtUtc
         string Description
+        int DisplayOrder
+        int Id PK
         string ImagePath
         bool IsActive
         bool IsAvailable
-        int DisplayOrder
-        DateTime CreatedAtUtc
-        byte_array RowVersion
+        int MenuCategoryId FK
+        string Name
+        string PortionText
+        decimal Price
+        bytes RowVersion
     }
-    MenuCategory ||--o{ Dish : MenuCategory
-    DishVariant {
+    MenuCategory {
+        int DisplayOrder
         int Id PK
-        int DishId FK
+        bool IsActive
         string Name
         string NormalizedName
-        decimal Price
-        decimal PortionQuantity
-        PortionUnit PortionUnit
-        bool IsActive
-        bool IsAvailable
-        int DisplayOrder
-    }
-    Dish ||--o{ DishVariant : Dish
-    DishOptionGroup {
-        int Id PK
-        int DishId FK
-        string Name
-        int MinSelections
-        int MaxSelections
-        bool IsActive
-        int DisplayOrder
-    }
-    Dish ||--o{ DishOptionGroup : Dish
-    DishOption {
-        int Id PK
-        int DishOptionGroupId FK
-        string Name
-        decimal AdditionalPrice
-        bool IsActive
-        bool IsAvailable
-        int DisplayOrder
-    }
-    DishOptionGroup ||--o{ DishOption : DishOptionGroup
-    Allergen {
-        int Id PK
-        string Code
-        string Name
-    }
-    DishAllergen {
-        int DishId PK,FK
-        int AllergenId PK,FK
-    }
-    Dish ||--o{ DishAllergen : Dish
-    Allergen ||--o{ DishAllergen : Allergen
-    DishOptionAllergen {
-        int DishOptionId PK,FK
-        int AllergenId PK,FK
-    }
-    DishOption ||--o{ DishOptionAllergen : DishOption
-    Allergen ||--o{ DishOptionAllergen : Allergen
-    Cart {
-        int Id PK
-        string UserId FK
         int RestaurantId FK
-        DateTime UpdatedAtUtc
-        byte_array RowVersion
     }
-    ApplicationUser ||--o| Cart : User
-    Restaurant |o--o{ Cart : Restaurant
-    CartItem {
-        int Id PK
-        int CartId FK
-        int DishVariantId FK
-        int Quantity
-        string SpecialInstructions
-    }
-    Cart ||--o{ CartItem : Cart
-    DishVariant ||--o{ CartItem : DishVariant
-    CartItemOption {
-        int CartItemId PK,FK
-        int DishOptionId PK,FK
-    }
-    CartItem ||--o{ CartItemOption : CartItem
-    DishOption ||--o{ CartItemOption : DishOption
-```
-
-## Orders, payments, and deliveries
-
-```mermaid
-erDiagram
     Order {
+        string CheckoutRequestHash
+        guid CheckoutToken
+        datetime CreatedAtUtc
+        string CurrencyCode
+        string CustomerId FK
+        string CustomerNote
+        decimal DeliveryFee
         int Id PK
         string OrderNumber
-        string CustomerId FK
-        int RestaurantId FK
-        OrderStatus Status
-        decimal Subtotal
-        decimal DeliveryFee
-        decimal TotalAmount
-        string CurrencyCode
-        string CustomerNote
-        DateTime CreatedAtUtc
-        DateTime EstimatedReadyAtUtc
-        Guid CheckoutToken
-        string CheckoutRequestHash
-        string RestaurantNameSnapshot
-        string PickupCitySnapshot
         string PickupAddressSnapshot
+        string PickupCitySnapshot
         string PickupPhoneSnapshot
-        byte_array RowVersion
+        int RestaurantId FK
+        string RestaurantNameSnapshot
+        bytes RowVersion
+        int Status
+        decimal Subtotal
+        decimal TotalAmount
     }
-    ApplicationUser ||--o{ Order : Customer
-    Restaurant ||--o{ Order : Restaurant
     OrderDeliveryAddress {
-        int OrderId PK,FK
-        int DeliveryAreaId FK
-        string RecipientName
-        string PhoneNumber
-        string CityName
+        string Apartment
         string AreaName
-        string StreetAddress
         string Building
+        string CityName
+        int DeliveryAreaId FK
+        string DeliveryInstructions
         string Entrance
         string Floor
-        string Apartment
-        string DeliveryInstructions
+        int OrderId PK,FK
+        string PhoneNumber
+        string RecipientName
+        string StreetAddress
     }
-    Order ||--o| OrderDeliveryAddress : Order
-    DeliveryArea ||--o{ OrderDeliveryAddress : DeliveryArea
     OrderItem {
-        int Id PK
-        int OrderId FK
-        int DishVariantId FK
+        int DishId FK
         string DishName
-        string VariantName
-        decimal BaseUnitPrice
-        decimal OptionsUnitPrice
-        int Quantity
+        int Id PK
         decimal LineTotal
-        string SpecialInstructions
+        int OrderId FK
+        int Quantity
+        decimal UnitPrice
     }
-    Order ||--o{ OrderItem : Order
-    DishVariant ||--o{ OrderItem : DishVariant
-    OrderItemOption {
-        int Id PK
-        int OrderItemId FK
-        int DishOptionId FK
-        string NameSnapshot
-        decimal AdditionalPrice
-    }
-    OrderItem ||--o{ OrderItemOption : OrderItem
-    DishOption ||--o{ OrderItemOption : DishOption
     OrderStatusHistory {
+        datetime ChangedAtUtc
+        string ChangedByUserId FK
+        int FromStatus
         int Id PK
         int OrderId FK
-        OrderStatus FromStatus
-        OrderStatus ToStatus
-        string ChangedByUserId FK
-        DateTime ChangedAtUtc
         string Reason
+        int ToStatus
     }
-    Order ||--o{ OrderStatusHistory : Order
-    ApplicationUser |o--o{ OrderStatusHistory : ChangedByUser
     Payment {
-        int Id PK
-        int OrderId FK
-        PaymentMethod Method
-        PaymentStatus Status
         decimal Amount
-        string CurrencyCode
-        DateTime CollectedAtUtc
+        datetime CollectedAtUtc
         string CollectedByUserId FK
-        byte_array RowVersion
-    }
-    Order ||--o| Payment : Order
-    ApplicationUser |o--o{ Payment : CollectedByUser
-    Delivery {
+        string CurrencyCode
         int Id PK
+        int Method
         int OrderId FK
-        string CourierId FK
+        bytes RowVersion
+        int Status
+    }
+    Restaurant {
+        string Address
+        int ApprovalStatus
+        datetime CreatedAtUtc
         int DeliveryAreaId FK
-        DeliveryStatus Status
-        DateTime CreatedAtUtc
-        DateTime AssignedAtUtc
-        DateTime PickedUpAtUtc
-        DateTime DeliveredAtUtc
-        byte_array RowVersion
-    }
-    Order ||--o| Delivery : Order
-    CourierProfile |o--o{ Delivery : Courier
-    DeliveryArea ||--o{ Delivery : DeliveryArea
-    DeliveryAssignmentHistory {
+        decimal DeliveryFee
+        string Description
         int Id PK
-        int DeliveryId FK
-        string CourierId FK
-        DateTime AssignedAtUtc
-        DateTime ReleasedAtUtc
-        string ReleaseReason
+        string ImagePath
+        bool IsAcceptingOrders
+        bool IsActive
+        string Name
+        string OwnerId FK
+        string PhoneNumber
+        bytes RowVersion
+        string Slug
     }
-    Delivery ||--o{ DeliveryAssignmentHistory : Delivery
-    CourierProfile ||--o{ DeliveryAssignmentHistory : Courier
-    DeliveryStatusHistory {
-        int Id PK
-        int DeliveryId FK
-        DeliveryStatus FromStatus
-        DeliveryStatus ToStatus
+    RestaurantApprovalHistory {
+        datetime ChangedAtUtc
         string ChangedByUserId FK
-        DateTime ChangedAtUtc
+        int FromStatus
+        int Id PK
         string Reason
+        int RestaurantId FK
+        int ToStatus
     }
-    Delivery ||--o{ DeliveryStatusHistory : Delivery
-    ApplicationUser |o--o{ DeliveryStatusHistory : ChangedByUser
+    RestaurantDeliveryArea {
+        int DeliveryAreaId PK,FK
+        bool IsActive
+        int RestaurantId PK,FK
+    }
+    RestaurantWorkingPeriod {
+        time ClosesAt
+        int DayOfWeek
+        int Id PK
+        time OpensAt
+        int RestaurantId FK
+    }
+    AspNetRoles ||--o{ AspNetRoleClaims : RoleId
+    AspNetUsers ||--o{ AspNetUserClaims : UserId
+    AspNetUsers ||--o{ AspNetUserLogins : UserId
+    AspNetRoles ||--o{ AspNetUserRoles : RoleId
+    AspNetUsers ||--o{ AspNetUserRoles : UserId
+    AspNetUsers ||--o{ AspNetUserTokens : UserId
+    AspNetUsers ||--o| Cart : UserId
+    Restaurant |o--o{ Cart : RestaurantId
+    Cart ||--o{ CartItem : CartId
+    Dish ||--o{ CartItem : DishId
+    AspNetUsers ||--o{ CourierApprovalHistory : ChangedByUserId
+    CourierProfile ||--o{ CourierApprovalHistory : CourierId
+    CourierProfile ||--o{ CourierDeliveryArea : CourierId
+    DeliveryArea ||--o{ CourierDeliveryArea : DeliveryAreaId
+    AspNetUsers ||--o| CourierProfile : UserId
+    AspNetUsers ||--o{ CustomerAddress : UserId
+    DeliveryArea ||--o{ CustomerAddress : DeliveryAreaId
+    CourierProfile |o--o| Delivery : CourierId
+    DeliveryArea ||--o{ Delivery : DeliveryAreaId
+    Order ||--o| Delivery : OrderId
+    AspNetUsers |o--o{ DeliveryAssignmentHistory : AssignedByUserId
+    AspNetUsers |o--o{ DeliveryAssignmentHistory : ReleasedByUserId
+    CourierProfile ||--o{ DeliveryAssignmentHistory : CourierId
+    Delivery ||--o| DeliveryAssignmentHistory : DeliveryId
+    AspNetUsers |o--o{ DeliveryStatusHistory : ChangedByUserId
+    Delivery ||--o{ DeliveryStatusHistory : DeliveryId
+    MenuCategory ||--o{ Dish : MenuCategoryId
+    Restaurant ||--o{ MenuCategory : RestaurantId
+    AspNetUsers ||--o{ Order : CustomerId
+    Restaurant ||--o{ Order : RestaurantId
+    DeliveryArea ||--o{ OrderDeliveryAddress : DeliveryAreaId
+    Order ||--o| OrderDeliveryAddress : OrderId
+    Dish ||--o{ OrderItem : DishId
+    Order ||--o{ OrderItem : OrderId
+    AspNetUsers |o--o{ OrderStatusHistory : ChangedByUserId
+    Order ||--o{ OrderStatusHistory : OrderId
+    AspNetUsers |o--o{ Payment : CollectedByUserId
+    Order ||--o| Payment : OrderId
+    AspNetUsers ||--o| Restaurant : OwnerId
+    DeliveryArea ||--o{ Restaurant : DeliveryAreaId
+    AspNetUsers ||--o{ RestaurantApprovalHistory : ChangedByUserId
+    Restaurant ||--o{ RestaurantApprovalHistory : RestaurantId
+    DeliveryArea ||--o{ RestaurantDeliveryArea : DeliveryAreaId
+    Restaurant ||--o{ RestaurantDeliveryArea : RestaurantId
+    Restaurant ||--o{ RestaurantWorkingPeriod : RestaurantId
 ```
 
-## Reviews, support, and notifications
+## Compatibility and operational limits
 
-```mermaid
-erDiagram
-    Review {
-        int Id PK
-        int OrderId FK
-        int RestaurantRating
-        int DeliveryRating
-        string Comment
-        DateTime CreatedAtUtc
-        DateTime UpdatedAtUtc
-        ModerationStatus ModerationStatus
-        byte_array RowVersion
-    }
-    Order ||--o| Review : Order
-    ReviewReply {
-        int ReviewId PK,FK
-        string AuthorUserId FK
-        string Text
-        DateTime CreatedAtUtc
-        DateTime UpdatedAtUtc
-        ModerationStatus ModerationStatus
-    }
-    Review ||--o| ReviewReply : Review
-    ApplicationUser ||--o{ ReviewReply : AuthorUser
-    SupportTicket {
-        int Id PK
-        string CreatedByUserId FK
-        int OrderId FK
-        SupportCategory Category
-        string Subject
-        SupportStatus Status
-        string AssignedAdminId FK
-        DateTime CreatedAtUtc
-        DateTime UpdatedAtUtc
-        byte_array RowVersion
-    }
-    ApplicationUser ||--o{ SupportTicket : CreatedByUser
-    Order |o--o{ SupportTicket : Order
-    ApplicationUser |o--o{ SupportTicket : AssignedAdmin
-    SupportTicketMessage {
-        int Id PK
-        int SupportTicketId FK
-        string AuthorUserId FK
-        string Text
-        DateTime CreatedAtUtc
-    }
-    SupportTicket ||--o{ SupportTicketMessage : SupportTicket
-    ApplicationUser ||--o{ SupportTicketMessage : AuthorUser
-    Notification {
-        int Id PK
-        string RecipientUserId FK
-        NotificationType Type
-        string Title
-        string Message
-        int OrderId FK
-        int SupportTicketId FK
-        DateTime CreatedAtUtc
-        DateTime ReadAtUtc
-    }
-    ApplicationUser ||--o{ Notification : RecipientUser
-    Order |o--o{ Notification : Order
-    SupportTicket |o--o{ Notification : SupportTicket
-    AuditLog {
-        int Id PK
-        string ActorUserId FK
-        string Action
-        string EntityType
-        string EntityId
-        DateTime CreatedAtUtc
-        string Reason
-        string CorrelationId
-    }
-    ApplicationUser |o--o{ AuditLog : ActorUser
-```
+OrderStatus retains values 0–8 and appends InDelivery=9; a relationship or enum does not implement transitions. The remaining unaccepted New-order suspension/blocking case is unresolved. Admin cannot mark delivered, and recorded payment collection is not erased. Required final fields do not authorize automatic legacy owner, district, price or actor selection. Populated legacy business tables stop the contract migration before destructive operations.

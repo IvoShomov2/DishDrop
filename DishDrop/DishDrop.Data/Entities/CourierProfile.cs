@@ -17,7 +17,7 @@ namespace DishDrop.Data.Entities
 
         public VehicleType VehicleType { get; set; }
 
-        public bool? IsActive { get; set; }
+        public bool IsActive { get; set; } = true;
 
         public bool IsAvailable { get; set; } = true;
 

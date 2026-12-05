@@ -1,6 +1,48 @@
 # Database simplification plan
 
-## Status and sources
+## Current implementation status
+
+The approved simplification is **implemented in code and prepared migrations** on feature/database-simplification, starting from merged PR #7 main `f6e164f196c1d3576dcdd687a3afd669896b55c9`. The current model is **21 business + 7 Identity tables (28 application tables), 206 columns and 31 CHECKs**. The application database has **not** been connected to or migrated in this implementation task. The earlier inventory (empty business tables and one Identity user) is not a guarantee of current data.
+
+New migrations: [20261205145924_AppendInDeliveryStatus](../DishDrop/DishDrop.Data/Migrations/20261205145924_AppendInDeliveryStatus.cs) and [20261205150248_SimplifyDatabaseContract](../DishDrop/DishDrop.Data/Migrations/20261205150248_SimplifyDatabaseContract.cs). All ten earlier migrations/designers and historical SQL scripts are retained unchanged; the snapshot is EF-generated. The current schema and ER documentation are [database.md](database.md) and [database-diagram.md](database-diagram.md).
+
+| Work | Implemented result and boundary |
+| --- | --- |
+| TD1–TD3 | Earlier nullable additive migrations remain in sequence, with the original all-eight intermediate preservation rehearsal retained. |
+| TD4 inventory / backfill gate | Prior inventory is recorded as prior evidence only. No application DB access, data inventory or backfill is performed here. Populated business data requires a separately approved mapping/retention strategy. |
+| TD5 enum | OrderStatus appends InDelivery=9; numbers 0–8 and Delivery/Payment numbers are unchanged. Current/history CHECKs accept 9; existing RequiresResolution is not treated as success. No workflow services are implemented. |
+| TD6 seed/fixtures | Reference data uses the 24 officially verified Sofia districts. The user explicitly approved two distinct Customer + Restaurant demo owners, Customer + Courier, standalone Admin and no employee. Fresh target demos require a caller-supplied password. Collision/provenance, Serializable rollback, idempotency, catalog edits and existing password preservation are retained. Legacy demo business data is not auto-adopted. |
+| TD7 constraints | Required owner/physical area/fee/category/dish links, one portion price/text, unique owner/category/day and global area name, approved mutable lengths and defaults are in the final model. Historical snapshot sizes/amounts, NO ACTION and rowversions are retained. No live-price maximum is imposed on historical UnitPrice. |
+| TD8 contract | New contract removes only the approved tables/columns and their dependencies. It is prepared/tested for empty business data, not applied to the application DB. Before destructive operations, all 42 legacy business tables are locked/checked; any rows throw 51020 with the table and mapping/retention requirement. No first-owner/variant/fee selection, district inference, actor invention, archive or deletion of populated business data is authorized. |
+| TD9 artifact / docs | [Versioned idempotent SQL](sql/20261205-database-simplification.sql), updated schema/ER docs and disposable SQL Server tests cover fresh/original/TD1–TD3 upgrades and repetition with target data. No deployment/application DB execution is implied. |
+
+### Explicit decisions accepted during implementation
+
+- Initialize **only NULL ApplicationUser.IsBlockPending values to false**; preserve existing true/false values and IsActive. Do not change roles, confirmation, password hashes, stamps or sessions. The new-record defaults are IsBlockPending=false and CourierProfile.IsActive=true. A populated legacy courier table still requires a reviewed state map and is refused, rather than inferred from availability/approval.
+- Fresh/disposable demo-garden and demo-oven have separate owners. There is no employee. This is not a legacy ownership conversion. New synthetic demo price/portion/fee values are fixed fixture values, not choices from existing variants or area fees.
+- The user declined backup and authorized preparing/testing guarded contract migrations. **No backup is required or created for this task**, and no restore/recovery of the real database is claimed. This overrides earlier backup prerequisites in the historical proposal below for this assignment; it does not authorize applying contract to the application DB.
+
+### Data-loss guards and reversal
+
+Contract guard 51020 runs before any DROP/ALTER; table locks are retained through the migration transaction so writers cannot insert between the check and removal. Overlength Identity names stop with 51022 before truncation or account initialization. All standard Identity records/relationships and unrelated sysdiagrams survive successful empty-business upgrades. No final account-state CHECK rejects otherwise preserved legacy flag combinations.
+
+Automatic contract Down refuses with 51021 before changes. Recreating old definitions would not recover their former values and must not discard new-format data. A separately reviewed data-preserving reverse migration is required. Enum Down refuses 9-valued current/history records with 51019.
+
+### Remaining gates and actual verification boundary
+
+- The application DB has not been migrated. Any future application operation requires separate authorization and a fresh check; no assumption that business data remains empty is valid.
+- Populated legacy owners, menus/categories, variants/options/allergens, area fees/geography, schedules, carts, snapshots, professional/account states, unknown actors and deferred payloads remain blocked until explicit mapping/retention decisions. No generic archive design or expiry policy is invented.
+- Identity first/last names over 50 characters require approved non-lossy remediation. Historical unknown/empty names remain valid; new-input minima are not retroactive SQL restrictions.
+- The unaccepted New-order suspension/blocking case remains unresolved before the corresponding services. Authentication/authorization, registration roles/confirmation and actual transitions are separate tasks.
+- The official district source is the [Sofia Municipality directory](https://sopf.sofia.bg/bg/web/mayor-of-sofia/regions-in-sofia), verified on 2026-12-05. District database IDs are not official administrative identifiers and are not inferred from old city/coverage data.
+
+Verification in this task uses only disposable SQL Server databases and synthetic data: fresh/original/TD1–TD3 upgrades; all Identity tables/tooling preservation; populated legacy and overlength refusal with unchanged schema/data; exact target columns/defaults; negative constraints, snapshots, money/concurrency, long keys and seeder regressions; repeated EF migration and SQL execution; and unsafe Down refusal. Release build, HTTP/metadata tests, SQL integration tests, pending-model checks, generated SQL and whitespace are reported with actual run results. The historical test counts below are not current results. No application launch outside isolated test hosts, application DB connection, backup/restore, commit, push or merge is performed.
+
+## Historical design record
+
+> Everything below records the earlier design/baselines, including proposed gates and old model definitions. It is retained for rationale and legacy mapping context. **The current implementation status and explicit user decisions above take precedence**; older “future task”, unchanged-file and backup statements are not current implementation claims or additional requirements for this completed code task.
+
+### Status and sources
 
 This is a **plan for a future separate task**, not an applied migration. Q6 is already approved: 21 business + 7 Identity tables, described in [database-target-model.md](database-target-model.md). Technical design, enum mappings, and transfer/archive of existing data are reviewed separately. The basis is the two Word documents dated 16.11.2026 and subsequent approved decisions Q1–Q5/Q7 incorporated into the [specification](project-specification.md). Current entities and ApplicationDbContext were checked against `main` at commit `4d46cd3`; the actual schema remains in [database.md](database.md) and the [ER diagrams](database-diagram.md).
 
@@ -8,7 +50,7 @@ The current model has 42 business and 7 Identity tables. The application databas
 
 The statuses below are proposals for the target model: **retained**, **changed**, **removed from the initial model**, and **awaiting a decision**. “Removed” does not authorize DROP or loss of existing data. All physical changes, archiving, and backfill require separate approval. The approved list and target structural changes are in [database-target-model.md](database-target-model.md); notes on unconfirmed legacy data remain valid.
 
-## Common dependencies and protections
+### Common dependencies and protections
 
 - All affected changes require consistent Entities/navigation properties, DataConstants, and OnModelCreating. Names, types, nullability, defaults, and checks are determined before generating a new migration; unconfirmed input constraints are not carried over as a new product agreement.
 - Core has no business services yet. The “services” mentioned below are future dependent implementations, not existing classes to edit or permission to generate them now.
@@ -18,7 +60,7 @@ The statuses below are proposals for the target model: **retained**, **changed**
 - Q1 permits orders from one's own restaurant; Q2 prohibits self-delivery with server checks and filtering; Q3 permits only a standalone Admin role. Q4 sets approved input constraints, and Q5 removes structured allergens from the target model. This does not authorize loss of legacy data.
 - Old enum numbers are not reordered. Mapping and handling of inconsistent records are approved for every transitional value.
 
-## Identity, geography, and addresses
+### Identity, geography, and addresses
 
 | Table/field | Proposal | Reason, dependencies, and data risk | Affected implementation and checks |
 | --- | --- | --- | --- |
@@ -32,7 +74,7 @@ The statuses below are proposals for the target model: **retained**, **changed**
 | CustomerAddress: UserId, DeliveryAreaId, StreetAddress, Building, Entrance, Floor, Apartment, DeliveryInstructions | Retained without Building under Q6; approved constraints are Q4 | Street and number are in StreetAddress; entrance/floor/apartment/instructions remain optional. Existing Building requires approved transfer without mechanical truncation or loss. | Address/checkout models, seeder, ownership/snapshot tests; historical OrderDeliveryAddress fields are retained. |
 | CustomerAddress.Label, IsDefault and filtered default index | Removed from the target model under Q6 | No label/default UX in the initial version; existing values are handled through a separate retention/mapping plan. | Address UI/service, seeder, and DefaultAddress tests; Order snapshots are not damaged. |
 
-## Restaurants, ownership, schedule, and couriers
+### Restaurants, ownership, schedule, and couriers
 
 Under Q6, Restaurant receives DeliveryAreaId for the physical area of the address. It does not replace RestaurantDeliveryArea, which describes delivery areas. Old CityId is handled through an approved geography mapping.
 
@@ -56,7 +98,7 @@ Under Q6, Restaurant receives DeliveryAreaId for the physical area of the addres
 | RestaurantApprovalHistory | Necessary history retained | Approval/rejection with a reason and reapplication using the same record. Current history also helps prove demo origin; it is not a general AuditLog. | Approval services/role transaction; VerifyDemoRestaurantOwnershipAsync must be adapted from Staff to OwnerId without weakening; data/actors are preserved. |
 | CourierApprovalHistory | Necessary history retained | Approvals/rejections and reasons remain; enum transitions do not enforce themselves. | Approval/courier services, seeding and history/upgrade tests; not replaced with profile deletion. |
 
-## Catalog and cart
+### Catalog and cart
 
 | Table/field | Proposal | Reason, dependencies, and data risk | Affected implementation and checks |
 | --- | --- | --- | --- |
@@ -75,7 +117,7 @@ Under Q6, Restaurant receives DeliveryAreaId for the physical area of the addres
 | CartItem.SpecialInstructions | Removed from the target model under Q6 | The note remains at order level. Existing text and active carts are transformed only under an approved policy. | Cart/checkout models, fixture, and legacy mapping. |
 | CartItemOption | Removed from the initial model | Temporary option selections without authoritative prices; clearing/conversion of active carts is approved separately. | CartItem, DishOption, checkout/fixture; not used as a reason to lose OrderItemOption history. |
 
-## Orders, delivery, and payment
+### Orders, delivery, and payment
 
 | Table/field | Proposal | Reason, dependencies, and data risk | Affected implementation and checks |
 | --- | --- | --- | --- |
@@ -94,7 +136,7 @@ Under Q6, Restaurant receives DeliveryAreaId for the physical area of the addres
 | DeliveryAssignmentHistory | Retained | Assignment, release with reason and time, at most one open assignment; never two active deliveries per courier. | Atomic claim/release services, open assignment index and Release CHECK, regression SQL tests. |
 | DeliveryStatusHistory | Retained | Pickup/completion with actor and time; for an order not received after pickup, Admin sets “Неуспешна” with a reason and accounting for money, without erasing previously recorded collection. Successful delivery is confirmed only by the assigned courier. “Проблем” is not a separate product status; requested blocking and completion of the current delivery are coordinated atomically under resolved Q7. | Delivery/admin workflow, history/enum map, joint transaction with Order and Payment. |
 
-## Deferred areas in the current schema
+### Deferred areas in the current schema
 
 | Table | Proposal | Reason, dependencies, and data risk | Affected implementation and checks |
 | --- | --- | --- | --- |
@@ -105,7 +147,7 @@ Under Q6, Restaurant receives DeliveryAreaId for the physical area of the addres
 | Notification | Removed from the initial model | Updating by reload without separate notifications. FK to Order/Ticket/User and an unread index exist. | Handled before dependent SupportTicket data; seeding/SQL/metadata checks reviewed. |
 | AuditLog | Removed from the initial model | General audit is deferred, but this does not waive required order/delivery/payment/approval histories. Existing Actor/Action/EntityId/Reason data awaits an explicit retention decision. | Old records and their access/archive; no new audit framework or automatic replacement with deletion. |
 
-## Status data and non-automatic decisions
+### Status data and non-automatic decisions
 
 Separate product clarification: handling already submitted but unaccepted “Нови” orders with a suspended restaurant or requested/final blocking of the owner remains unresolved in the [specification](project-specification.md). It is not inferred from legacy enum mapping and does not authorize automatic cancellations or new administrative rights. Technical design must account for it as a dependency before implementing these operations.
 
@@ -113,7 +155,7 @@ New/Accepted/Preparing/Ready/Rejected/Cancelled have corresponding product meani
 
 The same applies to DeliveryStatus, PaymentStatus, and their CHECK/filtered predicates: new numeric values are not chosen here. Reason, actor, time, and already recorded collected money must remain traceable.
 
-## Data that blocks automatic conversion in advance
+### Data that blocks automatic conversion in advance
 
 1. Missing/multiple Owner per restaurant; owner with multiple restaurants; account with incompatible roles or applications. In the current demo seed, one owner owns two restaurants — this cannot pass the new unique OwnerId without a decision.
 2. Multiple menus and repeated category names; multiple DishVariant prices/portions. Demo dishes have “Стандартен” and “Голям” — neither is selected automatically.
@@ -122,7 +164,7 @@ The same applies to DeliveryStatus, PaymentStatus, and their CHECK/filtered pred
 5. Active carts with variants/options and orders with legacy snapshots. The policy for conversion/clearing temporary cart records and retaining history must be explicit.
 6. Existing Review/Support/Notification/Audit data and inconsistent statuses/payments. “Not in the initial version” is not accepted as permission to delete.
 
-## Proposed sequence for the future task
+### Proposed sequence for the future task
 
 1. Apply approved Q6 from database-target-model.md and specify technical design/legacy mappings while following Q1–Q7. Check IsBlockPending/IsActive, the prohibition on new work, and final session termination; no new features are added.
 2. Separate authorized inventory of the specific database: backup, applied migrations, counts, FK/unique violations, owners/roles, catalogue/fee/schedule conflicts, and snapshots. Verify backup restoration; an empty database is not assumed.
@@ -136,7 +178,7 @@ The same applies to DeliveryStatus, PaymentStatus, and their CHECK/filtered pred
 
 This sequence has not been executed. No migration, SQL change, DB connection, or deletion decision has been made in this documentation task.
 
-## Concrete technical design for the simplification
+### Concrete technical design for the simplification
 
 ### Status, baseline, and non-negotiable behavior
 

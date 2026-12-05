@@ -17,8 +17,6 @@ namespace DishDrop.Data.Entities
 
         public TimeOnly ClosesAt { get; set; }
 
-        public bool ClosesNextDay { get; set; }
-
         [ForeignKey(nameof(RestaurantId))]
         public Restaurant Restaurant { get; set; } = null!;
     }

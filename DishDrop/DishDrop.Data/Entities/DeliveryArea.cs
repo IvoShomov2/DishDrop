@@ -10,8 +10,6 @@ namespace DishDrop.Data.Entities
         [Key]
         public int Id { get; set; }
 
-        public int CityId { get; set; }
-
         [Required]
         [MaxLength(NameMaxLength)]
         public string Name { get; set; } = null!;
@@ -21,9 +19,6 @@ namespace DishDrop.Data.Entities
         public string NormalizedName { get; set; } = null!;
 
         public bool IsActive { get; set; } = true;
-
-        [ForeignKey(nameof(CityId))]
-        public City City { get; set; } = null!;
 
         public ICollection<Restaurant> Restaurants { get; set; } = new List<Restaurant>();
 
