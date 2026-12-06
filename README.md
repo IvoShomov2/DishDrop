@@ -5,7 +5,7 @@ Roles: Customer, Restaurant (owner), Courier, and Admin. The permitted initial c
 
 Current status: a layered structure and initial business schema with migrations,
 an explicit seeder, and SQL Server integration tests. There is an MVC template and Identity UI;
-there are no implemented business services, CRUD panels, checkout, or courier workflow.
+Customer registration/login/logout use a focused Core account service; restaurant CRUD, checkout and courier workflows are not implemented.
 
 ## Current and upcoming
 
@@ -32,7 +32,7 @@ One solution: DishDrop/DishDrop.slnx. All projects are net10.0.
 | --- | --- |
 | DishDrop.Web | MVC, Identity Razor Pages, startup/DI, and explicit seed commands |
 | DishDrop.Data | ApplicationUser, entities/enums with attributes, DataConstants, Fluent API in DbContext, migrations, and seeder |
-| DishDrop.Core | Location for future business services; depends on Data |
+| DishDrop.Core | Account creation service and interface under Services/Accounts; depends on Data |
 | DishDrop.UnitTests | xUnit project without business tests at this stage |
 | DishDrop.IntegrationTests | HTTP smoke/Identity checks and isolated SQL Server schema tests |
 
@@ -106,9 +106,21 @@ Update-Database -Project DishDrop.Data -StartupProject DishDrop.Web
 ~~~
 
 Check PMC's current directory when using the relative Output path.
-Identity uses ApplicationUser, standard roles, RequireUniqueEmail=true, and
-preserved RequireConfirmedAccount=true. No actual email provider has been added.
-Register/Manage are adapted only for names and standard fields. This is current behavior: the initial agreement provides for deferred email confirmation and Customer rights on registration in a separate task, without bulk EmailConfirmed=true.
+Identity uses ApplicationUser, standard roles and RequireUniqueEmail=true. Public registration creates only Customer and atomically saves the account/membership. Names are trimmed (2–50), email is trimmed/unique (up to 254), passwords are never trimmed (8–100, uppercase/lowercase/digit; no mandatory symbol). Confirmation must match. Duplicate email/index conflicts and SQL deadlock victims receive controlled validation responses.
+
+RequireConfirmedAccount=false and RequireConfirmedEmail=false; registration does not set EmailConfirmed=true, generate confirmation tokens or send email. Login rejects inactive accounts and keeps Identity lockout protections. Return URLs must be local; logout is POST with antiforgery. Registration/Login are styled, accessible Bulgarian Identity pages without social-login or recovery links.
+
+### Provision roles before manual authentication testing
+
+The schema must already be migrated. After explicitly checking that the configured Development connection is the intended local database, run from the repository root:
+
+~~~powershell
+dotnet run --project DishDrop/DishDrop.Web --launch-profile https -- --seed-roles
+~~~
+
+This explicit, idempotent command uses the existing role seeder and creates only the four role definitions (including Customer); it does not create users, assign roles to existing accounts, seed districts/demo data or start an HTTP server. Ordinary startup and registration never provision roles. Missing Customer makes registration temporarily unavailable without creating an account. No provisioning command was run against the application database while implementing this task.
+
+Existing accounts keep their roles/passwords/confirmation/flags/profile. Pending-block action eligibility and termination of existing sessions remain separate work: the new sign-in check uses IsActive only and does not invent an IsBlockPending login/completion policy. Existing 2FA pages remain inherited for already configured accounts; no recovery/email-sending functionality is added.
 
 ## Explicit seeding
 

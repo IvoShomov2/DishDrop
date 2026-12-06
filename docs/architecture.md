@@ -25,7 +25,7 @@ Paths are relative to `DishDrop/DishDrop.Web/`.
 | Controllers/ | HTTP requests, ModelState, service calls, and selection of a response/view | Only HomeController.cs |
 | Models/ | MVC ViewModels and FormModels, separate from entities | Only ErrorViewModel.cs |
 | Views/ | Displaying supplied models; no business queries | Home and Shared template views |
-| Areas/ | Identity Razor Pages and areas when specifically assigned | Adapted Register and Manage/Index; the remaining Identity UI comes from the library |
+| Areas/ | Identity Razor Pages and areas when specifically assigned | Adapted Register, Login, POST Logout and Manage/Index; remaining Identity UI comes from the library |
 | ViewComponents/ | Reusable UI components when specifically needed | Planned location; no folder/components yet |
 | wwwroot/ | CSS, JavaScript, images, and other static assets | Exists |
 | Program.cs | DishDrop.Web.Program.Main, DI, middleware, routes, explicit seeding | Traditional async Main |
@@ -36,7 +36,7 @@ The controller handles HTTP and calls a service. Business rules, ownership/activ
 
 ## Core
 
-Paths are relative to `DishDrop/DishDrop.Core/`. For now, the project contains only the csproj: no Services, service models, or business implementations.
+Paths are relative to `DishDrop/DishDrop.Core/`. The focused Services/Accounts folder contains IAccountService, AccountService and AccountRegistrationResult. It validates public registration and atomically creates the Identity account with exactly Customer. It has no Web dependency and returns no passwords. Other business services remain future work.
 
 When separately assigned, the interface and implementation are together by functionality, for example:
 
@@ -69,7 +69,7 @@ Namespaces are block-scoped; constructors are traditional; properties use get/se
 
 The current model is broader than the new initial version: it includes staff, Menu, variants/options, different fees by area, reviews, support, notifications, and AuditLog. The actual schema remains in [database.md](database.md) and the [ER diagrams](database-diagram.md). Simplification is only [planned](database-change-plan.md).
 
-RequireConfirmedAccount and RequireUniqueEmail are still enabled in Program.cs; Register does not assign the Customer role, and IsActive has no complete blocking/session-termination mechanism. The new agreement requires changes in separate implementation tasks. Identity settings are not changed by this documentation.
+Stage 2 authentication disables RequireConfirmedAccount/RequireConfirmedEmail, keeps unique email and lockout, and enforces the approved password rules. Registration assigns only Customer in one SQL transaction. ActiveAccountSignInManager rejects inactive accounts; full blocking/session termination and pending-block eligibility remain separate tasks. Role definitions are provisioned only through the explicit --seed-roles/reference seeding paths; ordinary startup does not write roles. The real application database was not accessed by the implementation tests.
 
 Web is the startup project for EF tooling and owns UserSecretsId. DefaultConnection comes from configuration; appsettings.json has no local connection string. There are no startup migrations or EnsureCreated. The seeder is opt-in; demo mode is only for Development/Testing.
 

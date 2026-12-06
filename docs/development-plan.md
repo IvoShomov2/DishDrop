@@ -58,7 +58,7 @@ Before implementing F11, resolve the behavior described in the [specification](p
 
 | Task | Dependency | Acceptance criterion |
 | --- | --- | --- |
-| F1. Registration and customer profile/addresses | Approved account/address model, Q4 | REG/CUSTOMER: Customer rights, unique email, deferred confirmation without EmailConfirmed=true; own data; FormModels separate from entities. |
+| F1. Registration and customer profile/addresses | Approved account/address model, Q4 | Authentication slice implemented: public Customer-only atomic registration, login without confirmation, inactive sign-in refusal, POST/antiforgery logout and explicit role provisioning. Profile/address work remains separate. REG/CUSTOMER: Customer rights, unique email, deferred confirmation without EmailConfirmed=true; own data; FormModels separate from entities. |
 | F2. Applications and administrative approvals | F1, ownership/courier model, Q3 | Same application after rejection; reason; rights only after approval; prohibited combinations and concurrency checked on application/approval. |
 | F3. Own restaurant, schedule, and coverage | F2 and approved geography | OWNER/CATALOG-EDIT: information/URL, one daily interval or day off, common non-negative EUR fee, temporary stop, no minimum; other owners' IDs are refused. |
 | F4. Categories/dishes and deletion | F3, Q4/Q5 | One price, free-text quantity, availability, URL; DELETE rules, empty categories, deactivation of ordered dishes, and handled cart relationships. |

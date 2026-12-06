@@ -34,7 +34,7 @@ The technical names of the four roles remain Customer, Restaurant (owner), Couri
 | Approval/rejection | Admin approves or rejects with a reason. After rejection, the same application is edited and submitted. A second restaurant is not created. |
 | Incompatibility | Checked during application and approval, not only by hiding UI. |
 
-Sign-in in the initial version will not require a confirmed email: RequireConfirmedAccount=false is planned in a separate task. EmailConfirmed is not artificially set to true. Actual email confirmation is deferred; the current setting in code is still true.
+Stage 2 authentication implements sign-in without confirmed email: RequireConfirmedAccount=false and RequireConfirmedEmail=false. Public registration grants exactly Customer atomically. EmailConfirmed is not artificially set to true; actual email confirmation remains deferred.
 
 **Acceptance REG:** registration grants only the agreed customer rights; duplicate email is rejected; sign-in works without email confirmation under the new setting; no bulk confirmation of old accounts; unapproved/rejected applicants receive no privileges; resubmission uses the same record; incompatible roles are rejected on the server, including under concurrent actions.
 

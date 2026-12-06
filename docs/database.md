@@ -22,7 +22,7 @@ Only new authenticated operations, implemented separately in future services, ca
 
 All seven Identity tables, keys, password hashes, stamps, roles, claims, logins and tokens remain. FirstName/LastName storage is now nvarchar(50); historical empty-string defaults remain. Existing names over 50 characters stop contract with error 51022 instead of being truncated. New-input minimum lengths do not invalidate historical unknown names.
 
-The explicitly approved account initialization updates **only NULL IsBlockPending to false**; existing true/false values and IsActive remain unchanged. New accounts default IsBlockPending=false; new courier profiles default IsActive=true. No account-state service, role reassignment, session invalidation or confirmation change is implemented. The optional block-state CHECK was not added because it could reject preserved legacy states. RequireConfirmedAccount and RequireUniqueEmail remain true; registration role behavior is unchanged.
+The explicitly approved account initialization updates **only NULL IsBlockPending to false**; existing true/false values and IsActive remain unchanged. New accounts default IsBlockPending=false; new courier profiles default IsActive=true. No account-state service, role reassignment, session invalidation or confirmation change is implemented. The optional block-state CHECK was not added because it could reject preserved legacy states. Stage 2 authentication sets RequireConfirmedAccount=false and keeps RequireUniqueEmail=true. Public registration atomically grants only Customer; existing account roles and confirmation values are not changed.
 
 The preserved migration sequence is followed by:
 

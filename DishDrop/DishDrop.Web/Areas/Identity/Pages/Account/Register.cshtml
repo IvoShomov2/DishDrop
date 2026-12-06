@@ -1,18 +1,51 @@
 @page
 @model DishDrop.Web.Areas.Identity.Pages.Account.RegisterModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@{ ViewData["Title"] = "Register"; }
-<h1>Register</h1>
-<div class="row"><div class="col-md-4">
-    <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
-        <h2>Create a new account.</h2><hr />
-        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-        <div class="mb-3"><label asp-for="Input.FirstName"></label><input asp-for="Input.FirstName" class="form-control" autocomplete="given-name" /><span asp-validation-for="Input.FirstName" class="text-danger"></span></div>
-        <div class="mb-3"><label asp-for="Input.LastName"></label><input asp-for="Input.LastName" class="form-control" autocomplete="family-name" /><span asp-validation-for="Input.LastName" class="text-danger"></span></div>
-        <div class="mb-3"><label asp-for="Input.Email"></label><input asp-for="Input.Email" class="form-control" autocomplete="email" /><span asp-validation-for="Input.Email" class="text-danger"></span></div>
-        <div class="mb-3"><label asp-for="Input.Password"></label><input asp-for="Input.Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Input.Password" class="text-danger"></span></div>
-        <div class="mb-3"><label asp-for="Input.ConfirmPassword"></label><input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span></div>
-        <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-    </form>
-</div></div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@{
+    ViewData["Title"] = "Регистрация";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/authentication.css" asp-append-version="true" />
+}
+<section class="auth-shell" lang="bg" aria-labelledby="auth-title">
+    <div class="auth-card">
+        <p class="auth-brand">DishDrop</p>
+        <h1 id="auth-title">Регистрация</h1>
+        <p class="auth-intro">Създайте клиентски профил.</p>
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+            <div asp-validation-summary="All" class="auth-errors" role="alert" aria-live="polite"></div>
+            <div class="auth-field">
+                <label asp-for="Input.FirstName"></label>
+                <input asp-for="Input.FirstName" class="form-control" autocomplete="given-name" aria-describedby="FirstName-error" data-trim="true" />
+                <span asp-validation-for="Input.FirstName" class="auth-error" id="FirstName-error"></span>
+            </div>
+            <div class="auth-field">
+                <label asp-for="Input.LastName"></label>
+                <input asp-for="Input.LastName" class="form-control" autocomplete="family-name" aria-describedby="LastName-error" data-trim="true" />
+                <span asp-validation-for="Input.LastName" class="auth-error" id="LastName-error"></span>
+            </div>
+            <div class="auth-field">
+                <label asp-for="Input.Email"></label>
+                <input asp-for="Input.Email" class="form-control" autocomplete="email" aria-describedby="Email-error" type="email" data-trim="true" />
+                <span asp-validation-for="Input.Email" class="auth-error" id="Email-error"></span>
+            </div>
+            <div class="auth-field">
+                <label asp-for="Input.Password"></label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-describedby="Password-error password-help" />
+                <span asp-validation-for="Input.Password" class="auth-error" id="Password-error"></span>
+            </div>
+            <div class="auth-field">
+                <label asp-for="Input.ConfirmPassword"></label>
+                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-describedby="ConfirmPassword-error" />
+                <span asp-validation-for="Input.ConfirmPassword" class="auth-error" id="ConfirmPassword-error"></span>
+            </div>
+            <p class="auth-help" id="password-help">Парола: 8–100 знака с главна буква, малка буква и цифра. Символ не е задължителен.</p>
+            <button type="submit" class="auth-primary">Регистрация</button>
+        </form>
+        <p class="auth-alternative">Имате профил? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Вход</a></p>
+    </div>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/authentication-validation.js" asp-append-version="true"></script>
+}

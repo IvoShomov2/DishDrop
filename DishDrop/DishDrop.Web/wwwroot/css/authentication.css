@@ -1,0 +1,24 @@
+.auth-shell { font-family: "Noto Sans", Arial, sans-serif; color: #111827; background: #f8fafc; padding: 2rem 1rem; border-radius: 1rem; }
+.auth-card { max-width: 34rem; margin: 0 auto; padding: 1.5rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; box-shadow: 0 2px 8px rgba(15,23,42,.08); }
+.auth-brand { color: #b91c1c; font-weight: 700; margin-bottom: .5rem; }
+.auth-card h1 { font-size: 2rem; line-height: 1.25; font-weight: 700; margin-bottom: .5rem; }
+.auth-intro, .auth-help { color: #475569; }
+.auth-field { margin-top: 1.5rem; }
+.auth-field label { display: block; font-size: 1rem; line-height: 1.5; font-weight: 600; margin-bottom: .5rem; }
+.auth-field .form-control { min-height: 3rem; padding: .75rem; border: 1px solid #64748b; border-radius: .75rem; color: #111827; font-size: 1rem; line-height: 1.5; }
+.auth-shell :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; box-shadow: none; }
+.auth-errors, .auth-error { color: #991b1b; }
+.auth-errors:not(.validation-summary-valid) { background: #fee2e2; padding: 1rem; border-radius: .75rem; }
+.auth-errors ul { margin-bottom: 0; }
+.auth-error { display: block; font-size: .875rem; line-height: 1.25rem; margin-top: .5rem; }
+.auth-help { font-size: .875rem; line-height: 1.25rem; margin-top: 1rem; }
+.auth-primary { display: block; width: 100%; min-height: 3rem; margin-top: 1.5rem; padding: .75rem 1.25rem; border: 1px solid #dc2626; border-radius: .75rem; background: #dc2626; color: #fff; font-weight: 600; font-size: 1rem; }
+.auth-primary:hover { background: #b91c1c; border-color: #b91c1c; }
+.auth-primary:active { background: #991b1b; border-color: #991b1b; }
+.auth-shell a { color: #b91c1c; text-decoration: underline; }
+.auth-shell a:hover { color: #991b1b; }
+.auth-alternative { margin: 1.5rem 0 0; }
+.auth-alternative a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; padding: .5rem; }
+.auth-remember { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; margin-top: 1rem; }
+.auth-remember label { padding: .5rem 0; }
+@media (max-width: 767px) { .auth-card { padding: 1rem; } .auth-card h1 { font-size: 1.75rem; } }
