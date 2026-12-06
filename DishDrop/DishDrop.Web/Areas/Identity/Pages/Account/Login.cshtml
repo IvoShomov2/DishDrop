@@ -1,0 +1,36 @@
+@page
+@model DishDrop.Web.Areas.Identity.Pages.Account.LoginModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Вход";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/authentication.css" asp-append-version="true" />
+}
+<section class="auth-shell" lang="bg" aria-labelledby="auth-title">
+    <div class="auth-card">
+        <p class="auth-brand">DishDrop</p>
+        <h1 id="auth-title">Вход</h1>
+        <p class="auth-intro">Влезте в своя профил.</p>
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+            <div asp-validation-summary="All" class="auth-errors" role="alert" aria-live="polite"></div>
+            <div class="auth-field">
+                <label asp-for="Input.Email"></label>
+                <input asp-for="Input.Email" class="form-control" autocomplete="email" aria-describedby="Email-error" type="email" data-trim="true" />
+                <span asp-validation-for="Input.Email" class="auth-error" id="Email-error"></span>
+            </div>
+            <div class="auth-field">
+                <label asp-for="Input.Password"></label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-describedby="Password-error" />
+                <span asp-validation-for="Input.Password" class="auth-error" id="Password-error"></span>
+            </div>
+            <div class="auth-remember"><input asp-for="Input.RememberMe" /><label asp-for="Input.RememberMe"></label></div>
+            <button type="submit" class="auth-primary">Вход</button>
+        </form>
+        <p class="auth-alternative">Нямате профил? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Регистрация</a></p>
+    </div>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/authentication-validation.js" asp-append-version="true"></script>
+}

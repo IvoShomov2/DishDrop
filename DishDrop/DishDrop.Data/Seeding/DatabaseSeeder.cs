@@ -35,13 +35,7 @@ namespace DishDrop.Data.Seeding
         public async Task SeedAsync(bool includeDemo, string? demoPassword, CancellationToken ct = default)
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            foreach (var role in RoleNames.All)
-            {
-                if (!await roles.RoleExistsAsync(role))
-                {
-                    Ensure(await roles.CreateAsync(new IdentityRole(role)));
-                }
-            }
+            await SeedRolesAsync(ct);
             foreach (var name in Districts)
             {
                 var normalized = name.ToUpperInvariant();
@@ -56,6 +50,19 @@ namespace DishDrop.Data.Seeding
                 await SeedDemoAsync(demoPassword, ct);
             }
             await transaction.CommitAsync(ct);
+        }
+
+        // Explicit provisioning only: ordinary startup and registration never invoke this.
+        public async Task SeedRolesAsync(CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            foreach (var role in RoleNames.All)
+            {
+                if (!await roles.RoleExistsAsync(role))
+                {
+                    Ensure(await roles.CreateAsync(new IdentityRole(role)));
+                }
+            }
         }
 
         private async Task SeedDemoAsync(string password, CancellationToken ct)

@@ -1,3 +1,5 @@
+using DishDrop.Core.Services.Accounts;
+using DishDrop.Web.Security;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
 using DishDrop.Data.Seeding;
@@ -26,20 +28,30 @@ namespace DishDrop.Web
             builder.Services
                 .AddDefaultIdentity<ApplicationUser>(options =>
                 {
-                    options.SignIn.RequireConfirmedAccount = true;
+                    options.SignIn.RequireConfirmedAccount = false;
+                    options.SignIn.RequireConfirmedEmail = false;
+                    options.Password.RequiredLength = 8;
+                    options.Password.RequireUppercase = true;
+                    options.Password.RequireLowercase = true;
+                    options.Password.RequireDigit = true;
+                    options.Password.RequireNonAlphanumeric = false;
                     options.User.RequireUniqueEmail = true;
+                    // Public usernames are server-validated emails, not a separate restricted handle.
+                    options.User.AllowedUserNameCharacters = string.Empty;
                 })
                 .AddRoles<IdentityRole>()
-                .AddEntityFrameworkStores<ApplicationDbContext>();
+                .AddEntityFrameworkStores<ApplicationDbContext>()
+                .AddSignInManager<ActiveAccountSignInManager>();
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<DatabaseSeeder>();
+            builder.Services.AddScoped<IAccountService, AccountService>();
 
             var app = builder.Build();
 
             // Seeding is opt-in and never applies migrations.
             // No HTTP server is started in this mode.
-            if (args.Contains("--seed-reference") || args.Contains("--seed-demo"))
+            if (args.Contains("--seed-reference") || args.Contains("--seed-demo") || args.Contains("--seed-roles"))
             {
                 var demo = args.Contains("--seed-demo");
                 if (demo && !(app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")))
@@ -50,8 +62,15 @@ namespace DishDrop.Web
                 await using var scope = app.Services.CreateAsyncScope();
                 var password = builder.Configuration["Seed:DemoPassword"];
 
-                await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>()
-                    .SeedAsync(demo, password);
+                var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+                if (args.Contains("--seed-roles"))
+                {
+                    await seeder.SeedRolesAsync();
+                }
+                else
+                {
+                    await seeder.SeedAsync(demo, password);
+                }
 
                 Console.WriteLine(demo && string.IsNullOrWhiteSpace(password)
                     ? "Reference seed complete. Demo users skipped: Seed:DemoPassword is not configured."
