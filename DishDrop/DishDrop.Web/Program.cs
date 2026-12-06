@@ -1,4 +1,5 @@
 using DishDrop.Core.Services.Accounts;
+using DishDrop.Core.Services.Restaurants;
 using DishDrop.Web.Security;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
@@ -46,6 +47,7 @@ namespace DishDrop.Web
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();
+            builder.Services.AddScoped<IRestaurantApplicationService, RestaurantApplicationService>();
 
             var app = builder.Build();
 
@@ -96,6 +98,11 @@ namespace DishDrop.Web
             app.UseAuthorization();
 
             app.MapStaticAssets();
+
+            app.MapControllerRoute(
+                name: "areas",
+                pattern: "{area:exists}/{controller=RestaurantApplications}/{action=Index}/{id?}")
+                .WithStaticAssets();
 
             app.MapControllerRoute(
                 name: "default",

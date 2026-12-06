@@ -1,0 +1,42 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantReviewViewModel
+@using DishDrop.Data.Enums
+@{ ViewData["Title"] = "Преглед на кандидатура"; }
+@section Styles { <link rel="stylesheet" href="~/css/restaurant-applications.css" asp-append-version="true" /> }
+<section class="application-panel" lang="bg">
+<h1>Преглед на кандидатура</h1>
+<a asp-action="Index">Всички кандидатури</a>
+@if (TempData["ApplicationSuccess"] is string success)
+{
+    <p role="status" class="application-success">@success</p>
+}
+<dl>
+<dt>Ресторант</dt><dd>@Model.Details.Name</dd>
+<dt>Описание</dt><dd>@Model.Details.Description</dd>
+<dt>Район</dt><dd>@Model.Details.District</dd>
+<dt>Адрес</dt><dd>@Model.Details.Address</dd>
+<dt>Телефон</dt><dd>@Model.Details.PhoneNumber</dd>
+<dt>Такса за доставка</dt><dd>@Model.Details.DeliveryFee?.ToString("F2") EUR</dd>
+<dt>Статус</dt><dd>@(Model.Details.Status == ApprovalStatus.Pending ? "В процес на преглед" : Model.Details.Status == ApprovalStatus.Approved ? "Одобрена" : "Отхвърлена")</dd>
+</dl>
+<div asp-validation-summary="All" class="application-error" role="alert" tabindex="-1"></div>
+@if (Model.Details.Status == ApprovalStatus.Pending)
+{
+    <form method="post" asp-action="Approve" asp-route-id="@Model.Details.Id">
+        <input asp-for="Review.RowVersion" type="hidden" />
+        <label asp-for="Review.Reason"></label>
+        <textarea asp-for="Review.Reason" required minlength="3" maxlength="500" aria-describedby="review-help review-error"></textarea>
+        <p id="review-help">Задължителна причина от 3 до 500 знака. Одобрението предоставя права за ресторант; отхвърлянето позволява корекция на същата кандидатура.</p>
+        <span id="review-error" asp-validation-for="Review.Reason" class="application-error"></span>
+        <div class="application-actions">
+            <button type="submit">Одобри кандидатурата</button>
+            <button type="submit" class="application-reject" asp-action="Reject" asp-route-id="@Model.Details.Id">Отхвърли кандидатурата</button>
+        </div>
+    </form>
+}
+<h2>История</h2>
+@foreach (var entry in Model.Details.History)
+{
+    <p><time datetime="@entry.AtUtc.ToString("O")">@entry.AtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</time> — @(entry.Status == ApprovalStatus.Pending ? "В процес на преглед" : entry.Status == ApprovalStatus.Approved ? "Одобрена" : "Отхвърлена"): @entry.Reason</p>
+}
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/restaurant-applications.js" asp-append-version="true"></script> }
