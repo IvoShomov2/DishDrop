@@ -28,11 +28,13 @@ The technical names of the four roles remain Customer, Restaurant (owner), Couri
 | Public registration | Every new user receives customer rights. Email is required and unique. Admin is not granted publicly. |
 | Permitted combinations | Customer; Customer + Restaurant; Customer + Courier. Restaurant + Courier together is not permitted. |
 | Admin | Created separately and has only Admin. Does not combine with Customer, Restaurant, or Courier or apply for them. The restriction is checked on the server. |
-| Owner applicant | Submits the restaurant's name, description, address, and phone number. |
+| Owner applicant | Submits the restaurant's name, description, physical district, address, phone number, and required common delivery fee (0–99.99 EUR, up to two decimal places). The fee can be corrected when editing a rejected application. |
 | Courier applicant | Submits phone number, vehicle, and covered areas. |
 | Before approval | No corresponding additional rights. The existence of a profile/restaurant is not approval. |
 | Approval/rejection | Admin approves or rejects with a reason. After rejection, the same application is edited and submitted. A second restaurant is not created. |
 | Incompatibility | Checked during application and approval, not only by hiding UI. |
+
+The technical Slug is generated server-side as `restaurant-<GUID>`, remains unchanged on editing/resubmission, and is never an editable form field or proof of ownership. Its database unique constraint is retained.
 
 Stage 2 authentication implements sign-in without confirmed email: RequireConfirmedAccount=false and RequireConfirmedEmail=false. Public registration grants exactly Customer atomically. EmailConfirmed is not artificially set to true; actual email confirmation remains deferred.
 

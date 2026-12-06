@@ -1,0 +1,21 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantApplicationListViewModel
+@using DishDrop.Data.Enums
+@{ ViewData["Title"] = "Кандидатури за ресторанти"; }
+@section Styles { <link rel="stylesheet" href="~/css/restaurant-applications.css" asp-append-version="true" /> }
+<section class="application-panel" lang="bg">
+<h1>Кандидатури за ресторанти</h1>
+@if (Model.Applications.Count == 0)
+{
+    <p>Няма кандидатури.</p>
+}
+else
+{
+    <div class="application-table" role="region" aria-label="Кандидатури" tabindex="0">
+    <table><thead><tr><th scope="col">Ресторант</th><th scope="col">Район</th><th scope="col">Статус</th><th scope="col">Преглед</th></tr></thead><tbody>
+    @foreach (var application in Model.Applications)
+    {
+        <tr><td>@application.Name</td><td>@application.District</td><td>@(application.Status == ApprovalStatus.Pending ? "В процес на преглед" : application.Status == ApprovalStatus.Approved ? "Одобрена" : "Отхвърлена")</td><td><a asp-action="Details" asp-route-id="@application.Id">Преглед на @application.Name</a></td></tr>
+    }
+    </tbody></table></div>
+}
+</section>

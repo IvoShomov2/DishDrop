@@ -1,0 +1,22 @@
+.application-panel { font-family: "Noto Sans", Arial, sans-serif; font-size: 1rem; line-height: 1.5; max-width: 56rem; margin: 2rem auto; padding: 1.5rem; border: 1px solid #E2E8F0; border-radius: 1rem; background: #fff; color: #111827; box-shadow: 0 2px 8px rgba(15,23,42,.08); overflow-wrap: anywhere; }
+.application-panel h1 { font-size: 2rem; line-height: 1.25; }
+.application-panel label { display: block; font-weight: 600; margin: 1.5rem 0 .5rem; }
+.application-panel input, .application-panel select, .application-panel textarea { width: 100%; min-height: 3rem; padding: .75rem; border: 1px solid #64748B; border-radius: .75rem; color: #111827; background: #fff; }
+.application-panel textarea { min-height: 7.5rem; }
+.application-panel button { background: #DC2626; color: #fff; border: 0; border-radius: .75rem; min-height: 3rem; padding: .75rem 1.25rem; font-weight: 600; margin-top: 1.5rem; }
+.application-panel button:hover { background: #B91C1C; }
+.application-panel button:active { background: #991B1B; }
+.application-panel .application-reject { background: #991B1B; }
+.application-panel .application-reject:hover { background: #7F1D1D; }
+.application-panel a { color: #B91C1C; text-decoration: underline; }
+.application-panel :focus-visible { outline: 3px solid #1D4ED8; outline-offset: 2px; }
+.application-error { color: #991B1B; }
+.application-panel .input-validation-error { border: 2px solid #991B1B; }
+.application-success { color: #166534; background: #DCFCE7; padding: .75rem; }
+.application-status { color: #1E40AF; background: #DBEAFE; padding: .75rem; }
+.application-panel dt { font-weight: 600; margin-top: 1rem; }
+.application-table { overflow-x: auto; }
+.application-table table { width: 100%; }
+.application-table th, .application-table td { padding: .75rem 1rem; border-bottom: 1px solid #E2E8F0; }
+.application-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+@media (max-width: 767px) { .application-panel { padding: 1rem; margin: 1rem auto; } .application-panel h1 { font-size: 1.75rem; } .application-panel button { width: 100%; } .application-actions { display: block; } }
