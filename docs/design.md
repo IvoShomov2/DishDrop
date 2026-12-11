@@ -152,11 +152,40 @@ A status has a background, contrasting text 14/20 px, padding 4 × 10 px, and an
 
 “Поета” is an assignment explanation; it does not replace “Готова за вземане” before pickup. “Проблем” is not added as a status. Payment has a separate explicit description, for example “Получени пари: Да/Не”, not just a checkmark. A completed order's color is not proof of payment.
 
+## Address-first home and catalog — planned
+
+The approved functional sequence is in the [specification](project-specification.md#address-first-home-and-customer-journey--planned). It is not implemented: the inspected home is the template page; authentication and restaurant applications exist, while address selection, public catalog/menu, saved-address management, and courier applications do not. The journey is approved; the concrete compositions below remain design proposals, using the existing light palette, red primary buttons, Noto Sans/Cyrillic guidance, rounded cards, images, dimensions, and focus/error rules. Glovo interaction references inspire the address-first sequence only; retain DishDrop's identity and approved restaurant-only Sofia scope, without importing branding, assets, ratings, promotions, other sectors/cities, or unsupported delivery-time claims.
+
+### Home sections and partner entry points
+
+- Header: DishDrop identity, “Вход” and “Регистрация” for visitors, and the existing profile/logout navigation when signed in. Retain the separate Admin navigation; do not show customer/application actions to Admin.
+- Main section: H1 “Любимата ти храна, доставена до теб в София.”, a short Sofia restaurant-delivery explanation, and the primary button “Въведи адрес за доставка”. It initiates address selection once that action is implemented; no speculative public-catalog route is claimed to exist.
+- “Как работи DishDrop”: concise address/district → restaurant/menu → order explanation. Clearly indicate that cart/checkout/delivery are separate upcoming work until implemented; no false working order button or delivery promise.
+- Partner section: distinct restaurant and courier entries. “Кандидатура за ресторант” uses the existing protected `/RestaurantApplications` route for eligible Customers, with sign-in/registration entry for visitors. Existing login and registration routes are `/Identity/Account/Login` and `/Identity/Account/Register`. Courier application is future functionality: show an honest not-yet-available explanation, without a working-looking link to a nonexistent form. Do not duplicate the restaurant form or relax its eligibility checks.
+
+### Address selection and catalog header
+
+Use visible labels “Улица и номер” and “Район”, the approved street/number length, and a required manual district selector populated only from the 24 active Sofia reference districts. Helper text explains that the district is selected manually. Do not present address autocomplete, inferred district, map, GPS, or a request for browser location. Once implemented, selection of an owned saved address is an authenticated-Customer option; do not display a working saved-address control before that feature exists.
+
+Apply the shared field/error/focus rules. Missing street/number, missing/unknown/inactive district, and unavailable district data have specific textual errors; preserve safe input for correction. An empty district list offers an honest explanation, not invented choices. Anonymous browsing selection is not described as a saved account address. The persistence mechanism and lifetime remain unresolved, without choosing cookies, session, browser storage, or a database representation. Whether address selection is inline, on a dedicated page, or in an accessible dialog is a layout proposal for implementation review, not an approved new route; any dialog follows the existing keyboard/focus rules.
+
+The catalog header displays the selected street/number and district as readable, wrapping text, with “Промени адреса” as a clearly named action. Location is not conveyed by a pin icon alone. A change requests a new browsing selection without silently clearing the cart or switching its restaurant, and without claiming delivery coverage. Keep the agreed cart-clearing and price/fee confirmations for their respective later workflows. Browse-only location does not imply a complete checkout address.
+
+### Restaurant cards, menus, and accessible states
+
+Restaurant cards use real catalog records and the existing image ratios, card radii, and price formatting. Show name, restaurant image or “Няма снимка” fallback, common delivery fee, and availability in text. Eligibility uses active delivery coverage for the selected district, never merely the physical restaurant district. Closed cards show “Затворено”; paused cards show “Временно не приема поръчки”; both remain browsable under the specification without an enabled ordering promise. Administratively suspended/unapproved restaurants and inactive coverage do not appear as eligible results. An empty result can say “Няма ресторанти, които доставят в избрания район.”, retaining the selected location and an option to change it. Never fill gaps with invented restaurants, sample prices, ratings, or promotions.
+
+The public restaurant menu shows categories, dish name, image/fallback, description with allergen text, portion text, price, and textual availability. Unavailable dishes remain visible with “Неналично” and cannot be added. Do not make login a prerequisite for browsing, add variant/option controls, or expose cart/checkout actions as working before those features are implemented.
+
+On phones below 768 px, propose a single-column home and form, full-width primary action, and a wrapping location header with the change action in normal document order. On larger screens, the home introduction and address action may share a row; retain the existing two-/three-column catalog breakpoints and card minimum width. Do not use a fixed header or floating action that obscures content. At 320 px and 200% text enlargement, long street/district names and availability labels must wrap without whole-page horizontal scrolling. These layouts require later visual verification.
+
+Use visible labels, semantic headings, meaningful image alternatives, readable fee amounts, and text alongside every availability color. Keep the existing minimum target sizes, contrast pairs, keyboard focus, linked validation summary, and announced success/error guidance. Keyboard users must be able to enter/select the location, correct errors, change it, and reach restaurant/menu links in visual order. Loading/failure must not masquerade as an empty result or a confirmed delivery location; show an honest textual state and preserve safe criteria for correction/retry. These are planned acceptance states, not completed UI/accessibility checks.
+
 ## Screen guidelines — proposed compositions
 
 | Screen | Content and layout within the specification |
 | --- | --- |
-| Catalog | Title, Sofia area selection, search by name, and eligible restaurant cards. Name, photo, common restaurant fee, and textual availability; no stars, promotions, estimated arrival, or map. |
+| Catalog | Selected street/number and district with a change action in the header, name search, and eligible restaurant cards based on active delivery coverage. Name, photo/fallback, common restaurant fee, and textual availability; no stars, promotions, estimated arrival, or map. |
 | Restaurant | Banner, name, description, address, schedule, and common fee; then categories and dishes. Dish card with name, description including allergens as text, text quantity, one price, and adding. No variants, options, minimum order, or photo uploads. |
 | Cart | Name of one restaurant, line items, unit price, quantity 1–99, amount, and removal. Visible subtotal, fee, and total. Changing restaurant requires the agreed clearing confirmation; refusal preserves the current contents. |
 | Checkout | Own address, phone number, optional note, order summary, and “Плащане в брой”. Changed price/fee is explicitly shown for reconfirmation. No payment card, tip, or promo code is added. |

@@ -4,7 +4,7 @@ This plan separates the actual technical foundation, school Stage 1, the upcomin
 
 ## Actual state of the code
 
-Reviewed base commit: `4d46cd3` on main, merge of PR #2. The documentation task works on `docs/simplified-project-scope` and does not change code.
+Historical base commit for the table below: `4d46cd3` on main, merge of PR #2; the table is a historical baseline, not a current implementation inventory. Focused source inspection for the address-first documentation at main commit `da81c489` found implemented authentication and restaurant applications/Admin review, but a template home and no address-selection, public catalog/menu, saved-address-management, or courier-application implementation. The address-first journey below remains planned; this task changes documentation only.
 
 | Area | Present in the repository | What does not follow from this |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Before implementing F11, resolve the behavior described in the [specification](p
 | F2. Applications and administrative approvals | F1, ownership/courier model, Q3 | Same application after rejection; reason; rights only after approval; prohibited combinations and concurrency checked on application/approval. |
 | F3. Own restaurant, schedule, and coverage | F2 and approved geography | OWNER/CATALOG-EDIT: information/URL, one daily interval or day off, common non-negative EUR fee, temporary stop, no minimum; other owners' IDs are refused. |
 | F4. Categories/dishes and deletion | F3, Q4/Q5 | One price, free-text quantity, availability, URL; DELETE rules, empty categories, deactivation of ordered dishes, and handled cart relationships. |
-| F5. Public catalog | F3/F4 | CATALOG-VIEW: area, name, and categories; correct visibility for closed/temporarily stopped/administratively suspended; no cuisine/rating filters. |
+| F5. Public catalog | F3/F4 for real catalog data; address-selection slice below | HOME-ADDRESS/ADDRESS-SELECT/CATALOG-LOCATION and CATALOG-VIEW: address-first home, manual active district, visible changeable browsing location, active delivery coverage (not physical district), name search, public categories/dishes, truthful availability and empty states; no cuisine/rating filters. Cart/checkout remain F6/F7. |
 | F6. Cart | F1/F4/F5 | One restaurant, confirmed clearing on change, 1..99 and removal; no authoritative prices/reservations. |
 | F7. Checkout and snapshots | F6, approved Q1 | CHECKOUT: repeated server check, confirmed price/fee change, refusal for unavailable dish/another customer's address, no duplicates/partial records. |
 | F8. Owner processes orders | F7 | STATUS: acceptance/rejection with reason, sequential Preparing/Ready, own orders only; no editing submitted content. |
@@ -72,6 +72,18 @@ Before implementing F11, resolve the behavior described in the [specification](p
 | F12. Acceptance of the initial version | F1–F11 | Functional/authorization/concurrency/SQL and manual scenarios for all criteria; unauthorized access, duplicate ordering, delivery-claim races, amounts, and history checked; actual limitations/results documented. |
 
 Each F task implements only its own services with interfaces in Core and the necessary MVC parts in Web. No advance generation of empty services/folders or general abstractions.
+
+### Stage 2 address-first demonstration — planned
+
+Target: **Home → select address/district → eligible restaurants → restaurant menu**, as specified in the [customer journey](project-specification.md#address-first-home-and-customer-journey--planned) and [design guidance](design.md#address-first-home-and-catalog--planned). This is a demonstration target, not a claim that the current template home implements it.
+
+- F2's restaurant application/Admin approval slice is implemented; courier applications remain future work. Keep the existing restaurant and Identity entry routes, and distinguish them from future courier functionality on the planned home.
+- F3 owner restaurant management supplies real restaurant information, images, schedule, active district coverage, common fee, and acceptance settings. F4 category/dish CRUD supplies real menu content. Implement these separately before claiming an end-to-end catalog demonstration; approved application records alone are not a populated/orderable catalog.
+- The F5 home/address-selection slice can be assigned separately: Sofia heading and primary action, “Как работи DishDrop”, authentication/partner entries, street/number plus a manually selected active district. It uses existing reference districts, not geocoding or location permission. Choose the browsing-selection persistence/lifetime in a separate implementation decision; anonymous selection creates no saved-address row and requires no schema expansion here.
+- Complete F5 against F3/F4 data: visible/changeable selected location, coverage-based eligible restaurant cards with truthful availability/empty states, and anonymously browsable categories/dishes. Verify HOME-ADDRESS, ADDRESS-SELECT, CATALOG-LOCATION, and CATALOG-VIEW without invented business data. The saved-address choice depends on F1's still-separate owned-address management; it does not block anonymous manual selection.
+- F6 cart, F7 checkout, and F8–F11 order/delivery workflows remain separately assigned. Preserve LOCATION-CHECKOUT, existing cart-change confirmations, and fresh server checks when those slices are implemented; the Stage 2 home/catalog demonstration does not claim that they work.
+
+No new persistence mechanism, schema, API integration, courier form, or product sector is approved by this sequence. The remaining unaccepted-order suspension/blocking clarification is unchanged and does not authorize an assumed operational transition.
 
 ## Future enhancements and final submission
 
