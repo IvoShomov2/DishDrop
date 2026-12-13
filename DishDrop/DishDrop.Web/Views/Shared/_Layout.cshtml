@@ -8,6 +8,12 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/DishDrop.Web.styles.css" asp-append-version="true" />
+    <noscript>
+        <style>
+            .navbar-collapse.collapse { display: block; }
+            .navbar-toggler { display: none; }
+        </style>
+    </noscript>
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
@@ -33,6 +39,10 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        @if (User.IsInRole("Restaurant") && !User.IsInRole("Courier"))
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a></li>
+                        }
                         @if (User.IsInRole("Customer") && !User.IsInRole("Courier"))
                         {
                             <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант</a></li>

@@ -12,7 +12,14 @@
 - Preserve Web/Core/Data and both test projects with their current dependencies. Core does not depend on Web.
 - Web contains HTTP/UI and ViewModels/FormModels. Services and their interfaces are in Core, grouped by functionality; DB entities, enums, DataConstants, and the context are in Data.
 - Controllers handle HTTP and call services. Business rules and queries to DbContext belong in services. Views display the supplied models.
-- The service interface and implementation reside together in `Core/Services/<функционалност>`.
+- These readability conventions apply to all current and future handwritten application code, including MVC actions and Identity Razor Page handlers. Leave already-clear code and stable infrastructure alone; do not cosmetically rewrite generated/vendor code or tests. Correctness takes priority over shorter code.
+- The service interface and implementation reside together in `Core/Services/<Feature>`; current features are Accounts and Restaurants.
+- Place only necessary transfer models in `Core/DTOs/<Feature>` (currently Accounts and Restaurants); each DTO class and filename ends in `Dto`. Keep Web FormModels/ViewModels in Web and entities in Data. Core does not reference Web models, MVC types or SelectListItem.
+- Use one named class/interface per file, ordinary public classes, explicit constructors and plain properties. Avoid unnecessary sealed classes, model inheritance and extra wrappers/layers; retain framework inheritance when required.
+- Prefer explicit GET/POST actions, concrete async service methods, ordinary if statements, foreach loops and readable mapping. Avoid callback-based save/execution helpers, nested mutation lambdas and dense mappings. A little clear repetition is acceptable.
+- Give distinct operations concrete service methods (for example submit/resubmit and approve/reject), rather than optional IDs or boolean operation switches. Keep their flow visible from checks through save/result; leave already-clear methods alone and retain useful result errors. Controllers explicitly retrieve/check the authenticated user ID; simple LINQ and small focused repeated-task helpers are welcome.
+- Keep async/await for database and Identity operations, without blocking waits. Keep public service operations in their interfaces and helpers private; do not extract every query or hide failures behind silent bool/void results.
+- Keep necessary validation and model-binding errors, ownership, authorization, antiforgery, atomic role assignment and concurrency protection. Simplify transaction/locking mechanisms only with equivalent verified guarantees; explain essential mechanisms with short comments.
 - Do not use DB entities directly as input models for MVC forms.
 - Preserve the traditional style: block-scoped namespaces, traditional constructors, readable formatting, `ICollection<T>` with `new List<T>()`, attributes and DataConstants in entities, and additional Fluent API directly in `OnModelCreating` after `base.OnModelCreating`.
 - Do not create empty folders, services, or models just for an example structure in the documentation.

@@ -1,0 +1,50 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantManagementViewModel
+@using System.Globalization
+@{
+    var canEdit = Model.Details.IsAdministrativelyActive;
+}
+<section class="restaurant-overview workspace-card" aria-labelledby="restaurant-name">
+    <div class="restaurant-photo">
+        @if (Model.Details.DisplayImageUrl != null)
+        {
+            <img src="@Model.Details.DisplayImageUrl" alt="Снимка на @Model.Details.Name" referrerpolicy="no-referrer" />
+        }
+        else
+        {
+            <div class="photo-fallback">
+                <span aria-hidden="true">◇</span>
+                <p>Няма снимка</p>
+            </div>
+        }
+    </div>
+    <div class="overview-content">
+        <div class="workspace-statuses">
+            <span class="status-approved">Одобрен ресторант</span>
+            <span class="@(canEdit ? "status-neutral" : "status-warning")">@(canEdit ? "Административно активен" : "Професионалната дейност е спряна")</span>
+        </div>
+        <h2 id="restaurant-name">@Model.Details.Name</h2>
+        <p>@Model.Details.Description</p>
+        <dl class="overview-facts">
+            <div>
+                <dt>Адрес</dt>
+                <dd>@Model.Details.Address, @Model.Details.District</dd>
+            </div>
+            <div>
+                <dt>Телефон</dt>
+                <dd>@Model.Details.PhoneNumber</dd>
+            </div>
+            <div>
+                <dt>Обща такса за доставка</dt>
+                <dd class="restaurant-money">@Model.Details.DeliveryFee?.ToString("F2", CultureInfo.GetCultureInfo("bg-BG")) EUR</dd>
+            </div>
+            <div>
+                <dt>Текущо предпочитание</dt>
+                <dd>@(Model.Details.IsAcceptingOrders ? "Приемането на нови поръчки е включено" : "Временно не приема поръчки")</dd>
+            </div>
+        </dl>
+    </div>
+</section>
+@if (!canEdit)
+{
+    <aside class="workspace-warning" role="note">Ресторантът е административно спрян. Можете да преглеждате информацията, но редакциите и настройката за нови поръчки са ограничени. Не можете да отмените административното спиране оттук.</aside>
+}

@@ -1,3 +1,4 @@
+using DishDrop.Core.DTOs.Accounts;
 using System.ComponentModel.DataAnnotations;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DishDrop.Core.Services.Accounts
 {
-    public sealed class AccountService : IAccountService
+    public class AccountService : IAccountService
     {
         private readonly ApplicationDbContext db;
         private readonly UserManager<ApplicationUser> users;
@@ -20,7 +21,7 @@ namespace DishDrop.Core.Services.Accounts
             this.roles = roles;
         }
 
-        public async Task<AccountRegistrationResult> RegisterCustomerAsync(string firstName, string lastName, string email, string password)
+        public async Task<AccountRegistrationResultDto> RegisterCustomerAsync(string firstName, string lastName, string email, string password)
         {
             firstName = firstName?.Trim() ?? "";
             lastName = lastName?.Trim() ?? "";
@@ -34,19 +35,39 @@ namespace DishDrop.Core.Services.Accounts
             {
                 errors.Add("Въведете валиден имейл адрес до 254 знака.");
             }
+            var hasUppercase = false;
+            var hasLowercase = false;
+            var hasDigit = false;
+            if (password != null)
+            {
+                foreach (var character in password)
+                {
+                    if (character >= 'A' && character <= 'Z')
+                    {
+                        hasUppercase = true;
+                    }
+                    if (character >= 'a' && character <= 'z')
+                    {
+                        hasLowercase = true;
+                    }
+                    if (character >= '0' && character <= '9')
+                    {
+                        hasDigit = true;
+                    }
+                }
+            }
             if (password == null || password.Length < 8 || password.Length > 100
-                || !password.Any(c => c >= 'A' && c <= 'Z') || !password.Any(c => c >= 'a' && c <= 'z')
-                || !password.Any(c => c >= '0' && c <= '9'))
+                || !hasUppercase || !hasLowercase || !hasDigit)
             {
                 errors.Add("Паролата трябва да е между 8 и 100 знака и да съдържа главна буква, малка буква и цифра.");
             }
             if (errors.Count != 0)
             {
-                return new AccountRegistrationResult(null, errors);
+                return new AccountRegistrationResultDto(null, errors);
             }
             if (!await roles.RoleExistsAsync(RoleNames.Customer))
             {
-                return new AccountRegistrationResult(null, new[] { "Регистрацията временно не е достъпна. Моля, опитайте по-късно." });
+                return new AccountRegistrationResultDto(null, new[] { "Регистрацията временно не е достъпна. Моля, опитайте по-късно." });
             }
 
             try
@@ -71,25 +92,35 @@ namespace DishDrop.Core.Services.Accounts
                 {
                     await transaction.RollbackAsync();
                     db.ChangeTracker.Clear();
-                    return new AccountRegistrationResult(null, result.Errors.Select(e =>
-                        e.Code == "DuplicateEmail" || e.Code == "DuplicateUserName"
-                            ? "Този имейл адрес вече е регистриран." : e.Description).ToArray());
+                    var registrationErrors = new List<string>();
+                    foreach (var error in result.Errors)
+                    {
+                        if (error.Code == "DuplicateEmail" || error.Code == "DuplicateUserName")
+                        {
+                            registrationErrors.Add("Този имейл адрес вече е регистриран.");
+                        }
+                        else
+                        {
+                            registrationErrors.Add(error.Description);
+                        }
+                    }
+                    return new AccountRegistrationResultDto(null, registrationErrors);
                 }
                 await transaction.CommitAsync();
-                return new AccountRegistrationResult(user.Id, Array.Empty<string>());
+                return new AccountRegistrationResultDto(user.Id, Array.Empty<string>());
             }
             catch (DbUpdateException exception) when (IsDuplicateEmail(exception))
             {
                 // The transaction has been disposed before entering this catch.
                 db.ChangeTracker.Clear();
-                return new AccountRegistrationResult(null, new[] { "Този имейл адрес вече е регистриран." });
+                return new AccountRegistrationResultDto(null, new[] { "Този имейл адрес вече е регистриран." });
             }
             catch (Exception exception) when (IsDeadlock(exception))
             {
                 // SQL Server rolls back the victim transaction; disposal above also
                 // ensures no uncommitted account/membership can survive this response.
                 db.ChangeTracker.Clear();
-                return new AccountRegistrationResult(null, new[] { "Възникна едновременна регистрация. Опитайте отново." });
+                return new AccountRegistrationResultDto(null, new[] { "Възникна едновременна регистрация. Опитайте отново." });
             }
         }
 
@@ -107,10 +138,24 @@ namespace DishDrop.Core.Services.Accounts
 
         private static bool IsDuplicateEmail(DbUpdateException exception)
         {
-            return exception.InnerException is SqlException sql && sql.Errors.Cast<SqlError>().Any(e =>
-                (e.Number == 2601 || e.Number == 2627)
-                && (e.Message.Contains("EmailIndex", StringComparison.Ordinal)
-                    || e.Message.Contains("UserNameIndex", StringComparison.Ordinal)));
+            if (exception.InnerException is not SqlException sql)
+            {
+                return false;
+            }
+
+            foreach (SqlError error in sql.Errors)
+            {
+                if (error.Number != 2601 && error.Number != 2627)
+                {
+                    continue;
+                }
+                if (error.Message.Contains("EmailIndex", StringComparison.Ordinal)
+                    || error.Message.Contains("UserNameIndex", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

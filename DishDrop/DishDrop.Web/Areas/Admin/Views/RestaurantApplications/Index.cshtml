@@ -11,11 +11,36 @@
 else
 {
     <div class="application-table" role="region" aria-label="Кандидатури" tabindex="0">
-    <table><thead><tr><th scope="col">Ресторант</th><th scope="col">Район</th><th scope="col">Статус</th><th scope="col">Преглед</th></tr></thead><tbody>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Ресторант</th>
+                <th scope="col">Район</th>
+                <th scope="col">Статус</th>
+                <th scope="col">Преглед</th>
+            </tr>
+        </thead>
+        <tbody>
     @foreach (var application in Model.Applications)
     {
-        <tr><td>@application.Name</td><td>@application.District</td><td>@(application.Status == ApprovalStatus.Pending ? "В процес на преглед" : application.Status == ApprovalStatus.Approved ? "Одобрена" : "Отхвърлена")</td><td><a asp-action="Details" asp-route-id="@application.Id">Преглед на @application.Name</a></td></tr>
+        var statusText = "Отхвърлена";
+        if (application.Status == ApprovalStatus.Pending)
+        {
+            statusText = "В процес на преглед";
+        }
+        else if (application.Status == ApprovalStatus.Approved)
+        {
+            statusText = "Одобрена";
+        }
+        <tr>
+            <td>@application.Name</td>
+            <td>@application.District</td>
+            <td>@statusText</td>
+            <td><a asp-action="Details" asp-route-id="@application.Id">Преглед на @application.Name</a></td>
+        </tr>
     }
-    </tbody></table></div>
+        </tbody>
+    </table>
+    </div>
 }
 </section>

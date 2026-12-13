@@ -1,0 +1,29 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantManagementViewModel
+@{
+    ViewData["Title"] = "Моят ресторант";
+}
+@section Styles { <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" /> }
+<div class="restaurant-workspace" lang="bg">
+    <header class="workspace-heading">
+        <p class="workspace-eyebrow">Вашето място в DishDrop</p>
+        <h1>Моят ресторант</h1>
+        <p>Информацията, работното време и районите за доставка — на едно място.</p>
+    </header>
+    @if (TempData["RestaurantSuccess"] is string success)
+    {
+        <p role="status" class="workspace-success">@success</p>
+    }
+    <div asp-validation-summary="All" class="workspace-errors" role="alert" tabindex="-1"></div>
+    <partial name="_Overview" model="Model" />
+    <nav class="workspace-sections" aria-label="Раздели на ресторанта">
+        <a href="#information">Информация</a><a href="#schedule">Работно време</a><a href="#coverage">Райони за доставка</a><a href="#acceptance">Нови поръчки</a>
+    </nav>
+    <partial name="_Information" model="Model" />
+
+    <partial name="_Schedule" model="Model" />
+
+    <partial name="_Coverage" model="Model" />
+
+    <partial name="_Acceptance" model="Model" />
+
+</div>

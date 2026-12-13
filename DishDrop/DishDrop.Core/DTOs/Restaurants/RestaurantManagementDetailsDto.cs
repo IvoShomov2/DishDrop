@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using DishDrop.Data;
 
-namespace DishDrop.Core.Services.Restaurants
+namespace DishDrop.Core.DTOs.Restaurants
 {
-    public class RestaurantApplicationData
+    public class RestaurantManagementDetailsDto
     {
         [Required, StringLength(DataConstants.Restaurant.NameMaxLength, MinimumLength = 2)]
         public string Name { get; set; } = "";
@@ -23,5 +23,24 @@ namespace DishDrop.Core.Services.Restaurants
 
         [Required, Range(typeof(decimal), "0", "99.99")]
         public decimal? DeliveryFee { get; set; }
+
+        [StringLength(DataConstants.Restaurant.ImagePathMaxLength)]
+        public string? ImageUrl { get; set; }
+
+        public string? DisplayImageUrl { get; set; }
+
+        public int Id { get; set; }
+
+        public string RowVersion { get; set; } = "";
+
+        public string District { get; set; } = "";
+
+        public bool IsAdministrativelyActive { get; set; }
+
+        public bool IsAcceptingOrders { get; set; }
+
+        public IReadOnlyList<RestaurantWorkingDayDto> Week { get; set; } = Array.Empty<RestaurantWorkingDayDto>();
+
+        public IReadOnlyList<RestaurantCoverageDistrictDto> Districts { get; set; } = Array.Empty<RestaurantCoverageDistrictDto>();
     }
 }

@@ -1,8 +1,8 @@
-namespace DishDrop.Core.Services.Accounts
+namespace DishDrop.Core.DTOs.Accounts
 {
-    public sealed class AccountRegistrationResult
+    public class AccountRegistrationResultDto
     {
-        public AccountRegistrationResult(string? userId, IReadOnlyList<string> errors)
+        public AccountRegistrationResultDto(string? userId, IReadOnlyList<string> errors)
         {
             UserId = userId;
             Errors = errors;

@@ -85,6 +85,30 @@ namespace DishDrop.IntegrationTests.Database
             using var signedOut = await client.GetAsync("/Identity/Account/Manage"); Assert.Equal(HttpStatusCode.Redirect, signedOut.StatusCode);
         }
 
+        [Fact]
+        public async Task MalformedRememberMe_IsRejectedWithoutSigningIn()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await AddUserAsync(database, true);
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            using var client = IdentityRegistrationTests.Client(factory);
+            using var response = await IdentityRegistrationTests.PostAsync(client, "/Identity/Account/Login",
+                new Dictionary<string, string>
+                {
+                    ["Input.Email"] = "existing@example.invalid",
+                    ["Input.Password"] = "Abcdefg1",
+                    ["Input.RememberMe"] = "not-a-boolean"
+                });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var profile = await client.GetAsync("/Identity/Account/Manage");
+            Assert.Equal(HttpStatusCode.Redirect, profile.StatusCode);
+            await using var db = database.Context();
+            var user = await db.Users.SingleAsync();
+            Assert.Equal(0, user.AccessFailedCount);
+            Assert.False(user.EmailConfirmed);
+        }
+
         private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string password = "Abcdefg1", string returnUrl = "/")
         {
             return IdentityRegistrationTests.PostAsync(client, "/Identity/Account/Login?returnUrl=" + Uri.EscapeDataString(returnUrl),

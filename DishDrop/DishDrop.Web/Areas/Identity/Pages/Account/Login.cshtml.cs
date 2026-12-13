@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using DishDrop.Web.Models.Accounts;
 using DishDrop.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -20,39 +20,32 @@ namespace DishDrop.Web.Areas.Identity.Pages.Account
         }
 
         [BindProperty]
-        public InputModel Input { get; set; } = new InputModel();
+        public LoginFormModel Input { get; set; } = new LoginFormModel();
 
         public string ReturnUrl { get; set; } = "/";
 
-        public class InputModel
-        {
-            [Required(ErrorMessage = "Въведете имейл.")]
-            [EmailAddress(ErrorMessage = "Въведете валиден имейл адрес.")]
-            [StringLength(254, ErrorMessage = "Имейлът може да е до 254 знака.")]
-            [Display(Name = "Имейл")]
-            public string Email { get; set; } = "";
-
-            [Required(ErrorMessage = "Въведете парола.")]
-            [DataType(DataType.Password)]
-            [Display(Name = "Парола")]
-            public string Password { get; set; } = "";
-
-            [Display(Name = "Запомни ме")]
-            public bool RememberMe { get; set; }
-        }
-
         public void OnGet(string? returnUrl = null)
         {
-            ReturnUrl = returnUrl != null && Url.IsLocalUrl(returnUrl) ? returnUrl : "/";
+            ReturnUrl = "/";
+            if (returnUrl != null && Url.IsLocalUrl(returnUrl))
+            {
+                ReturnUrl = returnUrl;
+            }
         }
 
         public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
         {
             OnGet(returnUrl);
             Input.Email = Input.Email?.Trim() ?? "";
-            ModelState.Clear();
+            ModelState.Remove("Input.Email");
             if (!TryValidateModel(Input, nameof(Input)))
             {
+                if (ModelState.TryGetValue("Input.RememberMe", out var rememberMeState)
+                    && rememberMeState.Errors.Count > 0)
+                {
+                    // Keep the binding error, but give the checkbox a renderable boolean value.
+                    ModelState.SetModelValue("Input.RememberMe", Input.RememberMe, Input.RememberMe.ToString());
+                }
                 return Page();
             }
             var user = await users.FindByEmailAsync(Input.Email);

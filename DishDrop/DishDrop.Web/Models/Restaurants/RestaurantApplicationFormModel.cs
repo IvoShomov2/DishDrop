@@ -3,7 +3,7 @@ using DishDrop.Data;
 
 namespace DishDrop.Web.Models.Restaurants
 {
-    public sealed class RestaurantApplicationFormModel
+    public class RestaurantApplicationFormModel
     {
         [Required(ErrorMessage = "Въведете име на ресторанта.")]
         [StringLength(DataConstants.Restaurant.NameMaxLength, MinimumLength = 2, ErrorMessage = "Името трябва да е от 2 до 100 знака.")]
