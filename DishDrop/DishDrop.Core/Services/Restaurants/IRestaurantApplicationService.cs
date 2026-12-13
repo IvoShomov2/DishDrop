@@ -1,14 +1,27 @@
+using DishDrop.Core.DTOs.Restaurants;
+
 namespace DishDrop.Core.Services.Restaurants
 {
     public interface IRestaurantApplicationService
     {
-        Task<IReadOnlyList<DistrictChoice>> DistrictsAsync();
+        Task<IReadOnlyList<DeliveryDistrictDto>> DistrictsAsync();
+
         Task<bool> CanApplyAsync(string userId);
+
         Task<bool> CanReviewAsync(string userId);
-        Task<ApplicationDetails?> OwnAsync(string userId);
-        Task<ApplicationDetails?> AdminDetailsAsync(string adminId, int id);
-        Task<IReadOnlyList<ApplicationDetails>> ListAsync(string adminId);
-        Task<ApplicationResult> SubmitAsync(string userId, RestaurantApplicationData data, int? id = null, string? rowVersion = null);
-        Task<ApplicationResult> ReviewAsync(string adminId, int id, string rowVersion, bool approve, string? reason);
+
+        Task<RestaurantApplicationDetailsDto?> OwnAsync(string userId);
+
+        Task<RestaurantApplicationDetailsDto?> AdminDetailsAsync(string adminId, int id);
+
+        Task<IReadOnlyList<RestaurantApplicationDetailsDto>> ListAsync(string adminId);
+
+        Task<RestaurantOperationResultDto> SubmitApplicationAsync(string userId, RestaurantApplicationInputDto data);
+
+        Task<RestaurantOperationResultDto> ResubmitApplicationAsync(string userId, int id, string rowVersion, RestaurantApplicationInputDto data);
+
+        Task<RestaurantOperationResultDto> ApproveApplicationAsync(string adminId, int id, string rowVersion, string? reason);
+
+        Task<RestaurantOperationResultDto> RejectApplicationAsync(string adminId, int id, string rowVersion, string? reason);
     }
 }

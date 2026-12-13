@@ -11,7 +11,16 @@
     <div asp-validation-summary="All" class="application-error" role="alert" tabindex="-1"></div>
     @if (Model.Details != null)
     {
-        <p class="application-status">Статус: @(Model.Details.Status == ApprovalStatus.Pending ? "В процес на преглед" : Model.Details.Status == ApprovalStatus.Approved ? "Одобрена" : "Отхвърлена")</p>
+        var statusText = "Отхвърлена";
+        if (Model.Details.Status == ApprovalStatus.Pending)
+        {
+            statusText = "В процес на преглед";
+        }
+        else if (Model.Details.Status == ApprovalStatus.Approved)
+        {
+            statusText = "Одобрена";
+        }
+        <p class="application-status">Статус: @statusText</p>
         @if (Model.Details.RejectionReason != null)
         {
             <p class="application-error">Причина: @Model.Details.RejectionReason</p>
@@ -70,4 +79,3 @@
         </dl>
     }
 </section>
-@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/restaurant-applications.js" asp-append-version="true"></script> }

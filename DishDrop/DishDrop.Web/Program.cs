@@ -48,6 +48,7 @@ namespace DishDrop.Web
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<IRestaurantApplicationService, RestaurantApplicationService>();
+            builder.Services.AddScoped<IRestaurantManagementService, RestaurantManagementService>();
 
             var app = builder.Build();
 

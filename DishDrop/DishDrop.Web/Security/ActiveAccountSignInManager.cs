@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace DishDrop.Web.Security
 {
-    public sealed class ActiveAccountSignInManager : SignInManager<ApplicationUser>
+    public class ActiveAccountSignInManager : SignInManager<ApplicationUser>
     {
         public ActiveAccountSignInManager(UserManager<ApplicationUser> users, IHttpContextAccessor context,
             IUserClaimsPrincipalFactory<ApplicationUser> claims, IOptions<IdentityOptions> options,

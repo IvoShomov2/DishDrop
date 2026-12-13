@@ -122,6 +122,8 @@ A visible label above each field; a placeholder is not a label. Field minimum 48
 
 Invalid field: border 2 px `#991B1B`, white background, and a specific message below it, for example “Въведете количество от 1 до 99”. On failed submission, a summary above the form links to invalid fields; focus moves to the summary. Fields are associated with explanations/errors through their accessible descriptions. Safe entered values are retained without returning passwords. A red border alone is not relied on.
 
+Current authentication, application/review and owner-management forms work without custom JavaScript. Errors are rendered after POST in Razor summaries and field messages; native HTML may catch basic errors earlier. These forms do not script focus movement or summary links. The weekly form hides day-off times with CSS and validates working-day times on the server, so hidden values do not block submission. Restaurant image fallback covers absent/invalid URLs only; a valid unreachable external image is not automatically replaced.
+
 Readonly and disabled differ: a readonly value is readable and copyable; disabled has an explanation of why it cannot be edited. Dates and times are clearly labeled; the restaurant schedule follows Europe/Sofia. Technical exceptions or SQL details are not shown to the user.
 
 ### Cards and tables

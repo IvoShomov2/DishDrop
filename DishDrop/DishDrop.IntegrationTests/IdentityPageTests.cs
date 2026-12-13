@@ -36,7 +36,7 @@ namespace DishDrop.IntegrationTests
             Assert.Contains("/Identity/Account/Login", response.Headers.Location!.ToString());
         }
         [Fact]
-        public async Task AuthenticationOptionsAndClientValidation_MatchApprovedRulesWithoutDatabaseAccess()
+        public async Task AuthenticationOptionsAndNativeValidation_MatchApprovedRulesWithoutDatabaseAccess()
         {
             await using var factory = new TestApplicationFactory();
             using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
@@ -53,7 +53,9 @@ namespace DishDrop.IntegrationTests
             Assert.Contains("data-val-length-max=\"100\"", html); Assert.Contains("data-val-regex-pattern=", html);
             Assert.Contains("data-val-equalto-other=\"*.Password\"", html);
             Assert.DoesNotContain("ForgotPassword", html); Assert.DoesNotContain("ExternalLogin", html);
-            Assert.Matches(@"authentication(?:\.[^""/]+)?\.css", html); Assert.Matches(@"authentication-validation(?:\.[^""/]+)?\.js", html);
+            Assert.Matches(@"authentication(?:\.[^""/]+)?\.css", html); Assert.DoesNotContain("authentication-validation", html);
+            Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", html);
+            Assert.Contains("minlength=\"2\"", html);
         }
 
         [Theory]

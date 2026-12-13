@@ -22,21 +22,21 @@ Paths are relative to `DishDrop/DishDrop.Web/`.
 
 | Folder/file | Use | Actual state |
 | --- | --- | --- |
-| Controllers/ | HTTP requests, ModelState, service calls, and selection of a response/view | Only HomeController.cs |
-| Models/ | MVC ViewModels and FormModels, separate from entities | Only ErrorViewModel.cs |
-| Views/ | Displaying supplied models; no business queries | Home and Shared template views |
+| Controllers/ | HTTP requests, ModelState, service calls, and selection of a response/view | Home, restaurant applications, and MyRestaurant controllers; business queries remain in Core |
+| Models/ | MVC ViewModels and FormModels, separate from entities | ErrorViewModel plus separate restaurant application/management FormModels and ViewModels |
+| Views/ | Displaying supplied models; no business queries | Home/Shared plus restaurant application and owner-management views |
 | Areas/ | Identity Razor Pages and areas when specifically assigned | Adapted Register, Login, POST Logout and Manage/Index; remaining Identity UI comes from the library |
 | ViewComponents/ | Reusable UI components when specifically needed | Planned location; no folder/components yet |
 | wwwroot/ | CSS, JavaScript, images, and other static assets | Exists |
 | Program.cs | DishDrop.Web.Program.Main, DI, middleware, routes, explicit seeding | Traditional async Main |
 
-Razor PageModels have their own nested InputModel classes in Areas/Identity. These are separate from DB entities. Future MVC models remain in Web/Models and are not moved to Data.
+The registration, login and profile Razor PageModels use separate FormModel classes in Web/Models/Accounts. These are separate from DB entities. MVC FormModels/ViewModels remain in Web/Models and are not moved to Data.
 
 The controller handles HTTP and calls a service. Business rules, ownership/activity checks, and queries to ApplicationDbContext belong in the service. Views render models and do not perform business changes. This is the agreed approach for future business screens, not a claim that such screens already exist.
 
 ## Core
 
-Paths are relative to `DishDrop/DishDrop.Core/`. The focused Services/Accounts folder contains IAccountService, AccountService and AccountRegistrationResult. It validates public registration and atomically creates the Identity account with exactly Customer. It has no Web dependency and returns no passwords. Other business services remain future work.
+Paths are relative to `DishDrop/DishDrop.Core/`. The focused Services/Accounts folder contains IAccountService and AccountService; AccountRegistrationResultDto is in DTOs/Accounts. It validates public registration and atomically creates the Identity account with exactly Customer. It has no Web dependency and returns no passwords. Services/Restaurants also contains the existing restaurant application/approval service and the focused IRestaurantManagementService/RestaurantManagementService with necessary independent input/read DTOs in DTOs/Restaurants. Owner information, schedule, coverage and acceptance-preference saves check current account/ownership/approval/activity and use serializable transactions plus the Restaurant rowversion, including child-only saves. They expose no catalog CRUD, public catalog, checkout, or delivery workflow. Other business services remain future work.
 
 When separately assigned, the interface and implementation are together by functionality, for example:
 
@@ -47,7 +47,23 @@ Services/
     └── RestaurantService.cs
 ```
 
-If a service needs input/output models, they are in Core, grouped with the corresponding functionality. They do not use MVC ViewModels/FormModels from Web. Empty Services, interfaces, or general base classes are not created in advance.
+Necessary transfer classes live in Core/DTOs/Accounts or Core/DTOs/Restaurants; each class and filename ends in Dto. They have plain properties and do not inherit application input models. Services and interfaces stay together in their existing feature folders. Web owns FormModels/ViewModels and MVC choices; Core never references Web models or SelectListItem. Use ordinary public classes, one named class/interface per file and explicit constructors; avoid unnecessary sealed classes, wrappers, execution frameworks and extra layers. Empty classes are not created in advance.
+
+### General application readability conventions
+
+These conventions apply to all current and future handwritten Web/Core code, including Identity Razor Page handlers. Keep one named ordinary class/interface per file, block namespaces, explicit constructor injection and plain independent models. Keep methods concrete and readable from top to bottom: find the record, check permissions/input, assign properties, save and return a useful result where those steps apply. Controllers retrieve/check the authenticated user ID, validate ModelState, map input, await a concrete service operation and return a View/redirect. Business queries and rules stay in Core; Identity remains Razor Pages. Preserve binding errors, submitted values, routes, antiforgery and response semantics.
+
+Services/interfaces stay together in Core/Services/<Feature>; actual transfer classes belong in Core/DTOs/<Feature>, with matching Dto class/file suffixes. Accounts and Restaurants are the existing features; do not create empty future folders or rename Web models/entities as DTOs. Core never depends on Web or MVC types. Use async/await for database/Identity work, useful error results, explicit assignments, ordinary if/foreach and simple LINQ. Keep purposeful private helpers for distinct/repeated tasks, without extracting every query or adding callback-based execution pipelines. Leave already-clear methods and stable Data infrastructure alone; do not rewrite generated migrations/snapshots, vendor assets or tests for cosmetic consistency. Correctness takes priority over cosmetic simplification.
+
+The existing account/restaurant slices follow these conventions. Registration/login/profile FormModels are in Web/Models/Accounts; restaurant forms are in Web/Models/Restaurants. The management page contains four independent forms and typed Razor sections. Application submission, resubmission, approval and rejection each have a concrete public service method. Serializable restaurant transactions and UPDLOCK protect concurrent ownership/role/profile checks; redundant HOLDLOCK hints are omitted. Registration retains its atomic account/membership transaction and controlled duplicate-email/deadlock handling. Child-only management saves deliberately UPDATE the parent to advance Restaurant.RowVersion. Keep these protections localized with useful comments; do not remove atomicity, eligibility or concurrency guarantees to shorten methods.
+
+### Forms without custom JavaScript
+
+Registration, login, restaurant applications/review and the four owner-management forms submit without custom JavaScript or jQuery/unobtrusive validation scripts. Native HTML checks are convenience checks; Razor summaries/field errors after POST and server validation remain authoritative. Names/email are trimmed on the server; passwords are never trimmed or repopulated. Successful application/management saves retain TempData messages. There is no scripted error-focus movement or dynamically linked error summary.
+
+The weekly form uses CSS to hide times when its day-off checkbox is checked. It uses novalidate so hidden controls cannot block submission; the controller ignores day-off time values/binding errors and validates required working-day times, minute precision (the existing 60-second UI step), and opening before closing. Core independently retains schedule/business checks, ownership, transactions and rowversion protection. The HTML step remains, but no numeric jQuery step rule is loaded. Other forms retain ordinary HTML required/length/type/range attributes.
+
+Restaurant images use the existing server URL rules and a Razor fallback for absent/invalid URLs. A valid but unreachable external URL may remain broken; there is no automatic replacement, remote fetch or proxy. Shared Bootstrap/jQuery libraries remain available to other pages.
 
 ## Data
 

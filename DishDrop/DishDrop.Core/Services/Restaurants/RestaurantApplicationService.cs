@@ -1,3 +1,4 @@
+using DishDrop.Core.DTOs.Restaurants;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using DishDrop.Data;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DishDrop.Core.Services.Restaurants
 {
-    public sealed class RestaurantApplicationService : IRestaurantApplicationService
+    public class RestaurantApplicationService : IRestaurantApplicationService
     {
         private const string Conflict = "Данните са променени. Презаредете страницата и проверете текущото състояние.";
         private readonly ApplicationDbContext db;
@@ -21,54 +22,85 @@ namespace DishDrop.Core.Services.Restaurants
             this.users = users;
         }
 
-        public async Task<IReadOnlyList<DistrictChoice>> DistrictsAsync()
+        public async Task<IReadOnlyList<DeliveryDistrictDto>> DistrictsAsync()
         {
-            return await db.DeliveryAreas.AsNoTracking().Where(a => a.IsActive).OrderBy(a => a.Name)
-                .Select(a => new DistrictChoice { Id = a.Id, Name = a.Name }).ToListAsync();
+            var areas = await db.DeliveryAreas.AsNoTracking()
+                .Where(area => area.IsActive)
+                .OrderBy(area => area.Name)
+                .ToListAsync();
+            var districts = new List<DeliveryDistrictDto>();
+            foreach (var area in areas)
+            {
+                districts.Add(new DeliveryDistrictDto
+                {
+                    Id = area.Id,
+                    Name = area.Name
+                });
+            }
+            return districts;
         }
 
         public async Task<bool> CanApplyAsync(string userId)
         {
             var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId);
-            return user != null && await EligibleAsync(user);
+            if (user == null)
+            {
+                return false;
+            }
+            return await IsEligibleApplicantAsync(user);
         }
 
-        public Task<bool> CanReviewAsync(string userId)
-        {
-            return IsAdminAsync(userId);
-        }
-
-        public async Task<ApplicationDetails?> OwnAsync(string userId)
+        public async Task<RestaurantApplicationDetailsDto?> OwnAsync(string userId)
         {
             if (!await CanApplyAsync(userId))
             {
                 return null;
             }
-            var restaurant = await Query().SingleOrDefaultAsync(r => r.OwnerId == userId);
-            return restaurant == null ? null : Details(restaurant);
-        }
-
-        public async Task<ApplicationDetails?> AdminDetailsAsync(string adminId, int id)
-        {
-            if (!await IsAdminAsync(adminId))
+            var restaurant = await db.Restaurants.AsNoTracking().Include(restaurant => restaurant.DeliveryArea)
+                .Include(restaurant => restaurant.ApprovalHistory).SingleOrDefaultAsync(r => r.OwnerId == userId);
+            if (restaurant == null)
             {
                 return null;
             }
-            var restaurant = await Query().SingleOrDefaultAsync(r => r.Id == id);
-            return restaurant == null ? null : Details(restaurant);
+            return CreateApplicationDetailsDto(restaurant);
         }
 
-        public async Task<IReadOnlyList<ApplicationDetails>> ListAsync(string adminId)
+        public async Task<RestaurantApplicationDetailsDto?> AdminDetailsAsync(string adminId, int id)
         {
-            if (!await IsAdminAsync(adminId))
+            if (!await CanReviewAsync(adminId))
             {
-                return Array.Empty<ApplicationDetails>();
+                return null;
             }
-            var restaurants = await Query().OrderBy(r => r.ApprovalStatus).ThenBy(r => r.CreatedAtUtc).ToListAsync();
-            return restaurants.Select(Details).ToArray();
+            var restaurant = await db.Restaurants.AsNoTracking().Include(restaurant => restaurant.DeliveryArea)
+                .Include(restaurant => restaurant.ApprovalHistory).SingleOrDefaultAsync(r => r.Id == id);
+            if (restaurant == null)
+            {
+                return null;
+            }
+            return CreateApplicationDetailsDto(restaurant);
         }
 
-        public async Task<ApplicationResult> SubmitAsync(string userId, RestaurantApplicationData data, int? id = null, string? rowVersion = null)
+        public async Task<IReadOnlyList<RestaurantApplicationDetailsDto>> ListAsync(string adminId)
+        {
+            if (!await CanReviewAsync(adminId))
+            {
+                return Array.Empty<RestaurantApplicationDetailsDto>();
+            }
+            var restaurants = await db.Restaurants.AsNoTracking()
+                .Include(restaurant => restaurant.DeliveryArea)
+                .Include(restaurant => restaurant.ApprovalHistory)
+                .OrderBy(restaurant => restaurant.ApprovalStatus)
+                .ThenBy(restaurant => restaurant.CreatedAtUtc)
+                .ToListAsync();
+            var applications = new List<RestaurantApplicationDetailsDto>();
+            foreach (var restaurant in restaurants)
+            {
+                applications.Add(CreateApplicationDetailsDto(restaurant));
+            }
+            return applications;
+        }
+
+        public async Task<RestaurantOperationResultDto> SubmitApplicationAsync(string userId, RestaurantApplicationInputDto data)
         {
             data.Name = data.Name?.Trim() ?? "";
             data.Description = data.Description?.Trim() ?? "";
@@ -77,47 +109,36 @@ namespace DishDrop.Core.Services.Restaurants
             if (!Validator.TryValidateObject(data, new ValidationContext(data), new List<ValidationResult>(), true)
                 || data.DeliveryFee != decimal.Round(data.DeliveryFee ?? 0, 2))
             {
-                return new ApplicationResult(false, "Проверете задължителните полета, телефона и таксата (до два знака след десетичната запетая).");
+                return new RestaurantOperationResultDto(false, "Проверете задължителните полета, телефона и таксата (до два знака след десетичната запетая).");
             }
             try
             {
+                // Keep account eligibility and this application change consistent during concurrent commands.
                 await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var user = await LockApplicantAsync(userId);
-                if (user == null || !await EligibleAsync(user) || await users.IsInRoleAsync(user, RoleNames.Restaurant))
+                if (user == null || !await IsEligibleApplicantAsync(user) || await users.IsInRoleAsync(user, RoleNames.Restaurant))
                 {
-                    return new ApplicationResult(false, "Акаунтът няма право да кандидатства за ресторант.");
+                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да кандидатства за ресторант.");
                 }
                 if (!await db.DeliveryAreas.AnyAsync(a => a.Id == data.DeliveryAreaId && a.IsActive))
                 {
-                    return new ApplicationResult(false, "Изберете активен район от списъка.");
+                    return new RestaurantOperationResultDto(false, "Изберете активен район от списъка.");
                 }
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(r => r.OwnerId == userId);
-                ApprovalStatus? fromStatus = null;
-                if (id.HasValue)
+                if (restaurant != null)
                 {
-                    if (restaurant == null || restaurant.Id != id || restaurant.ApprovalStatus != ApprovalStatus.Rejected
-                        || !Matches(restaurant, rowVersion))
-                    {
-                        return new ApplicationResult(false, Conflict);
-                    }
-                    fromStatus = restaurant.ApprovalStatus;
+                    return new RestaurantOperationResultDto(false, "Вече имате ресторант или кандидатура.");
                 }
-                else
+
+                restaurant = new Restaurant
                 {
-                    if (restaurant != null)
-                    {
-                        return new ApplicationResult(false, "Вече имате ресторант или кандидатура.");
-                    }
-                    restaurant = new Restaurant
-                    {
-                        OwnerId = userId,
-                        Slug = "restaurant-" + Guid.NewGuid().ToString("D"),
-                        IsActive = true,
-                        IsAcceptingOrders = false,
-                        CreatedAtUtc = DateTime.UtcNow
-                    };
-                    db.Restaurants.Add(restaurant);
-                }
+                    OwnerId = userId,
+                    Slug = "restaurant-" + Guid.NewGuid().ToString("D"),
+                    IsActive = true,
+                    IsAcceptingOrders = false,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+                db.Restaurants.Add(restaurant);
                 restaurant.Name = data.Name;
                 restaurant.Description = data.Description;
                 restaurant.Address = data.Address;
@@ -127,94 +148,196 @@ namespace DishDrop.Core.Services.Restaurants
                 restaurant.ApprovalStatus = ApprovalStatus.Pending;
                 restaurant.ApprovalHistory.Add(new RestaurantApprovalHistory
                 {
-                    FromStatus = fromStatus,
+                    FromStatus = null,
                     ToStatus = ApprovalStatus.Pending,
                     ChangedByUserId = userId,
                     ChangedAtUtc = DateTime.UtcNow,
-                    Reason = fromStatus == null ? "Подадена кандидатура" : "Повторно подадена кандидатура"
+                    Reason = "Подадена кандидатура"
                 });
                 await db.SaveChangesAsync();
                 await transaction.CommitAsync();
-                return new ApplicationResult(true);
+                return new RestaurantOperationResultDto(true);
             }
             catch (Exception exception) when (IsConflict(exception))
             {
                 db.ChangeTracker.Clear();
-                return new ApplicationResult(false, Conflict);
+                return new RestaurantOperationResultDto(false, Conflict);
             }
         }
 
-        public async Task<ApplicationResult> ReviewAsync(string adminId, int id, string rowVersion, bool approve, string? reason)
+        public async Task<RestaurantOperationResultDto> ResubmitApplicationAsync(string userId, int id, string rowVersion, RestaurantApplicationInputDto data)
+        {
+            data.Name = data.Name?.Trim() ?? "";
+            data.Description = data.Description?.Trim() ?? "";
+            data.Address = data.Address?.Trim() ?? "";
+            data.PhoneNumber = data.PhoneNumber?.Trim() ?? "";
+            if (!Validator.TryValidateObject(data, new ValidationContext(data), new List<ValidationResult>(), true)
+                || data.DeliveryFee != decimal.Round(data.DeliveryFee ?? 0, 2))
+            {
+                return new RestaurantOperationResultDto(false, "Проверете задължителните полета, телефона и таксата (до два знака след десетичната запетая).");
+            }
+            try
+            {
+                // Keep account eligibility and this application change consistent during concurrent commands.
+                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var user = await LockApplicantAsync(userId);
+                if (user == null || !await IsEligibleApplicantAsync(user) || await users.IsInRoleAsync(user, RoleNames.Restaurant))
+                {
+                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да кандидатства за ресторант.");
+                }
+                if (!await db.DeliveryAreas.AnyAsync(a => a.Id == data.DeliveryAreaId && a.IsActive))
+                {
+                    return new RestaurantOperationResultDto(false, "Изберете активен район от списъка.");
+                }
+                var restaurant = await db.Restaurants.SingleOrDefaultAsync(r => r.OwnerId == userId);
+                if (restaurant == null || restaurant.Id != id || restaurant.ApprovalStatus != ApprovalStatus.Rejected
+                    || !MatchesRowVersion(restaurant, rowVersion))
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+
+                restaurant.Name = data.Name;
+                restaurant.Description = data.Description;
+                restaurant.Address = data.Address;
+                restaurant.PhoneNumber = data.PhoneNumber;
+                restaurant.DeliveryAreaId = data.DeliveryAreaId;
+                restaurant.DeliveryFee = data.DeliveryFee!.Value;
+                restaurant.ApprovalStatus = ApprovalStatus.Pending;
+                restaurant.ApprovalHistory.Add(new RestaurantApprovalHistory
+                {
+                    FromStatus = ApprovalStatus.Rejected,
+                    ToStatus = ApprovalStatus.Pending,
+                    ChangedByUserId = userId,
+                    ChangedAtUtc = DateTime.UtcNow,
+                    Reason = "Повторно подадена кандидатура"
+                });
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return new RestaurantOperationResultDto(true);
+            }
+            catch (Exception exception) when (IsConflict(exception))
+            {
+                db.ChangeTracker.Clear();
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+        }
+
+        public async Task<RestaurantOperationResultDto> ApproveApplicationAsync(string adminId, int id, string rowVersion, string? reason)
         {
             reason = reason?.Trim();
             // Both review decisions have a reason, as required by the approval convention.
             if (string.IsNullOrEmpty(reason) || reason.Length < 3 || reason.Length > 500)
             {
-                return new ApplicationResult(false, "Въведете причина от 3 до 500 знака.");
+                return new RestaurantOperationResultDto(false, "Въведете причина от 3 до 500 знака.");
             }
             try
             {
+                // Keep account eligibility and this application change consistent during concurrent commands.
                 await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var ownerId = await db.Restaurants.Where(r => r.Id == id).Select(r => r.OwnerId).SingleOrDefaultAsync();
                 if (ownerId == null)
                 {
-                    return new ApplicationResult(false, Conflict);
+                    return new RestaurantOperationResultDto(false, Conflict);
                 }
                 var owner = await LockApplicantAsync(ownerId);
-                if (!await IsAdminAsync(adminId))
+                if (!await CanReviewAsync(adminId))
                 {
-                    return new ApplicationResult(false, "Нямате право за административен преглед.");
+                    return new RestaurantOperationResultDto(false, "Нямате право за административен преглед.");
                 }
                 var restaurant = await db.Restaurants.SingleAsync(r => r.Id == id);
                 await db.Entry(restaurant).ReloadAsync();
-                if (restaurant.ApprovalStatus != ApprovalStatus.Pending || !Matches(restaurant, rowVersion))
+                if (restaurant.ApprovalStatus != ApprovalStatus.Pending || !MatchesRowVersion(restaurant, rowVersion))
                 {
-                    return new ApplicationResult(false, Conflict);
+                    return new RestaurantOperationResultDto(false, Conflict);
                 }
-                if (approve && (owner == null || !await EligibleAsync(owner)))
+                if (owner == null || !await IsEligibleApplicantAsync(owner))
                 {
-                    return new ApplicationResult(false, "Кандидатът вече не отговаря на условията за одобрение.");
+                    return new RestaurantOperationResultDto(false, "Кандидатът вече не отговаря на условията за одобрение.");
                 }
-                if (approve && !await db.Roles.AnyAsync(r => r.NormalizedName == RoleNames.Restaurant.ToUpperInvariant()))
+                if (!await db.Roles.AnyAsync(r => r.NormalizedName == RoleNames.Restaurant.ToUpperInvariant()))
                 {
-                    return new ApplicationResult(false, "Ролите трябва да бъдат предварително подготвени от администратора.");
+                    return new RestaurantOperationResultDto(false, "Ролите трябва да бъдат предварително подготвени от администратора.");
                 }
-                if (approve)
+                var roleResult = await users.AddToRoleAsync(owner!, RoleNames.Restaurant);
+                if (!roleResult.Succeeded)
                 {
-                    var roleResult = await users.AddToRoleAsync(owner!, RoleNames.Restaurant);
-                    if (!roleResult.Succeeded)
-                    {
-                        await transaction.RollbackAsync();
-                        db.ChangeTracker.Clear();
-                        return new ApplicationResult(false, "Одобрението не е записано. Ролята не може да бъде присвоена.");
-                    }
+                    await transaction.RollbackAsync();
+                    db.ChangeTracker.Clear();
+                    return new RestaurantOperationResultDto(false, "Одобрението не е записано. Ролята не може да бъде присвоена.");
                 }
-                var target = approve ? ApprovalStatus.Approved : ApprovalStatus.Rejected;
-                restaurant.ApprovalStatus = target;
+                restaurant.ApprovalStatus = ApprovalStatus.Approved;
                 restaurant.ApprovalHistory.Add(new RestaurantApprovalHistory
                 {
                     FromStatus = ApprovalStatus.Pending,
-                    ToStatus = target,
+                    ToStatus = ApprovalStatus.Approved,
                     ChangedByUserId = adminId,
                     ChangedAtUtc = DateTime.UtcNow,
                     Reason = reason
                 });
                 await db.SaveChangesAsync();
                 await transaction.CommitAsync();
-                return new ApplicationResult(true);
+                return new RestaurantOperationResultDto(true);
             }
             catch (Exception exception) when (IsConflict(exception))
             {
                 db.ChangeTracker.Clear();
-                return new ApplicationResult(false, Conflict);
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+        }
+
+        public async Task<RestaurantOperationResultDto> RejectApplicationAsync(string adminId, int id, string rowVersion, string? reason)
+        {
+            reason = reason?.Trim();
+            // Both review decisions have a reason, as required by the approval convention.
+            if (string.IsNullOrEmpty(reason) || reason.Length < 3 || reason.Length > 500)
+            {
+                return new RestaurantOperationResultDto(false, "Въведете причина от 3 до 500 знака.");
+            }
+            try
+            {
+                // Keep account eligibility and this application change consistent during concurrent commands.
+                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var ownerId = await db.Restaurants.Where(r => r.Id == id).Select(r => r.OwnerId).SingleOrDefaultAsync();
+                if (ownerId == null)
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                await LockApplicantAsync(ownerId);
+                if (!await CanReviewAsync(adminId))
+                {
+                    return new RestaurantOperationResultDto(false, "Нямате право за административен преглед.");
+                }
+                var restaurant = await db.Restaurants.SingleAsync(r => r.Id == id);
+                await db.Entry(restaurant).ReloadAsync();
+                if (restaurant.ApprovalStatus != ApprovalStatus.Pending || !MatchesRowVersion(restaurant, rowVersion))
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                restaurant.ApprovalStatus = ApprovalStatus.Rejected;
+                restaurant.ApprovalHistory.Add(new RestaurantApprovalHistory
+                {
+                    FromStatus = ApprovalStatus.Pending,
+                    ToStatus = ApprovalStatus.Rejected,
+                    ChangedByUserId = adminId,
+                    ChangedAtUtc = DateTime.UtcNow,
+                    Reason = reason
+                });
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return new RestaurantOperationResultDto(true);
+            }
+            catch (Exception exception) when (IsConflict(exception))
+            {
+                db.ChangeTracker.Clear();
+                return new RestaurantOperationResultDto(false, Conflict);
             }
         }
 
         private async Task<ApplicationUser?> LockApplicantAsync(string userId)
         {
             // Serialize commands for this applicant before checking roles/profile and ownership.
-            // Serializable role/profile reads retain key/range locks until the transaction ends.
-            var user = await db.Users.FromSqlInterpolated($"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {userId}")
+            // The surrounding Serializable transaction retains role/profile range locks; HOLDLOCK is redundant.
+            var user = await db.Users.FromSqlInterpolated($"SELECT * FROM [AspNetUsers] WITH (UPDLOCK) WHERE [Id] = {userId}")
                 .SingleOrDefaultAsync();
             if (user != null)
             {
@@ -224,16 +347,29 @@ namespace DishDrop.Core.Services.Restaurants
             return user;
         }
 
-        private async Task<bool> EligibleAsync(ApplicationUser user)
+        private async Task<bool> IsEligibleApplicantAsync(ApplicationUser user)
         {
-            return user.IsActive && !user.IsBlockPending
-                && await users.IsInRoleAsync(user, RoleNames.Customer)
-                && !await users.IsInRoleAsync(user, RoleNames.Admin)
-                && !await users.IsInRoleAsync(user, RoleNames.Courier)
-                && !await db.CourierProfiles.AnyAsync(c => c.UserId == user.Id);
+            if (!user.IsActive || user.IsBlockPending)
+            {
+                return false;
+            }
+            var roles = await users.GetRolesAsync(user);
+            if (!roles.Contains(RoleNames.Customer))
+            {
+                return false;
+            }
+            if (roles.Contains(RoleNames.Admin) || roles.Contains(RoleNames.Courier))
+            {
+                return false;
+            }
+            if (await db.CourierProfiles.AnyAsync(profile => profile.UserId == user.Id))
+            {
+                return false;
+            }
+            return true;
         }
 
-        private async Task<bool> IsAdminAsync(string id)
+        public async Task<bool> CanReviewAsync(string id)
         {
             var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id);
             if (user == null || !user.IsActive || user.IsBlockPending)
@@ -244,15 +380,28 @@ namespace DishDrop.Core.Services.Restaurants
             return roles.Count == 1 && roles.Contains(RoleNames.Admin);
         }
 
-        private IQueryable<Restaurant> Query()
+        private static RestaurantApplicationDetailsDto CreateApplicationDetailsDto(Restaurant restaurant)
         {
-            return db.Restaurants.AsNoTracking().Include(r => r.DeliveryArea).Include(r => r.ApprovalHistory);
-        }
-
-        private static ApplicationDetails Details(Restaurant restaurant)
-        {
-            var history = restaurant.ApprovalHistory.OrderByDescending(h => h.ChangedAtUtc).ThenByDescending(h => h.Id).ToArray();
-            return new ApplicationDetails
+            var history = restaurant.ApprovalHistory
+                .OrderByDescending(entry => entry.ChangedAtUtc)
+                .ThenByDescending(entry => entry.Id)
+                .ToList();
+            var historyDetails = new List<RestaurantApplicationHistoryDto>();
+            foreach (var entry in history)
+            {
+                historyDetails.Add(new RestaurantApplicationHistoryDto
+                {
+                    Status = entry.ToStatus,
+                    AtUtc = entry.ChangedAtUtc,
+                    Reason = entry.Reason
+                });
+            }
+            string? rejectionReason = null;
+            if (restaurant.ApprovalStatus == ApprovalStatus.Rejected && history.Count > 0)
+            {
+                rejectionReason = history[0].Reason;
+            }
+            return new RestaurantApplicationDetailsDto
             {
                 Id = restaurant.Id,
                 Name = restaurant.Name,
@@ -264,12 +413,12 @@ namespace DishDrop.Core.Services.Restaurants
                 District = restaurant.DeliveryArea.Name,
                 Status = restaurant.ApprovalStatus,
                 RowVersion = Convert.ToBase64String(restaurant.RowVersion),
-                RejectionReason = restaurant.ApprovalStatus == ApprovalStatus.Rejected ? history.FirstOrDefault()?.Reason : null,
-                History = history.Select(h => new ApplicationHistory { Status = h.ToStatus, AtUtc = h.ChangedAtUtc, Reason = h.Reason }).ToArray()
+                RejectionReason = rejectionReason,
+                History = historyDetails
             };
         }
 
-        private static bool Matches(Restaurant restaurant, string? version)
+        private static bool MatchesRowVersion(Restaurant restaurant, string? version)
         {
             return version != null && Convert.ToBase64String(restaurant.RowVersion) == version;
         }
@@ -282,8 +431,18 @@ namespace DishDrop.Core.Services.Restaurants
             }
             for (Exception? error = exception; error != null; error = error.InnerException)
             {
-                if (error is SqlException sql && (sql.Number == 1205
-                    || ((sql.Number == 2601 || sql.Number == 2627) && sql.Message.Contains("IX_Restaurant_OwnerId"))))
+                if (error is not SqlException sql)
+                {
+                    continue;
+                }
+
+                if (sql.Number == 1205)
+                {
+                    return true;
+                }
+
+                var isDuplicateKey = sql.Number == 2601 || sql.Number == 2627;
+                if (isDuplicateKey && sql.Message.Contains("IX_Restaurant_OwnerId"))
                 {
                     return true;
                 }

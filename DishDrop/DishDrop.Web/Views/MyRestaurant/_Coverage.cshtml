@@ -1,0 +1,36 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantManagementViewModel
+@{
+    var canEdit = Model.Details.IsAdministrativelyActive;
+}
+<section id="coverage" class="workspace-card" aria-labelledby="coverage-title">
+    <div class="section-heading">
+        <p class="workspace-eyebrow">03 / До клиентите</p>
+        <h2 id="coverage-title">Райони за доставка</h2>
+        <p id="coverage-help">Изберете поне един активен район. Физическият район на ресторанта не се добавя автоматично. Общата такса важи навсякъде.</p>
+    </div>
+    <form asp-action="Coverage" method="post">
+        <input asp-for="Coverage.RestaurantId" type="hidden" />
+        <input asp-for="Coverage.RowVersion" type="hidden" />
+        <fieldset disabled="@(!canEdit)" aria-describedby="coverage-help">
+            <legend class="visually-hidden">Активни райони за доставка</legend>
+            @if (!Model.Details.Districts.Any(d => d.IsActive))
+            {
+                <p class="workspace-warning">Няма активни райони за избор. Свържете се с администратора.</p>
+            }
+            <div class="district-grid">
+                @foreach (var district in Model.Details.Districts.Where(d => d.IsActive))
+                {
+                    <label class="district-choice">
+                        <input type="checkbox" name="Coverage.DistrictIds" value="@district.Id" checked="@Model.Coverage.DistrictIds.Contains(district.Id)" />
+                        <span>@district.Name</span>
+                    </label>
+                }
+            </div>
+            @if (Model.Details.Districts.Any(d => !d.IsActive && d.IsSelected))
+            {
+                <p class="workspace-warning">Част от записаните райони вече са неактивни. Те не осигуряват активно покритие и няма да бъдат включени при запазването.</p>
+            }
+            <button class="workspace-primary" type="submit">Запази районите</button>
+        </fieldset>
+    </form>
+</section>

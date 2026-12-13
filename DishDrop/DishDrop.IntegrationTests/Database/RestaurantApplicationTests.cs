@@ -1,3 +1,4 @@
+using DishDrop.Core.DTOs.Restaurants;
 using System.Net;
 using System.Text.RegularExpressions;
 using DishDrop.Core.Services.Restaurants;
@@ -56,6 +57,8 @@ namespace DishDrop.IntegrationTests.Database
             using var other = await LoginAsync(factory, "other");
             var html = await other.GetStringAsync("/RestaurantApplications");
             Assert.DoesNotContain("Synthetic restaurant", html);
+            Assert.DoesNotContain("restaurant-applications.js", html);
+            Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", html);
             var foreignFields = Fields();
             foreignFields["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(other, "/RestaurantApplications");
             using var foreign = await other.PostAsync($"/RestaurantApplications/Resubmit/{restaurant.Id}", new FormUrlEncodedContent(foreignFields));
@@ -69,6 +72,8 @@ namespace DishDrop.IntegrationTests.Database
             using var admin = await LoginAsync(factory, "admin");
             var adminHtml = await admin.GetStringAsync("/Admin/RestaurantApplications");
             Assert.Contains("Synthetic restaurant", adminHtml);
+            Assert.DoesNotContain("restaurant-applications.js", adminHtml);
+            Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", adminHtml);
             Assert.DoesNotContain("/RestaurantApplications/Create", adminHtml);
         }
 
@@ -118,9 +123,9 @@ namespace DishDrop.IntegrationTests.Database
             await using (var scope = factory.Services.CreateAsyncScope())
             {
                 var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
-                Assert.False((await service.SubmitAsync("customer", Data())).Succeeded);
+                Assert.False((await service.SubmitApplicationAsync("customer", Data())).Succeeded);
                 var details = (await service.AdminDetailsAsync("admin", 1))!;
-                Assert.False((await service.ReviewAsync("admin", 1, details.RowVersion, true, "Valid approval")).Succeeded);
+                Assert.False((await service.ApproveApplicationAsync("admin", 1, details.RowVersion, "Valid approval")).Succeeded);
             }
             await using var db = database.Context();
             Assert.Equal(ApprovalStatus.Pending, (await db.Restaurants.SingleAsync()).ApprovalStatus);
@@ -160,7 +165,7 @@ namespace DishDrop.IntegrationTests.Database
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
             var rejected = (await service.OwnAsync("customer"))!;
-            Assert.False((await service.SubmitAsync("customer", Data(), rejected.Id, version)).Succeeded);
+            Assert.False((await service.ResubmitApplicationAsync("customer", rejected.Id, version, Data())).Succeeded);
             var fields = Fields(); fields["Form.DeliveryFee"] = "0";
             fields["rowVersion"] = rejected.RowVersion;
             fields["Form.Slug"] = "changed";
@@ -174,7 +179,7 @@ namespace DishDrop.IntegrationTests.Database
             {
                 Assert.Equal(HttpStatusCode.Redirect, approved.StatusCode);
             }
-            Assert.False((await service.ReviewAsync("admin", 1, pending.RowVersion, false, "Stale rejection")).Succeeded);
+            Assert.False((await service.RejectApplicationAsync("admin", 1, pending.RowVersion, "Stale rejection")).Succeeded);
             await using var db2 = database.Context();
             var restaurant = await db2.Restaurants.SingleAsync();
             Assert.Equal(originalSlug, restaurant.Slug); Assert.Equal(0m, restaurant.DeliveryFee);
@@ -199,11 +204,15 @@ namespace DishDrop.IntegrationTests.Database
             Assert.Single(submissions, r => r.Succeeded);
             string version;
             await using (var db = database.Context()) { version = Convert.ToBase64String((await db.Restaurants.SingleAsync()).RowVersion); }
-            async Task<ApplicationResult> Review(bool approve)
+            async Task<RestaurantOperationResultDto> Review(bool approve)
             {
                 await using var scope = factory.Services.CreateAsyncScope();
-                return await scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>()
-                    .ReviewAsync("admin", 1, version, approve, "Concurrent review");
+                var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
+                if (approve)
+                {
+                    return await service.ApproveApplicationAsync("admin", 1, version, "Concurrent review");
+                }
+                return await service.RejectApplicationAsync("admin", 1, version, "Concurrent review");
             }
             var reviews = await Task.WhenAll(Review(true), Review(false));
             Assert.Single(reviews, r => r.Succeeded);
@@ -228,7 +237,7 @@ namespace DishDrop.IntegrationTests.Database
             await using (var db = database.Context()) { version = Convert.ToBase64String((await db.Restaurants.SingleAsync()).RowVersion); }
             await using var scope = failing.Services.CreateAsyncScope();
             var result = await scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>()
-                .ReviewAsync("admin", 1, version, true, "Valid approval");
+                .ApproveApplicationAsync("admin", 1, version, "Valid approval");
             Assert.False(result.Succeeded);
             await using var read = database.Context();
             Assert.Equal(ApprovalStatus.Pending, (await read.Restaurants.SingleAsync()).ApprovalStatus);
@@ -270,18 +279,18 @@ namespace DishDrop.IntegrationTests.Database
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
             var invalid = Data(); invalid.Name = " ";
-            Assert.False((await service.SubmitAsync("customer", invalid)).Succeeded);
+            Assert.False((await service.SubmitApplicationAsync("customer", invalid)).Succeeded);
             invalid = Data(); invalid.DeliveryFee = 1.001m;
-            Assert.False((await service.SubmitAsync("customer", invalid)).Succeeded);
+            Assert.False((await service.SubmitApplicationAsync("customer", invalid)).Succeeded);
             invalid = Data(); invalid.DeliveryFee = null;
-            Assert.False((await service.SubmitAsync("customer", invalid)).Succeeded);
+            Assert.False((await service.SubmitApplicationAsync("customer", invalid)).Succeeded);
             var data = Data();
             data.Name = "  " + new string('А', 100) + "  ";
             data.Description = new string('Б', 1000);
             data.Address = new string('В', 300);
             data.PhoneNumber = "+123456789012345";
             data.DeliveryFee = decimal.Parse(fee, System.Globalization.CultureInfo.InvariantCulture);
-            Assert.True((await service.SubmitAsync("customer", data)).Succeeded);
+            Assert.True((await service.SubmitApplicationAsync("customer", data)).Succeeded);
             await using var db = database.Context();
             var restaurant = await db.Restaurants.SingleAsync();
             Assert.Equal(100, restaurant.Name.Length);
@@ -328,22 +337,22 @@ namespace DishDrop.IntegrationTests.Database
             await SetupAsync(database, factory);
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
-            Assert.True((await service.SubmitAsync("customer", Data())).Succeeded);
+            Assert.True((await service.SubmitApplicationAsync("customer", Data())).Succeeded);
             var details = (await service.OwnAsync("customer"))!;
             await using (var db = database.Context())
             {
                 (await db.Users.SingleAsync(u => u.Id == "customer")).IsActive = false;
                 await db.SaveChangesAsync();
             }
-            Assert.False((await service.ReviewAsync("admin", details.Id, details.RowVersion, true, "Valid review")).Succeeded);
+            Assert.False((await service.ApproveApplicationAsync("admin", details.Id, details.RowVersion, "Valid review")).Succeeded);
             await using var read = database.Context();
             Assert.Equal(ApprovalStatus.Pending, (await read.Restaurants.SingleAsync()).ApprovalStatus);
             Assert.Single(await read.RestaurantApprovalHistories.ToListAsync());
         }
 
-        private static RestaurantApplicationData Data()
+        private static RestaurantApplicationInputDto Data()
         {
-            return new RestaurantApplicationData { Name = "Synthetic restaurant", Description = "Synthetic restaurant description", Address = "Synthetic address", PhoneNumber = "+359 88-123-4567", DeliveryAreaId = 1, DeliveryFee = 2.50m };
+            return new RestaurantApplicationInputDto { Name = "Synthetic restaurant", Description = "Synthetic restaurant description", Address = "Synthetic address", PhoneNumber = "+359 88-123-4567", DeliveryAreaId = 1, DeliveryFee = 2.50m };
         }
 
         private static Dictionary<string, string> Fields()
@@ -380,10 +389,10 @@ namespace DishDrop.IntegrationTests.Database
             return client;
         }
 
-        private static async Task<ApplicationResult> SubmitAsync(WebApplicationFactory<DishDrop.Web.Program> factory, string id = "customer")
+        private static async Task<RestaurantOperationResultDto> SubmitAsync(WebApplicationFactory<DishDrop.Web.Program> factory, string id = "customer")
         {
             await using var scope = factory.Services.CreateAsyncScope();
-            return await scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>().SubmitAsync(id, Data());
+            return await scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>().SubmitApplicationAsync(id, Data());
         }
 
         private static async Task SetConflictAsync(SqlTestDatabase database, WebApplicationFactory<DishDrop.Web.Program> factory, string conflict)

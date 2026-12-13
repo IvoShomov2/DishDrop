@@ -1,0 +1,502 @@
+using DishDrop.Core.DTOs.Restaurants;
+using System.Net;
+using DishDrop.Core.Services.Restaurants;
+using DishDrop.Data;
+using DishDrop.Data.Entities;
+using DishDrop.Data.Enums;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace DishDrop.IntegrationTests.Database
+{
+    [Trait("Category", "Database")]
+    public class RestaurantManagementTests
+    {
+        [Fact]
+        public async Task HttpOwnerEntryAndInformation_RejectForeignIdsAndOverpostingAndProtectAllMutations()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            using var client = await LoginAsync(factory, "owner");
+            var html = await client.GetStringAsync("/MyRestaurant");
+            Assert.Contains("Моят ресторант", html);
+            Assert.Contains("/MyRestaurant/Information", html);
+            Assert.DoesNotContain("restaurant-management.js", html);
+            Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", html);
+            Assert.Contains("novalidate", html);
+            Assert.Contains("aria-controls=\"week-times-0\"", html);
+            Assert.DoesNotContain("Other synthetic restaurant", html);
+            using (var foreign = await client.GetAsync("/MyRestaurant/Index/2"))
+            {
+                Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+            }
+            foreach (var action in new[] { "Information", "Schedule", "Coverage", "Acceptance" })
+            {
+                using var get = await client.GetAsync("/MyRestaurant/" + action);
+                // MVC exposes no GET action here; verify rejection, then verify CSRF on the actual POST route.
+                Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+                using var csrf = await client.PostAsync("/MyRestaurant/" + action, new FormUrlEncodedContent(new Dictionary<string, string>()));
+                Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
+            }
+            var details = (await GetAsync(factory))!;
+            var fields = Fields(details.RowVersion);
+            fields["Information.RestaurantId"] = "2";
+            fields["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/MyRestaurant");
+            using (var foreign = await client.PostAsync("/MyRestaurant/Information", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+            }
+            fields["Information.RestaurantId"] = "1";
+            fields["Information.OwnerId"] = "other";
+            fields["Information.Slug"] = "forged";
+            fields["Information.ApprovalStatus"] = "2";
+            fields["Information.IsActive"] = "false";
+            fields["Information.IsAcceptingOrders"] = "true";
+            fields["Information.CreatedAtUtc"] = "2000-01-01";
+            fields["Information.Name"] = "  Updated synthetic restaurant  ";
+            DateTime created;
+            await using (var db = database.Context()) { created = (await db.Restaurants.SingleAsync(r => r.Id == 1)).CreatedAtUtc; }
+            using (var saved = await client.PostAsync("/MyRestaurant/Information", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+            }
+            await using var read = database.Context();
+            var restaurant = await read.Restaurants.SingleAsync(r => r.Id == 1);
+            Assert.Equal("Updated synthetic restaurant", restaurant.Name);
+            Assert.Equal("owner", restaurant.OwnerId); Assert.Equal("synthetic-owner", restaurant.Slug);
+            Assert.Equal(ApprovalStatus.Approved, restaurant.ApprovalStatus); Assert.True(restaurant.IsActive);
+            Assert.False(restaurant.IsAcceptingOrders); Assert.Equal(created, restaurant.CreatedAtUtc);
+            Assert.Equal("Approved synthetic history", (await read.RestaurantApprovalHistories.SingleAsync()).Reason);
+            Assert.Equal("Other synthetic restaurant", (await read.Restaurants.SingleAsync(r => r.Id == 2)).Name);
+            Assert.Null(await GetAsync(factory, "owner", 2));
+            Assert.Empty(await read.RestaurantWorkingPeriods.ToListAsync());
+            Assert.Empty(await read.RestaurantDeliveryAreas.ToListAsync());
+        }
+
+        [Fact]
+        public async Task HttpAnonymousAndNonOwnerRoles_CannotEnterManagement()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            using var anonymous = IdentityRegistrationTests.Client(factory);
+            using var unauthenticated = await anonymous.GetAsync("/MyRestaurant");
+            Assert.Equal(HttpStatusCode.Redirect, unauthenticated.StatusCode);
+            Assert.Contains("Login", unauthenticated.Headers.Location!.ToString());
+            foreach (var id in new[] { "customer", "admin", "courier" })
+            {
+                using var client = await LoginAsync(factory, id);
+                using var denied = await client.GetAsync("/MyRestaurant");
+                Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+                Assert.Contains("AccessDenied", denied.Headers.Location!.ToString());
+                Assert.Null(await GetAsync(factory, id));
+            }
+        }
+
+        [Theory]
+        [InlineData("InactiveAccount")]
+        [InlineData("PendingBlock")]
+        [InlineData("PendingApproval")]
+        [InlineData("RejectedApproval")]
+        [InlineData("Admin")]
+        [InlineData("Courier")]
+        [InlineData("CourierProfile")]
+        [InlineData("MissingRole")]
+        [InlineData("SuspendedRestaurant")]
+        public async Task CurrentEligibility_IsCheckedForEverySection(string restriction)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var details = (await GetAsync(factory))!;
+            using var client = await LoginAsync(factory, "owner");
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                var user = (await users.FindByIdAsync("owner"))!;
+                if (restriction == "Admin" || restriction == "Courier") { Assert.True((await users.AddToRoleAsync(user, restriction)).Succeeded); }
+                if (restriction == "MissingRole") { Assert.True((await users.RemoveFromRoleAsync(user, RoleNames.Restaurant)).Succeeded); }
+            }
+            await using (var db = database.Context())
+            {
+                var user = await db.Users.SingleAsync(u => u.Id == "owner");
+                var restaurant = await db.Restaurants.SingleAsync(r => r.Id == 1);
+                if (restriction == "InactiveAccount") { user.IsActive = false; }
+                if (restriction == "PendingBlock") { user.IsBlockPending = true; }
+                if (restriction == "PendingApproval") { restaurant.ApprovalStatus = ApprovalStatus.Pending; }
+                if (restriction == "RejectedApproval") { restaurant.ApprovalStatus = ApprovalStatus.Rejected; }
+                if (restriction == "SuspendedRestaurant") { restaurant.IsActive = false; }
+                if (restriction == "CourierProfile") { db.CourierProfiles.Add(new CourierProfile { UserId = "owner" }); }
+                await db.SaveChangesAsync();
+            }
+            Assert.False((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, details.RowVersion, Information()))).Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, Week()))).Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, new[] { 1 }))).Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveAcceptancePreferenceAsync("owner", 1, details.RowVersion, true))).Succeeded);
+            using var response = await client.GetAsync("/MyRestaurant");
+            if (restriction == "SuspendedRestaurant")
+            {
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+                Assert.Contains("Професионалната дейност е спряна", html);
+                Assert.Contains("disabled", html);
+            }
+            else { Assert.Equal(HttpStatusCode.Redirect, response.StatusCode); }
+            await using var read = database.Context();
+            Assert.False((await read.Restaurants.SingleAsync(r => r.Id == 1)).IsAcceptingOrders);
+            Assert.Empty(await read.RestaurantWorkingPeriods.ToListAsync());
+            Assert.Empty(await read.RestaurantDeliveryAreas.ToListAsync());
+        }
+
+        [Theory]
+        [InlineData("Name")]
+        [InlineData("Description")]
+        [InlineData("Address")]
+        [InlineData("Phone")]
+        [InlineData("FeeNegative")]
+        [InlineData("FeeHigh")]
+        [InlineData("FeePrecision")]
+        [InlineData("FeeMissing")]
+        [InlineData("InactiveDistrict")]
+        [InlineData("UnknownDistrict")]
+        [InlineData("ImageScheme")]
+        [InlineData("ImageLength")]
+        public async Task Information_ServerRejectsInvalidFieldsWithoutChangingVersion(string invalid)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var details = (await GetAsync(factory))!;
+            var data = Information();
+            switch (invalid)
+            {
+                case "Name": data.Name = "A"; break;
+                case "Description": data.Description = "short"; break;
+                case "Address": data.Address = " "; break;
+                case "Phone": data.PhoneNumber = "abc1234567"; break;
+                case "FeeNegative": data.DeliveryFee = -.01m; break;
+                case "FeeHigh": data.DeliveryFee = 100; break;
+                case "FeePrecision": data.DeliveryFee = 1.001m; break;
+                case "FeeMissing": data.DeliveryFee = null; break;
+                case "InactiveDistrict": data.DeliveryAreaId = 3; break;
+                case "UnknownDistrict": data.DeliveryAreaId = 99999; break;
+                case "ImageScheme": data.ImageUrl = "javascript:alert(1)"; break;
+                case "ImageLength": data.ImageUrl = "https://example.invalid/" + new string('a', 500); break;
+            }
+            Assert.False((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, details.RowVersion, data))).Succeeded);
+            Assert.Equal(details.RowVersion, (await GetAsync(factory))!.RowVersion);
+        }
+
+        [Theory]
+        [InlineData("0")]
+        [InlineData("99.99")]
+        public async Task Information_AcceptsFeeBoundariesWithoutRequiringScheduleOrCoverage(string fee)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var details = (await GetAsync(factory))!;
+            var data = Information(); data.DeliveryFee = decimal.Parse(fee, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, details.RowVersion, data))).Succeeded);
+            var current = (await GetAsync(factory))!;
+            Assert.Equal(data.DeliveryFee, current.DeliveryFee); Assert.NotEqual(details.RowVersion, current.RowVersion);
+            Assert.True((await CallAsync(factory, s => s.SaveAcceptancePreferenceAsync("owner", 1, current.RowVersion, true))).Succeeded);
+            await using var db = database.Context();
+            Assert.True((await db.Restaurants.SingleAsync(r => r.Id == 1)).IsAcceptingOrders);
+            Assert.Empty(await db.RestaurantWorkingPeriods.ToListAsync()); Assert.Empty(await db.RestaurantDeliveryAreas.ToListAsync());
+        }
+
+        [Fact]
+        public async Task WeeklySchedule_RepresentsDaysOffAndRefusesInvalidOrDuplicateDays()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var details = (await GetAsync(factory))!;
+            foreach (var invalid in new[] { "Duplicate", "Missing", "Unknown", "Overnight", "Equal", "MissingTime" })
+            {
+                var days = Week().ToList();
+                if (invalid == "Duplicate") { days[1].Day = days[0].Day; }
+                if (invalid == "Missing") { days.RemoveAt(0); }
+                if (invalid == "Unknown") { days[0].Day = 7; }
+                if (invalid == "Overnight") { days[1].OpensAt = new TimeOnly(23, 0); days[1].ClosesAt = new TimeOnly(1, 0); }
+                if (invalid == "Equal") { days[1].ClosesAt = days[1].OpensAt; }
+                if (invalid == "MissingTime") { days[1].ClosesAt = null; }
+                Assert.False((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, days))).Succeeded);
+            }
+            Assert.True((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, Week()))).Succeeded);
+            var saved = (await GetAsync(factory))!;
+            Assert.NotEqual(details.RowVersion, saved.RowVersion);
+            await using (var read = database.Context())
+            {
+                Assert.Equal(5, await read.RestaurantWorkingPeriods.CountAsync());
+                Assert.False(await read.RestaurantWorkingPeriods.AnyAsync(p => p.DayOfWeek == DayOfWeek.Sunday || p.DayOfWeek == DayOfWeek.Saturday));
+            }
+            var allOff = Week(); foreach (var day in allOff) { day.DayOff = true; }
+            Assert.True((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, saved.RowVersion, allOff))).Succeeded);
+            await using var db = database.Context(); Assert.Empty(await db.RestaurantWorkingPeriods.ToListAsync());
+        }
+
+        [Fact]
+        public async Task Coverage_RequiresActiveSelectionAndSoftDeactivatesWithoutDeletingLinks()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var details = (await GetAsync(factory))!;
+            foreach (var ids in new[] { Array.Empty<int>(), new[] { 3 }, new[] { 999 }, new[] { 1, 1 } })
+            {
+                Assert.False((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, ids))).Succeeded);
+            }
+            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, new[] { 1 }))).Succeeded);
+            var first = (await GetAsync(factory))!;
+            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, first.RowVersion, new[] { 2 }))).Succeeded);
+            var second = (await GetAsync(factory))!;
+            await using (var db = database.Context())
+            {
+                var links = await db.RestaurantDeliveryAreas.OrderBy(a => a.DeliveryAreaId).ToArrayAsync();
+                Assert.Equal(2, links.Length); Assert.False(links[0].IsActive); Assert.True(links[1].IsActive);
+                Assert.Equal(1, (await db.Restaurants.SingleAsync(r => r.Id == 1)).DeliveryAreaId);
+            }
+            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, second.RowVersion, new[] { 1, 2 }))).Succeeded);
+            await using var read = database.Context(); Assert.Equal(2, await read.RestaurantDeliveryAreas.CountAsync());
+            Assert.All(await read.RestaurantDeliveryAreas.ToListAsync(), a => Assert.True(a.IsActive));
+        }
+
+        [Fact]
+        public async Task AggregateVersion_RejectsStaleAndConcurrentCrossSectionUpdates()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var before = (await GetAsync(factory))!;
+            var commands = await Task.WhenAll(
+                CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, before.RowVersion, Week())),
+                CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, before.RowVersion, new[] { 1 })));
+            Assert.Single(commands, r => r.Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, before.RowVersion, Information()))).Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveAcceptancePreferenceAsync("owner", 1, before.RowVersion, true))).Succeeded);
+            await using var read = database.Context();
+            Assert.Equal("Synthetic restaurant", (await read.Restaurants.SingleAsync(r => r.Id == 1)).Name);
+            Assert.False((await read.Restaurants.SingleAsync(r => r.Id == 1)).IsAcceptingOrders);
+            Assert.True((await read.RestaurantWorkingPeriods.AnyAsync()) != (await read.RestaurantDeliveryAreas.AnyAsync()));
+        }
+
+        [Theory]
+        [InlineData("RestaurantWorkingPeriod")]
+        [InlineData("RestaurantDeliveryArea")]
+        public async Task FailedChildSave_RollsBackAllChangesAndAggregateVersion(string table)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var details = (await GetAsync(factory))!;
+            // Failure injection is confined to this disposable database; no product migration/schema change.
+            await using (var db = database.Context())
+            {
+                var failureSql = table == "RestaurantWorkingPeriod"
+                    ? "CREATE TRIGGER [SyntheticWriteFailure] ON [RestaurantWorkingPeriod] AFTER INSERT AS THROW 51099, 'Synthetic atomicity failure', 1;"
+                    : "CREATE TRIGGER [SyntheticWriteFailure] ON [RestaurantDeliveryArea] AFTER INSERT AS THROW 51099, 'Synthetic atomicity failure', 1;";
+                await db.Database.ExecuteSqlRawAsync(failureSql);
+            }
+            var result = table == "RestaurantWorkingPeriod"
+                ? await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, Week()))
+                : await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, new[] { 1, 2 }));
+            Assert.False(result.Succeeded);
+            Assert.DoesNotContain("51099", result.Error!); Assert.DoesNotContain("SQL", result.Error!);
+            Assert.Equal(details.RowVersion, (await GetAsync(factory))!.RowVersion);
+            await using var read = database.Context();
+            Assert.Empty(await read.RestaurantWorkingPeriods.ToListAsync()); Assert.Empty(await read.RestaurantDeliveryAreas.ToListAsync());
+            Assert.Single(await read.RestaurantApprovalHistories.ToListAsync());
+        }
+
+        [Theory]
+        [InlineData("Information.DeliveryFee", "not-a-decimal")]
+        [InlineData("Information.DeliveryAreaId", "not-an-id")]
+        public async Task MalformedInformationInput_PreservesBindingErrorAndDoesNotSaveDefaults(string field, string malformed)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            using var client = await LoginAsync(factory, "owner");
+            var before = (await GetAsync(factory))!;
+            var fields = Fields(before.RowVersion);
+            fields[field] = malformed;
+            fields["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/MyRestaurant");
+
+            using var response = await client.PostAsync("/MyRestaurant/Information", new FormUrlEncodedContent(fields));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+            Assert.Contains(malformed, html);
+            var after = (await GetAsync(factory))!;
+            Assert.Equal(before.RowVersion, after.RowVersion);
+            Assert.Equal(before.DeliveryFee, after.DeliveryFee);
+            Assert.Equal(before.DeliveryAreaId, after.DeliveryAreaId);
+            Assert.Equal(before.Name, after.Name);
+        }
+
+        [Theory]
+        [InlineData("10:15", "22:45", true)]
+        [InlineData("10:00", "10:00", false)]
+        [InlineData("23:00", "10:00", false)]
+        [InlineData("not-a-time", "22:00", false)]
+        [InlineData("10:00", "not-a-time", false)]
+        [InlineData("", "22:00", false)]
+        [InlineData("10:00:30", "22:00", false)]
+        public async Task WeeklySchedule_HttpPreservesTimeValidationAndBindingErrors(string opensAt, string closesAt, bool valid)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            using var client = await LoginAsync(factory, "owner");
+            var before = (await GetAsync(factory))!;
+            var fields = new Dictionary<string, string>
+            {
+                ["Schedule.RestaurantId"] = "1",
+                ["Schedule.RowVersion"] = before.RowVersion,
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/MyRestaurant")
+            };
+            for (var day = 0; day < 7; day++)
+            {
+                var prefix = $"Schedule.Days[{day}]";
+                fields[prefix + ".Day"] = day.ToString();
+                fields[prefix + ".DayOff"] = (day == 0 || day == 6).ToString();
+                if (day > 0 && day < 6)
+                {
+                    fields[prefix + ".OpensAt"] = "10:00";
+                    fields[prefix + ".ClosesAt"] = "22:00";
+                }
+            }
+            fields["Schedule.Days[1].OpensAt"] = opensAt;
+            fields["Schedule.Days[1].ClosesAt"] = closesAt;
+
+            using var response = await client.PostAsync("/MyRestaurant/Schedule", new FormUrlEncodedContent(fields));
+            var after = (await GetAsync(factory))!;
+            await using var db = database.Context();
+            if (valid)
+            {
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.NotEqual(before.RowVersion, after.RowVersion);
+                Assert.Equal(5, await db.RestaurantWorkingPeriods.CountAsync(period => period.RestaurantId == 1));
+                var monday = await db.RestaurantWorkingPeriods.SingleAsync(period => period.RestaurantId == 1 && period.DayOfWeek == DayOfWeek.Monday);
+                Assert.Equal(new TimeOnly(10, 15), monday.OpensAt);
+                Assert.Equal(new TimeOnly(22, 45), monday.ClosesAt);
+                Assert.False(await db.RestaurantWorkingPeriods.AnyAsync(period => period.RestaurantId == 1
+                    && (period.DayOfWeek == DayOfWeek.Sunday || period.DayOfWeek == DayOfWeek.Saturday)));
+            }
+            else
+            {
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                Assert.Equal(before.RowVersion, after.RowVersion);
+                Assert.Empty(await db.RestaurantWorkingPeriods.Where(period => period.RestaurantId == 1).ToListAsync());
+                var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+                Assert.Contains("validation-summary-errors", html);
+                if (opensAt == "not-a-time" || closesAt == "not-a-time")
+                {
+                    Assert.Contains("not-a-time", html);
+                }
+            }
+        }
+
+        [Fact]
+        public async Task WeeklySchedule_DayOffIgnoresMalformedHiddenTimesWithoutDiscardingWorkingDayInput()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            using var client = await LoginAsync(factory, "owner");
+            var before = (await GetAsync(factory))!;
+            var fields = new Dictionary<string, string>
+            {
+                ["Schedule.RestaurantId"] = "1",
+                ["Schedule.RowVersion"] = before.RowVersion,
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/MyRestaurant")
+            };
+            for (var day = 0; day < 7; day++)
+            {
+                var prefix = $"Schedule.Days[{day}]";
+                fields[prefix + ".Day"] = day.ToString();
+                fields[prefix + ".DayOff"] = (day != 2).ToString();
+                fields[prefix + ".OpensAt"] = "malformed-hidden-time";
+                fields[prefix + ".ClosesAt"] = "23:59:30";
+            }
+            fields["Schedule.Days[2].OpensAt"] = "10:15";
+            fields["Schedule.Days[2].ClosesAt"] = "22:45";
+            using var response = await client.PostAsync("/MyRestaurant/Schedule", new FormUrlEncodedContent(fields));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.NotEqual(before.RowVersion, (await GetAsync(factory))!.RowVersion);
+            await using var db = database.Context();
+            var period = Assert.Single(await db.RestaurantWorkingPeriods.Where(period => period.RestaurantId == 1).ToListAsync());
+            Assert.Equal(DayOfWeek.Tuesday, period.DayOfWeek);
+            Assert.Equal(new TimeOnly(10, 15), period.OpensAt);
+            Assert.Equal(new TimeOnly(22, 45), period.ClosesAt);
+        }
+
+        private static RestaurantInformationDto Information()
+        {
+            return new RestaurantInformationDto { Name = "Updated synthetic restaurant", Description = "Synthetic description for an approved restaurant", Address = "Synthetic street 12", PhoneNumber = "+359 88-123-4567", DeliveryAreaId = 1, DeliveryFee = 2.50m };
+        }
+
+        private static List<RestaurantWorkingDayDto> Week()
+        {
+            return Enumerable.Range(0, 7).Select(day => new RestaurantWorkingDayDto { Day = day, DayOff = day == 0 || day == 6, OpensAt = day == 0 || day == 6 ? null : new TimeOnly(10, 0), ClosesAt = day == 0 || day == 6 ? null : new TimeOnly(22, 0) }).ToList();
+        }
+
+        private static Dictionary<string, string> Fields(string version)
+        {
+            return new Dictionary<string, string> { ["Information.RestaurantId"] = "1", ["Information.RowVersion"] = version, ["Information.Name"] = "Updated synthetic restaurant", ["Information.Description"] = "Synthetic restaurant description", ["Information.Address"] = "Synthetic street 12", ["Information.PhoneNumber"] = "+359 88-123-4567", ["Information.DeliveryAreaId"] = "1", ["Information.DeliveryFee"] = "2.50" };
+        }
+
+        private static async Task SetupAsync(SqlTestDatabase database, WebApplicationFactory<DishDrop.Web.Program> factory)
+        {
+            await IdentityRegistrationTests.ProvisionRolesAsync(database);
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                foreach (var id in new[] { "owner", "other", "customer", "admin", "courier" })
+                {
+                    var user = new ApplicationUser { Id = id, Email = id + "@example.invalid", UserName = id + "@example.invalid", FirstName = "Synthetic", LastName = "Account" };
+                    Assert.True((await users.CreateAsync(user, "Abcdefg1")).Succeeded);
+                    var roles = id == "admin" ? new[] { RoleNames.Admin } : id == "courier" ? new[] { RoleNames.Customer, RoleNames.Courier }
+                        : id == "owner" || id == "other" ? new[] { RoleNames.Customer, RoleNames.Restaurant } : new[] { RoleNames.Customer };
+                    Assert.True((await users.AddToRolesAsync(user, roles)).Succeeded);
+                }
+            }
+            await using var db = database.Context();
+            db.DeliveryAreas.AddRange(new DeliveryArea { Name = "Synthetic district one", NormalizedName = "SYNTHETIC ONE" }, new DeliveryArea { Name = "Synthetic district two", NormalizedName = "SYNTHETIC TWO" }, new DeliveryArea { Name = "Synthetic inactive district", NormalizedName = "SYNTHETIC INACTIVE", IsActive = false });
+            await db.SaveChangesAsync();
+            foreach (var id in new[] { "owner", "other" })
+            {
+                db.Restaurants.Add(new Restaurant { OwnerId = id, Name = id == "owner" ? "Synthetic restaurant" : "Other synthetic restaurant", Description = "Synthetic restaurant description", Slug = "synthetic-" + id, Address = "Synthetic street 12", PhoneNumber = "+359881234567", DeliveryAreaId = 1, DeliveryFee = 2.50m, ApprovalStatus = ApprovalStatus.Approved });
+            }
+            await db.SaveChangesAsync();
+            db.RestaurantApprovalHistories.Add(new RestaurantApprovalHistory { RestaurantId = 1, FromStatus = ApprovalStatus.Pending, ToStatus = ApprovalStatus.Approved, ChangedByUserId = "admin", ChangedAtUtc = DateTime.UtcNow, Reason = "Approved synthetic history" });
+            await db.SaveChangesAsync();
+        }
+
+        private static async Task<HttpClient> LoginAsync(WebApplicationFactory<DishDrop.Web.Program> factory, string id)
+        {
+            var client = IdentityRegistrationTests.Client(factory);
+            using var response = await IdentityRegistrationTests.PostAsync(client, "/Identity/Account/Login", new Dictionary<string, string> { ["Input.Email"] = id + "@example.invalid", ["Input.Password"] = "Abcdefg1" });
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            return client;
+        }
+
+        private static async Task<RestaurantManagementDetailsDto?> GetAsync(WebApplicationFactory<DishDrop.Web.Program> factory, string owner = "owner", int? id = null)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IRestaurantManagementService>().GetOwnedRestaurantAsync(owner, id);
+        }
+
+        private static async Task<RestaurantOperationResultDto> CallAsync(WebApplicationFactory<DishDrop.Web.Program> factory, Func<IRestaurantManagementService, Task<RestaurantOperationResultDto>> command)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await command(scope.ServiceProvider.GetRequiredService<IRestaurantManagementService>());
+        }
+    }
+}

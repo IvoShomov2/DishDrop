@@ -1,0 +1,65 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantManagementViewModel
+@{
+    var canEdit = Model.Details.IsAdministrativelyActive;
+}
+<section id="information" class="workspace-card" aria-labelledby="information-title">
+    <div class="section-heading">
+        <p class="workspace-eyebrow">01 / Представяне</p>
+        <h2 id="information-title">Информация за ресторанта</h2>
+        <p>Физическият район е мястото на ресторанта. Районите, до които доставяте, се избират отделно.</p>
+    </div>
+    <form asp-action="Information" method="post">
+        <input asp-for="Information.RestaurantId" type="hidden" />
+        <input asp-for="Information.RowVersion" type="hidden" />
+        <fieldset disabled="@(!canEdit)">
+            <legend class="visually-hidden">Информация за ресторанта</legend>
+            <div class="workspace-fields">
+                <div class="field field-wide">
+                    <label asp-for="Information.Name"></label>
+                    <input asp-for="Information.Name" required minlength="2" maxlength="100" data-msg-minlength="Името трябва да е от 2 до 100 знака." data-msg-maxlength="Името трябва да е от 2 до 100 знака." aria-describedby="info-name-error" />
+                    <span id="info-name-error" asp-validation-for="Information.Name"></span>
+                </div>
+                <div class="field field-wide">
+                    <label asp-for="Information.Description"></label>
+                    <textarea asp-for="Information.Description" required minlength="10" maxlength="1000" data-msg-minlength="Описанието трябва да е от 10 до 1000 знака." data-msg-maxlength="Описанието трябва да е от 10 до 1000 знака." aria-describedby="info-description-error"></textarea>
+                    <span id="info-description-error" asp-validation-for="Information.Description"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Information.DeliveryAreaId"></label>
+                    <select asp-for="Information.DeliveryAreaId" aria-describedby="info-district-error" required>
+                        <option value="">Изберете район</option>
+                        @foreach (var district in Model.Details.Districts.Where(d => d.IsActive))
+                        {
+                            <option value="@district.Id">@district.Name</option>
+                        }
+                    </select>
+                    <span id="info-district-error" asp-validation-for="Information.DeliveryAreaId"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Information.PhoneNumber"></label>
+                    <input asp-for="Information.PhoneNumber" type="tel" required aria-describedby="info-phone-help info-phone-error" />
+                    <small id="info-phone-help">7–15 цифри; начален плюс, интервали и тирета са позволени.</small>
+                    <span id="info-phone-error" asp-validation-for="Information.PhoneNumber"></span>
+                </div>
+                <div class="field field-wide">
+                    <label asp-for="Information.Address"></label>
+                    <input asp-for="Information.Address" required maxlength="300" aria-describedby="info-address-error" />
+                    <span id="info-address-error" asp-validation-for="Information.Address"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Information.DeliveryFee"></label>
+                    <input asp-for="Information.DeliveryFee" type="number" min="0" max="99.99" step="0.01" data-msg-min="Таксата трябва да е от 0 до 99.99 EUR." data-msg-max="Таксата трябва да е от 0 до 99.99 EUR." data-msg-step="Таксата допуска до два десетични знака." data-msg-number="Въведете валидна такса." required aria-describedby="info-fee-help info-fee-error" />
+                    <small id="info-fee-help">Една такса за всички райони: 0–99.99 EUR.</small>
+                    <span id="info-fee-error" asp-validation-for="Information.DeliveryFee"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Information.ImageUrl"></label>
+                    <input asp-for="Information.ImageUrl" type="url" maxlength="500" data-msg-url="Въведете валиден HTTP или HTTPS адрес на снимката." data-msg-maxlength="Адресът на снимката може да е до 500 знака." aria-describedby="info-image-help info-image-error" />
+                    <small id="info-image-help">HTTP или HTTPS адрес до 500 знака. Без качване на файл.</small>
+                    <span id="info-image-error" asp-validation-for="Information.ImageUrl"></span>
+                </div>
+            </div>
+            <button class="workspace-primary" type="submit">Запази информацията</button>
+        </fieldset>
+    </form>
+</section>

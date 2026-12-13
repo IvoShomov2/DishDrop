@@ -1,7 +1,9 @@
+using DishDrop.Core.DTOs.Accounts;
+
 namespace DishDrop.Core.Services.Accounts
 {
     public interface IAccountService
     {
-        Task<AccountRegistrationResult> RegisterCustomerAsync(string firstName, string lastName, string email, string password);
+        Task<AccountRegistrationResultDto> RegisterCustomerAsync(string firstName, string lastName, string email, string password);
     }
 }

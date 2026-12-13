@@ -1,0 +1,62 @@
+body:has(.restaurant-workspace) { background: #F8FAFC; }
+.restaurant-workspace { color: #111827; font: 1rem/1.5 "Noto Sans", Arial, sans-serif; max-width: 75rem; margin: 2rem auto 3rem; overflow-wrap: anywhere; }
+.restaurant-workspace *, .restaurant-workspace *::before, .restaurant-workspace *::after { box-sizing: border-box; }
+.workspace-heading { margin: 0 0 2rem; }
+.workspace-heading h1 { font-size: 2rem; line-height: 1.25; font-weight: 700; margin: .25rem 0 .75rem; }
+.workspace-heading p, .section-heading p { color: #475569; }
+.restaurant-workspace .workspace-eyebrow { color: #B91C1C; font-weight: 600; font-size: .875rem; margin-bottom: .5rem; }
+.workspace-card { background: #fff; padding: 1.5rem; border: 1px solid #E2E8F0; border-radius: 1rem; box-shadow: 0 2px 8px rgba(15,23,42,.08); margin-bottom: 1.5rem; min-width: 0; scroll-margin-top: 1rem; }
+.restaurant-overview { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2rem; align-items: start; }
+.restaurant-photo { aspect-ratio: 16/9; overflow: hidden; border-radius: 1rem; background: #F1F5F9; }
+.restaurant-photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo-fallback { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #475569; }
+.photo-fallback[hidden] { display: none; }
+.photo-fallback span { font-size: 2.5rem; }
+.overview-content h2, .section-heading h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; margin: .75rem 0; }
+.workspace-statuses { display: flex; gap: .5rem; flex-wrap: wrap; }
+.workspace-statuses span { border-radius: 999px; padding: .25rem .625rem; font-size: .875rem; font-weight: 600; }
+.status-approved { background: #DCFCE7; color: #166534; }
+.status-neutral { background: #E2E8F0; color: #334155; }
+.status-warning, .workspace-warning { background: #FEF3C7; color: #92400E; }
+.overview-facts { margin: 1rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.overview-facts dt { color: #475569; font-size: .875rem; font-weight: 400; }
+.overview-facts dd { margin: .25rem 0 0; font-weight: 600; }
+.restaurant-money { font-variant-numeric: tabular-nums; }
+.workspace-warning, .workspace-success, .workspace-note { padding: 1rem; border-radius: .75rem; margin-bottom: 1.5rem; }
+.workspace-success { color: #166534; background: #DCFCE7; }
+.workspace-note { background: #DBEAFE; color: #1E40AF; }
+.workspace-errors.validation-summary-errors { padding: 1rem; background: #FEE2E2; color: #991B1B; border-radius: .75rem; margin-bottom: 1.5rem; }
+.workspace-errors ul { margin-bottom: 0; }
+.workspace-sections { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1.5rem 0; }
+.restaurant-workspace a { color: #B91C1C; text-decoration: underline; padding-block: .5rem; }
+.workspace-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.field { min-width: 0; }
+.field-wide { grid-column: 1/-1; }
+.restaurant-workspace label { font-weight: 600; margin-bottom: .5rem; }
+.field > label { display: block; }
+.restaurant-workspace input:not([type=hidden]):not([type=checkbox]), .restaurant-workspace select, .restaurant-workspace textarea { width: 100%; min-width: 0; min-height: 3rem; padding: .75rem; border: 1px solid #64748B; border-radius: .75rem; color: #111827; background: #fff; font: inherit; }
+.restaurant-workspace textarea { min-height: 8rem; resize: vertical; }
+.restaurant-workspace small { display: block; font-size: .875rem; color: #475569; margin-top: .5rem; }
+.restaurant-workspace .field-validation-error { display: block; color: #991B1B; margin-top: .5rem; }
+.restaurant-workspace .input-validation-error { border: 2px solid #991B1B !important; }
+.workspace-primary { background: #DC2626; color: #fff; border: 0; border-radius: .75rem; padding: .75rem 1.25rem; min-height: 3rem; margin-top: 1.5rem; font: inherit; font-weight: 600; }
+.workspace-primary:hover { background: #B91C1C; }
+.workspace-primary:active { background: #991B1B; }
+.restaurant-workspace :focus-visible { outline: 3px solid #1D4ED8; outline-offset: 3px; }
+.restaurant-workspace fieldset:disabled { opacity: 1; }
+.restaurant-workspace fieldset:disabled input, .restaurant-workspace fieldset:disabled textarea, .restaurant-workspace fieldset:disabled select, .restaurant-workspace fieldset:disabled button { background: #E2E8F0; color: #475569; cursor: not-allowed; }
+.week-grid { display: grid; gap: .75rem; }
+.week-day { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(9rem, 1fr) minmax(0, 2fr); align-items: center; gap: 1rem; padding: 1rem; border: 1px solid #E2E8F0; border-radius: .75rem; }
+.week-day h3 { font-size: 1rem; font-weight: 600; margin: 0; }
+.week-times { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; min-width: 0; }
+.week-times label { font-size: .875rem; display: block; }
+.workspace-check { display: inline-flex; gap: .75rem; align-items: center; min-height: 2.75rem; margin-bottom: 0 !important; cursor: pointer; }
+.restaurant-workspace input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: #DC2626; }
+.district-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.district-choice { display: flex; align-items: center; gap: .75rem; border: 1px solid #64748B; border-radius: .75rem; min-height: 3.5rem; padding: .75rem; margin: 0 !important; cursor: pointer; }
+.district-choice:has(input:checked) { background: #FEF2F2; border-color: #B91C1C; }
+@media (max-width: 1023px) { .restaurant-overview { grid-template-columns: 1fr; } .restaurant-photo { max-height: 22rem; } .district-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 767px) { .restaurant-workspace { margin-top: 1rem; } .workspace-heading h1 { font-size: 1.75rem; } .workspace-card { padding: 1rem; } .workspace-fields, .overview-facts, .week-day { grid-template-columns: 1fr; } .week-day { gap: .5rem; } .district-grid { grid-template-columns: 1fr; } .workspace-primary { width: 100%; } .workspace-sections { gap: .5rem 1rem; } }
+
+/* CSS changes presentation only; the server ignores times for checked days off. */
+.week-day:has(input[type="checkbox"][name$=".DayOff"]:checked) .week-times { display: none; }
