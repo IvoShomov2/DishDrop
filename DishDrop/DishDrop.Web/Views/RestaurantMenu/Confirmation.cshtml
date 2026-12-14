@@ -1,0 +1,62 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantMenuViewModel
+@{
+    var category = Model.Category;
+    var dish = Model.Dish;
+    var deactivate = Model.ConfirmationAction == "DeactivateDish";
+    var title = "Изтриване на ястие";
+    var buttonText = "Потвърди изтриване";
+    if (category != null)
+    {
+        title = "Изтриване на категория";
+    }
+    else if (deactivate || dish!.HasOrders)
+    {
+        title = "Деактивиране на ястие";
+        buttonText = "Потвърди деактивиране";
+    }
+    ViewData["Title"] = title;
+    var id = category?.Id ?? dish!.Id;
+    var version = category != null ? Model.Menu.RowVersion : dish!.RowVersion;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/restaurant-menu.css" asp-append-version="true" />
+}
+<div class="restaurant-workspace menu-workspace menu-form" lang="bg">
+    <nav class="menu-actions" aria-label="Навигация на ресторанта">
+        <a asp-action="Index">Към менюто</a>
+        <a asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a>
+    </nav>
+    <section class="workspace-card">
+        <h1>@ViewData["Title"]</h1>
+        <h2>@(category?.Name ?? dish!.Name)</h2>
+        @if (category != null)
+        {
+            <p>Може да изтриете само празна категория. Неактивните ястия също се броят. Няма да се изтриват свързани ястия.</p>
+        }
+        else if (deactivate || dish!.HasOrders)
+        {
+            <p>Ястието ще стане неактивно. Запазват се връзките, цената, името и цялата история на поръчките.</p>
+        }
+        else if (dish.HasCarts)
+        {
+            <p class="workspace-notice">Ястието е в количка. Физическото изтриване е отказано. Може изрично да го деактивирате, без да премахвате количката.</p>
+        }
+        else
+        {
+            <p>Ястието ще бъде окончателно изтрито само ако няма свързани записи. Ако междувременно е поръчано, ще бъде деактивирано. Връзка с количка блокира изтриването.</p>
+        }
+        <form method="post" asp-action="@Model.ConfirmationAction" asp-route-id="@id">
+            <div asp-validation-summary="All" class="workspace-errors" role="alert" tabindex="-1"></div>
+            <input type="hidden" name="rowVersion" value="@version" />
+            <div class="menu-actions">
+                <button type="submit" class="workspace-primary">@buttonText</button>
+                <a asp-action="Index">Отказ</a>
+            </div>
+        </form>
+        @if (dish != null && !deactivate)
+        {
+            <p><a asp-action="DeactivateDish" asp-route-id="@dish.Id">Вместо това: деактивиране</a></p>
+        }
+    </section>
+</div>

@@ -22,11 +22,11 @@ Paths are relative to `DishDrop/DishDrop.Web/`.
 
 | Folder/file | Use | Actual state |
 | --- | --- | --- |
-| Controllers/ | HTTP requests, ModelState, service calls, and selection of a response/view | Home, restaurant applications, and MyRestaurant controllers; business queries remain in Core |
+| Controllers/ | HTTP requests, ModelState, service calls, and selection of a response/view | Home, restaurant applications, MyRestaurant and RestaurantMenu controllers; business queries remain in Core |
 | Models/ | MVC ViewModels and FormModels, separate from entities | ErrorViewModel plus separate restaurant application/management FormModels and ViewModels |
 | Views/ | Displaying supplied models; no business queries | Home/Shared plus restaurant application and owner-management views |
 | Areas/ | Identity Razor Pages and areas when specifically assigned | Adapted Register, Login, POST Logout and Manage/Index; remaining Identity UI comes from the library |
-| ViewComponents/ | Reusable UI components when specifically needed | Planned location; no folder/components yet |
+| ViewComponents/ | Reusable UI components when specifically needed | OwnerMenuNavigation checks live owner eligibility through the existing restaurant service |
 | wwwroot/ | CSS, JavaScript, images, and other static assets | Exists |
 | Program.cs | DishDrop.Web.Program.Main, DI, middleware, routes, explicit seeding | Traditional async Main |
 
@@ -64,6 +64,12 @@ Registration, login, restaurant applications/review and the four owner-managemen
 The weekly form uses CSS to hide times when its day-off checkbox is checked. It uses novalidate so hidden controls cannot block submission; the controller ignores day-off time values/binding errors and validates required working-day times, minute precision (the existing 60-second UI step), and opening before closing. Core independently retains schedule/business checks, ownership, transactions and rowversion protection. The HTML step remains, but no numeric jQuery step rule is loaded. Other forms retain ordinary HTML required/length/type/range attributes.
 
 Restaurant images use the existing server URL rules and a Razor fallback for absent/invalid URLs. A valid but unreachable external URL may remain broken; there is no automatic replacement, remote fetch or proxy. Shared Bootstrap/jQuery libraries remain available to other pages.
+
+### Owner category and dish management
+
+The owner menu at `/MyRestaurant/Menu` uses RestaurantMenuController, separate category/dish FormModels, a page ViewModel and ordinary Razor views. RestaurantMenuService/IRestaurantMenuService and the necessary plain DTOs stay in Core's existing Restaurants folders. The navigation component reuses live owner eligibility from the restaurant service; every menu service read/write independently enforces current ownership, Customer + Restaurant membership, account flags, approval and incompatible-role/profile restrictions. Suspended restaurants retain a read-only overview and dish details. Forms use POST/antiforgery, server-rendered errors, safe input preservation and TempData success messages, without custom JavaScript or jQuery Validation. Creation does not require an existing Dish.RowVersion; edits and destructive dish commands check the submitted version.
+
+Concrete create/edit/delete/deactivate methods use the existing owner-then-restaurant UPDLOCK order in Serializable transactions. Categories use Restaurant.RowVersion and the existing normalized-name unique index; dishes use Dish.RowVersion. Menu writes also advance the parent aggregate version. Deletion counts active and inactive dishes for categories and holds order/cart reference locks until commit. Ordered dishes are deactivated without rewriting snapshots; a cart reference refuses physical deletion and offers explicit deactivation. No cart rows are removed. A syntactically valid but unreachable image is not automatically replaced. No Data model or migration changes are required. The public catalog, cart and ordering workflows remain separate work.
 
 ## Data
 

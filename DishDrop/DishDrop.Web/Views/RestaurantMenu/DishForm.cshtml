@@ -1,0 +1,26 @@
+@model DishDrop.Web.Models.Restaurants.DishFormModel
+@{ var editing = ViewContext.RouteData.Values["action"]?.ToString() == "EditDish"; ViewData["Title"] = editing ? "Редакция на ястие" : "Ново ястие"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/restaurant-menu.css" asp-append-version="true" />
+}
+<div class="restaurant-workspace menu-workspace menu-form" lang="bg">
+    <nav class="menu-actions" aria-label="Навигация на ресторанта"><a asp-action="Index">Към менюто</a><a asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a></nav><header class="workspace-heading"><h1>@ViewData["Title"]</h1><p>Една порция, една цена. Посочете алергените в описанието.</p></header>
+    @if (Model.Categories.Count == 0) { <p class="workspace-notice">Първо <a asp-action="CreateCategory">добавете категория</a>.</p> }
+    <form method="post" class="workspace-card" asp-action="@(editing ? "EditDish" : "CreateDish")" asp-route-id="@ViewContext.RouteData.Values["id"]">
+        <div asp-validation-summary="All" class="workspace-errors" role="alert" tabindex="-1"></div>
+        <input asp-for="RowVersion" type="hidden" />
+        <div class="field"><label asp-for="MenuCategoryId"></label><select asp-for="MenuCategoryId" asp-items="Model.Categories" required><option value="">Изберете категория</option></select><span asp-validation-for="MenuCategoryId"></span></div>
+        <div class="field"><label asp-for="Name"></label><input asp-for="Name" required minlength="2" maxlength="100" /><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="Description"></label><textarea asp-for="Description" required minlength="5" maxlength="1000" aria-describedby="allergen-help"></textarea><small id="allergen-help">Включете съставките и информацията за алергени като обикновен текст.</small><span asp-validation-for="Description"></span></div>
+        <div class="workspace-fields">
+            <div class="field"><label asp-for="PortionText"></label><input asp-for="PortionText" required maxlength="50" /><span asp-validation-for="PortionText"></span></div>
+            <div class="field"><label asp-for="Price"></label><input asp-for="Price" type="number" step="0.01" min="0.01" max="999.99" required /><span asp-validation-for="Price"></span></div>
+        </div>
+        <div class="field"><label asp-for="ImageUrl"></label><input asp-for="ImageUrl" type="url" maxlength="2048" aria-describedby="image-help" /><small id="image-help">Без снимка се показва заместител. Недостъпен външен адрес не се заменя автоматично.</small><span asp-validation-for="ImageUrl"></span></div>
+        <div class="field"><label asp-for="DisplayOrder"></label><input asp-for="DisplayOrder" type="number" step="1" required /><span asp-validation-for="DisplayOrder"></span></div>
+        <div class="menu-checks"><label class="workspace-check"><input asp-for="IsActive" /> Активно ястие</label><label class="workspace-check"><input asp-for="IsAvailable" /> Налично в момента</label></div>
+        <p class="menu-muted">Деактивирането и временната неналичност са отделни настройки.</p>
+        <div class="menu-actions"><button class="workspace-primary" type="submit">Запази ястието</button><a asp-action="Index">Отказ</a></div>
+    </form>
+</div>

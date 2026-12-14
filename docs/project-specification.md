@@ -66,6 +66,8 @@ Each day has either a day off or one interval. Closing is after opening on the s
 
 The owner selects covered areas in Sofia. The restaurant's common fee applies to all of them, is in euros, and may be 0 but not negative. There is no minimum order amount.
 
+Current owner-menu slice: `/MyRestaurant/Menu` implements category/dish management for eligible approved owners, with read-only viewing for a suspended restaurant. It uses the existing entities and constraints, server-rendered forms without custom JavaScript, normalized category uniqueness and rowversion protection. Ordered dishes are deactivated with their history intact. Cart references refuse physical deletion and offer explicit deactivation without removing cart records. This does not implement the public catalog or ordering.
+
 **Acceptance CATALOG-EDIT:** categories and dishes belong only to the owner's restaurant; one portion price and text quantity; no forms for variants/options/separate menus; an invalid/overnight or second daily interval is refused; one non-negative fee; areas outside the agreed list cannot be assigned. Deletion rules are separated below.
 
 ## Address-first home and customer journey — planned
