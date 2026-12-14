@@ -14,7 +14,7 @@ namespace DishDrop.IntegrationTests;
 public class HomePageTests
 {
     [Fact]
-    public async Task HomePage_ReturnsSuccessAndTemplateHeading_WithoutDatabaseAccess()
+    public async Task HomePage_ReturnsAddressFirstJourney_WithoutDatabaseAccess()
     {
         await using var factory = new TestApplicationFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -27,7 +27,12 @@ public class HomePageTests
 
         response.EnsureSuccessStatusCode();
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("<h1 class=\"display-4\">Welcome</h1>", html);
+        var heading = System.Text.RegularExpressions.Regex.Match(html, "<h1[^>]*>(.*?)</h1>", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+        var headingText = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(heading, "<[^>]+>", " "));
+        Assert.Equal("Любимата ти храна, доставена до теб в София.", System.Text.RegularExpressions.Regex.Replace(headingText, @"\s+", " ").Trim());
+        Assert.Contains("Въведи адрес за доставка", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("/Restaurants/Location", html);
+        Assert.DoesNotContain("Welcome", html);
     }
 
     [Fact]

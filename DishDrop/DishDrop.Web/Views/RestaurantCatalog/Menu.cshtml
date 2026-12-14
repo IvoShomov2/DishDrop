@@ -1,0 +1,40 @@
+@model DishDrop.Web.Models.Catalog.PublicMenuViewModel
+@{ var restaurant = Model.Menu.Restaurant; ViewData["Title"] = restaurant.Name; }
+<div class="public-site menu-page">
+    <partial name="_Location" model="Model.Location" />
+    <nav class="breadcrumbs" aria-label="Път до страницата"><a asp-action="Index">Ресторанти</a><span aria-hidden="true">/</span><span>@restaurant.Name</span></nav>
+    <header class="public-menu-hero">
+        <div class="public-menu-info"><p class="eyebrow">@restaurant.District · София</p><h1>@restaurant.Name</h1><p class="menu-description">@restaurant.Description</p>
+            <span class="status-pill @((restaurant.IsOpen && restaurant.IsAcceptingOrders) ? "open" : "neutral")">@restaurant.AvailabilityText</span>
+            <dl class="restaurant-facts"><div><dt>Доставка</dt><dd>@restaurant.DeliveryFee.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG"))&nbsp;EUR</dd></div><div><dt>Работно време</dt><dd>@restaurant.TodayHours</dd></div><div><dt>Адрес</dt><dd>@restaurant.Address</dd></div><div><dt>Телефон</dt><dd>@restaurant.PhoneNumber</dd></div></dl>
+        </div>
+        @if (restaurant.ImageUrl != null) { <img class="public-menu-image" src="@restaurant.ImageUrl" alt="@restaurant.Name" /> }
+        else { <div class="public-menu-image image-placeholder"><span class="placeholder-dish" aria-hidden="true"></span><span>Няма снимка на ресторанта</span></div> }
+    </header>
+    @if (Model.Menu.Categories.Count > 0)
+    {
+        <nav class="category-navigation" aria-label="Категории в менюто">
+            @foreach (var category in Model.Menu.Categories) { <a href="#category-@category.Id">@category.Name</a> }
+        </nav>
+    }
+    @if (!Model.Menu.Categories.Any(category => category.Dishes.Count > 0))
+    {
+        <section class="empty-state"><div class="empty-symbol" aria-hidden="true">♨</div><h2>Менюто се подготвя</h2><p>Все още няма публикувани ястия. Разгледайте и останалите ресторанти за вашия район.</p><a class="action-secondary" asp-action="Index">Към ресторантите</a></section>
+    }
+    @foreach (var category in Model.Menu.Categories)
+    {
+        <section class="public-menu-category" aria-labelledby="category-@category.Id"><div class="menu-category-title"><h2 id="category-@category.Id">@category.Name</h2><span>@category.Dishes.Count @(category.Dishes.Count == 1 ? "ястие" : "ястия")</span></div>
+            @if (category.Dishes.Count == 0) { <p class="muted">В тази категория още няма публикувани ястия.</p> }
+            <div class="public-dish-grid">
+                @foreach (var dish in category.Dishes)
+                {
+                    <article class="public-dish-card">
+                        @if (dish.ImageUrl != null) { <img class="public-dish-image" src="@dish.ImageUrl" alt="@dish.Name" loading="lazy" /> }
+                        else { <div class="public-dish-image image-placeholder"><span class="placeholder-dish" aria-hidden="true"></span><span>Няма снимка</span></div> }
+                        <div class="public-dish-copy"><h3>@dish.Name</h3><p>@dish.Description</p><span class="portion">@dish.PortionText</span><div class="dish-bottom"><strong>@dish.Price.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG"))&nbsp;EUR</strong><span class="status-pill @(dish.IsAvailable ? "open" : "neutral")">@(dish.IsAvailable ? "Налично" : "Временно неналично")</span></div></div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>
