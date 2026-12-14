@@ -1,0 +1,19 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantMenuViewModel
+@{ var dish = Model.Dish!; ViewData["Title"] = dish.Name; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/restaurant-menu.css" asp-append-version="true" />
+}
+<div class="restaurant-workspace menu-workspace" lang="bg">
+    <nav class="menu-actions" aria-label="Навигация на ресторанта"><a asp-action="Index">Към менюто</a><a asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a></nav><header class="workspace-heading"><p class="workspace-eyebrow">@Model.Menu.RestaurantName</p><h1>@dish.Name</h1></header>
+    <article class="workspace-card dish-details">
+        @if (dish.DisplayImageUrl != null) { <img class="dish-photo" src="@dish.DisplayImageUrl" alt="@dish.Name" /> }
+        else { <div class="dish-photo dish-fallback" role="img" aria-label="Няма снимка за @dish.Name">Няма снимка</div> }
+        <div><p>@dish.Description</p><p>@dish.PortionText</p><p class="dish-price">@dish.Price.ToString("F2")&nbsp;EUR</p>
+            <p>Категория: @Model.Menu.Categories.Single(category => category.Id == dish.MenuCategoryId).Name</p>
+            <p>@(dish.IsActive ? "Активно ястие" : "Неактивно ястие") · @(dish.IsAvailable ? "Налично" : "Временно неналично")</p><p>Ред на показване: @dish.DisplayOrder</p>
+            @if (Model.Menu.CanEdit) { <div class="menu-actions"><a class="menu-primary" asp-action="EditDish" asp-route-id="@dish.Id">Редакция</a><a asp-action="DeleteDish" asp-route-id="@dish.Id">Изтриване / деактивиране</a><a asp-action="DeactivateDish" asp-route-id="@dish.Id">Деактивиране</a></div> }
+            else { <p class="workspace-notice">Административно спрян ресторант — само преглед.</p> }
+        </div>
+    </article>
+</div>

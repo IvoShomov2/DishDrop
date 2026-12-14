@@ -1,0 +1,50 @@
+@model DishDrop.Web.Models.Restaurants.RestaurantMenuViewModel
+@{ ViewData["Title"] = "Меню на ресторанта"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/restaurant-menu.css" asp-append-version="true" />
+}
+<div class="restaurant-workspace menu-workspace" lang="bg">
+    <header class="workspace-heading"><p class="workspace-eyebrow">@Model.Menu.RestaurantName</p><h1>Меню на ресторанта</h1><p>Категории, ястия и наличност — под ваш контрол.</p></header>
+    <nav class="menu-actions" aria-label="Управление на менюто">
+        <a asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a>
+        @if (Model.Menu.CanEdit)
+        {
+            <a class="menu-primary" asp-action="CreateCategory">Добави категория</a>
+            @if (Model.Menu.Categories.Count > 0) { <a class="menu-secondary" asp-action="CreateDish">Добави ястие</a> }
+        }
+    </nav>
+    @if (TempData["MenuSuccess"] is string success) { <p class="workspace-success" role="status">@success</p> }
+    @if (!Model.Menu.CanEdit) { <p class="workspace-notice" role="status">Ресторантът е административно спрян. Менюто е достъпно само за преглед.</p> }
+    @if (Model.Menu.Categories.Count == 0)
+    {
+        <section class="workspace-card menu-empty"><h2>Все още няма категории</h2><p>Започнете с категория. След това добавете истинските ястия на ресторанта.</p></section>
+    }
+    @foreach (var category in Model.Menu.Categories)
+    {
+        <section class="workspace-card" aria-labelledby="category-@category.Id">
+            <header class="menu-category-heading"><div><h2 id="category-@category.Id">@category.Name</h2><p class="menu-muted">Ред: @category.DisplayOrder · @(category.IsActive ? "Активна категория" : "Неактивна категория")</p></div>
+                @if (Model.Menu.CanEdit)
+                {
+                    <div class="menu-actions"><a asp-action="EditCategory" asp-route-id="@category.Id">Редакция на категория</a><a asp-action="DeleteCategory" asp-route-id="@category.Id">Изтриване на категория</a></div>
+                }
+            </header>
+            @if (category.Dishes.Count == 0) { <p class="menu-empty">В тази категория още няма ястия.</p> }
+            <div class="menu-grid">
+                @foreach (var dish in category.Dishes)
+                {
+                    <article class="dish-card">
+                        @if (dish.DisplayImageUrl != null) { <img class="dish-photo" src="@dish.DisplayImageUrl" alt="@dish.Name" loading="lazy" /> }
+                        else { <div class="dish-photo dish-fallback" role="img" aria-label="Няма снимка за @dish.Name">Няма снимка</div> }
+                        <div class="dish-content"><h3><a asp-action="DishDetails" asp-route-id="@dish.Id">@dish.Name</a></h3>
+                            <p>@dish.Description</p><p class="menu-muted">@dish.PortionText · Ред: @dish.DisplayOrder</p>
+                            <p class="dish-price">@dish.Price.ToString("F2")&nbsp;EUR</p>
+                            <div class="dish-statuses"><span class="menu-status">@(dish.IsActive ? "Активно" : "Неактивно")</span><span class="menu-status">@(dish.IsAvailable ? "Налично" : "Временно неналично")</span></div>
+                            @if (Model.Menu.CanEdit) { <div class="menu-actions"><a asp-action="EditDish" asp-route-id="@dish.Id">Редакция</a><a asp-action="DeleteDish" asp-route-id="@dish.Id">Изтриване / деактивиране</a></div> }
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>

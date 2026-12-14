@@ -42,6 +42,7 @@
                         @if (User.IsInRole("Restaurant") && !User.IsInRole("Courier"))
                         {
                             <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a></li>
+                            @await Component.InvokeAsync("OwnerMenuNavigation")
                         }
                         @if (User.IsInRole("Customer") && !User.IsInRole("Courier"))
                         {
