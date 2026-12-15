@@ -1,0 +1,6 @@
+@model DishDrop.Web.Models.Catalog.BrowsingLocationViewModel
+<div class="delivery-context">
+    <div class="delivery-context-icon" aria-hidden="true">⌖</div>
+    <div class="delivery-context-text"><span>Избран адрес за доставка</span><strong>@Model.StreetAddress</strong><span>София, @Model.DistrictName</span></div>
+    <a class="action-secondary" asp-controller="RestaurantCatalog" asp-action="Location">Промени адреса</a>
+</div>

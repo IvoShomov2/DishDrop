@@ -1,0 +1,29 @@
+@model DishDrop.Web.Models.Catalog.DeliveryLocationFormModel
+@{ ViewData["Title"] = "Адрес за доставка"; }
+<div class="public-site location-page">
+    <nav class="breadcrumbs" aria-label="Път до страницата"><a asp-controller="Home" asp-action="Index">Начало</a><span aria-hidden="true">/</span><span>Адрес за доставка</span></nav>
+    <div class="location-layout">
+        <section class="location-intro"><p class="eyebrow">Първо вашият район</p><h1>Къде да търсим<br /> нещо вкусно?</h1><p>Посочете улица и номер и изберете района си. Ще покажем ресторантите, които доставят там.</p><div class="location-illustration" aria-hidden="true"><span class="location-pin">⌖</span><span>София</span><div class="location-streets"></div></div></section>
+        <section class="location-card" aria-labelledby="location-form-title">
+            <h2 id="location-form-title">Адрес за доставка</h2>
+            <p class="muted">Изберете района ръчно от списъка.</p>
+            @if (TempData["LocationMessage"] is string message) { <p class="notice" role="status">@message</p> }
+            @if (Model.Districts.Count == 0) { <p class="notice" role="status">В момента няма достъпни райони. Моля, опитайте отново по-късно.</p> }
+            <form method="post" asp-action="Location">
+                <div asp-validation-summary="All" class="form-errors" role="alert" tabindex="-1"></div>
+                <div class="public-field">
+                    <label asp-for="StreetAddress"></label>
+                    <input asp-for="StreetAddress" required minlength="5" maxlength="200" autocomplete="off" aria-describedby="street-help street-error" placeholder="Например: ул. Оборище 12" />
+                    <small id="street-help">Улица и номер, от 5 до 200 знака.</small><span asp-validation-for="StreetAddress" id="street-error"></span>
+                </div>
+                <div class="public-field">
+                    <label asp-for="DistrictId"></label>
+                    <select asp-for="DistrictId" asp-items="Model.Districts" required aria-describedby="district-error"><option value="">Изберете район</option></select>
+                    <span asp-validation-for="DistrictId" id="district-error"></span>
+                </div>
+                <button class="action-primary full-width" type="submit">Покажи ресторантите <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="location-footnote">Изборът е временен — запазва се до 30 минути без активност. Можете да го промените по всяко време.</p>
+        </section>
+    </div>
+</div>

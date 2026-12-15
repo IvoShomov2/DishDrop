@@ -1,3 +1,4 @@
+using DishDrop.Core.Services.Catalog;
 using DishDrop.Core.Services.Accounts;
 using DishDrop.Core.Services.Restaurants;
 using DishDrop.Web.Security;
@@ -45,6 +46,21 @@ namespace DishDrop.Web
                 .AddSignInManager<ActiveAccountSignInManager>();
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(30);
+                options.Cookie.Name = ".DishDrop.Browsing";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.IsEssential = false;
+                // The isolated HTTP visual-test host has no TLS; real environments require HTTPS.
+                options.Cookie.SecurePolicy = builder.Environment.IsEnvironment("Testing")
+                    ? CookieSecurePolicy.SameAsRequest
+                    : CookieSecurePolicy.Always;
+            });
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddScoped<IPublicCatalogService, PublicCatalogService>();
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<IRestaurantApplicationService, RestaurantApplicationService>();
@@ -95,6 +111,8 @@ namespace DishDrop.Web
 
             app.UseHttpsRedirection();
             app.UseRouting();
+
+            app.UseSession();
 
             app.UseAuthentication();
             app.UseAuthorization();

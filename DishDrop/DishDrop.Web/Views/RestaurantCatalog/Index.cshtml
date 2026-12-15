@@ -1,0 +1,38 @@
+@model DishDrop.Web.Models.Catalog.RestaurantCatalogViewModel
+@{ ViewData["Title"] = "Ресторанти в София"; }
+<div class="public-site catalog-page">
+    <partial name="_Location" model="Model.Location" />
+    <header class="catalog-heading"><div><p class="eyebrow">Храна за вашия район</p><h1>Какво ви се хапва днес?</h1><p>Ресторанти с доставка до @Model.Location.DistrictName.</p></div></header>
+    <form method="get" asp-action="Index" class="catalog-search" role="search">
+        <div><label for="restaurant-search">Потърсете ресторант</label><input id="restaurant-search" name="search" type="search" value="@Model.Search" placeholder="Име на ресторант" /></div>
+        <button class="action-primary" type="submit">Търси</button>
+        @if (!string.IsNullOrEmpty(Model.Search)) { <a class="text-link" asp-action="Index">Всички ресторанти</a> }
+    </form>
+    @if (Model.Restaurants.Count == 0)
+    {
+        <section class="empty-state" aria-labelledby="empty-title"><div class="empty-symbol" aria-hidden="true">⌕</div>
+            @if (!string.IsNullOrEmpty(Model.Search)) { <h2 id="empty-title">Няма съвпадения за „@Model.Search“</h2><p>Опитайте с друго име или разгледайте всички ресторанти за района.</p><a class="action-secondary" asp-action="Index">Изчисти търсенето</a> }
+            else { <h2 id="empty-title">Все още няма ресторанти за този район</h2><p>В момента няма ресторанти, които доставят в избрания район.</p> }
+            <a class="text-link" asp-action="Location">Промени адреса</a>
+        </section>
+    }
+    else
+    {
+        <div class="catalog-results"><p>@Model.Restaurants.Count @(Model.Restaurants.Count == 1 ? "ресторант" : "ресторанта") за разглеждане</p><span>Подредени по име</span></div>
+        <div class="restaurant-grid">
+            @foreach (var restaurant in Model.Restaurants)
+            {
+                <article class="public-restaurant-card">
+                    <a class="restaurant-image-link" asp-action="Menu" asp-route-id="@restaurant.Id" tabindex="-1" aria-hidden="true">
+                        @if (restaurant.ImageUrl != null) { <img class="restaurant-image" src="@restaurant.ImageUrl" alt="" loading="lazy" /> }
+                        else { <div class="restaurant-image image-placeholder"><span class="placeholder-dish" aria-hidden="true"></span><span>Няма снимка</span></div> }
+                    </a>
+                    <div class="restaurant-card-content"><span class="status-pill @((restaurant.IsOpen && restaurant.IsAcceptingOrders) ? "open" : "neutral")">@restaurant.AvailabilityText</span>
+                        <h2><a asp-action="Menu" asp-route-id="@restaurant.Id">@restaurant.Name</a></h2><p class="restaurant-description">@restaurant.Description</p>
+                        <div class="restaurant-card-footer"><span>Доставка <strong>@restaurant.DeliveryFee.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG"))&nbsp;EUR</strong></span><a asp-action="Menu" asp-route-id="@restaurant.Id">Виж менюто <span aria-hidden="true">→</span></a></div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
