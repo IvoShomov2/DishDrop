@@ -2,9 +2,9 @@
 
 ## Sources and status
 
-The agreed product scope comes from the supplied `DishDrop_Etap_1_Nachalna_Versia.docx` and `DishDrop_Badeshto_Nadgrazhdane.docx`, decisions dated 16.11.2026. The Word files are outside the repository. Here, the initial document defines the scope; the second describes only [deferred enhancements](future-improvements.md). No direct contradiction between them was found. Subsequent explicitly approved decisions on Q1–Q5 and Q7 from the discussion take precedence where they differ from the original text. Q6 is approved as a target model of 21 business + 7 Identity tables; see [database-target-model.md](database-target-model.md). Legacy mappings and the technical migration design are reviewed separately; the clarifications are only a product agreement, not implemented behavior.
+The agreed product scope comes from the supplied `DishDrop_Etap_1_Nachalna_Versia.docx` and `DishDrop_Badeshto_Nadgrazhdane.docx`, decisions dated 16.11.2026. The Word files are outside the repository. Here, the initial document defines the scope; the second describes only [deferred enhancements](future-improvements.md). No direct contradiction between them was found. Subsequent explicitly approved decisions on Q1–Q5 and Q7 from the discussion take precedence where they differ from the original text. Q6 is approved as a target model of 21 business + 7 Identity tables; see [database-target-model.md](database-target-model.md). The approved simplified EF structure and migrations are implemented; legacy mappings and the technical migration boundaries remain in the database change plan. Product rules do not by themselves prove an implemented workflow.
 
-Everything described below as the initial version is a **target for upcoming implementation**, not a report of working services. The current code has a more complex technical foundation and schema; the differences are in [database-change-plan.md](database-change-plan.md). This is agreed scope from the discussion, not a claim of approval by the diploma consultant.
+This specification defines the **approved initial-version requirements**, not a claim that every workflow is complete. Through PR #14, authentication, restaurant applications/Admin review, owner information/schedule/coverage, category/dish management and the address-first public catalog/menu are implemented on the simplified schema. The [development plan](development-plan.md) distinguishes those slices from postponed work; the [database change plan](database-change-plan.md) records schema implementation and historical transfer decisions. This is agreed scope from the discussion, not a claim of approval by the diploma consultant.
 
 School Stage 1 is the concept and technical foundation. The expression “Stage 1 of implementation” in Word means the initial working version and does not require all its screens to be ready for the school's initial deadline. This documentation uses the distinct names “school Stage 1” and “initial working version.”
 
@@ -12,7 +12,7 @@ School Stage 1 is the concept and technical foundation. The expression “Stage 
 
 A customer orders food from a restaurant in Sofia, the owner processes the order, and the courier delivers it and collects cash payment. The administrator manages applications, suspensions, and problem cases.
 
-- One city: Sofia. In the initial working version, all 24 administrative districts of Sofia will be preloaded as areas. The exact list is checked against an official source when preparing future seeding; this task does not enter it.
+- One city: Sofia. In the initial working version, all 24 administrative districts of Sofia will be preloaded as areas. The existing explicit reference provisioner contains the officially verified list; migration/startup alone does not populate it. Automatic reference seeding is postponed.
 - One owner has one restaurant, and each restaurant has one owner. There are no employees.
 - The catalog is restaurant → categories → dishes. The word “меню” in the interface means this catalog, not a separate Menu entity.
 - One price per portion, without sizes, variants, paid options, or a minimum amount.

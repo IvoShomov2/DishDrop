@@ -1,6 +1,6 @@
 # ER diagrams
 
-> **Implemented code model: 21 business + 7 Identity tables.** The application database has not been migrated or connected to in this task. These are generated diagrams of the EF model, not screenshots or evidence of an applied application schema. See [database.md](database.md) for exact types, defaults, indexes, CHECKs, migration guards and reversal limitations.
+> **Implemented code model: 21 business + 7 Identity tables.** Applied migrations and data in an individual local database require a separate check; this documentation update does not connect to it. These are generated diagrams of the EF model, not screenshots or evidence of an applied application schema. See [database.md](database.md) for exact types, defaults, indexes, CHECKs, migration guards and reversal limitations.
 
 Domain FKs are NO ACTION; standard Identity cascade relationships remain. Optional history actors acknowledge unknown legacy actors. One-to-one principal navigations may be empty; required FK means each dependent has its principal. The infrastructure migration-history table and unrelated sysdiagrams are excluded.
 

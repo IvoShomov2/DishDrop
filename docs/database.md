@@ -1,12 +1,12 @@
 # DishDrop database
 
-> **Implemented code model; application database not migrated.** This branch implements the approved 21 business + 7 Identity table schema. The application database was not connected to or changed in this task. Its earlier inventory is an observation, not an assurance of current contents. Migrations are prepared and tested only on disposable SQL Server databases.
+> **Implemented repository model through PR #14: 21 business + 7 Identity tables.** The 12 migrations and snapshot describe the code schema, not the current contents or applied history of an individual local database. No application database is inspected in this documentation update. Earlier inventory and disposable-test results remain historical evidence only.
 
 ## Status and general decisions
 
 The model follows [project-specification.md](project-specification.md), [database-target-model.md](database-target-model.md) and [database-change-plan.md](database-change-plan.md). The code model contains **28 application tables, 206 columns and 31 CHECKs**. `__EFMigrationsHistory` is additional. Unrelated `sysdiagrams` is neither mapped nor removed.
 
-Web/Core/Data dependencies and the traditional style remain. Entities use attributes and DataConstants; relationships, defaults, indexes and CHECKs are in OnModelCreating after base.OnModelCreating. No services, forms, controllers, UI or workflow implementation is included.
+Web/Core/Data dependencies and the traditional style remain. Entities use attributes and DataConstants; relationships, defaults, indexes and CHECKs are in OnModelCreating after base.OnModelCreating. The schema itself does not implement workflows. Account, restaurant application/approval, owner/menu management and public catalog slices now exist in Web/Core; cart, order, payment and delivery workflows remain separate work.
 
 Money is decimal(18,2); Identity keys remain nvarchar(450). DayOfWeek is Sunday=0 through Saturday=6; working times are local Europe/Sofia. UTC timestamps use datetime2. Domain enum values are stored as int. No geography is inferred from free text or coverage.
 

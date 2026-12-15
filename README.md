@@ -1,62 +1,73 @@
 # DishDrop
 
-A food-delivery diploma project using ASP.NET Core MVC, EF Core, and SQL Server.
-Roles: Customer, Restaurant (owner), Courier, and Admin. The permitted initial combinations are described in the specification; the current Identity model does not yet restrict them.
+DishDrop is a high-school diploma project for restaurant food delivery in Sofia, built with ASP.NET Core MVC, ASP.NET Core Identity, EF Core and SQL Server.
 
-Current status: a layered structure and initial business schema with migrations,
-an explicit seeder, and SQL Server integration tests. There is an MVC template and Identity UI;
-Customer registration/login/logout use a focused Core account service; restaurant CRUD, checkout and courier workflows are not implemented.
+## Current implementation through PR #14
 
-## Current and upcoming
+The Stage 2 demonstration is **Home → select address/district → eligible restaurants → public restaurant menu**, using actual owner-managed records. An empty database does not produce invented catalog data.
 
-The newly agreed scope from the two Word documents (16.11.2026) is a simple initial working version: Sofia and 24 areas, one owner/one restaurant, categories/dishes with one price, a common restaurant fee, cash payment, and the necessary history. Simplification has not yet been applied. The code and commands below continue to use the current broader schema and old demo catalog.
+Implemented features:
 
-| Document | What it defines |
+- Public Customer registration, login and POST/antiforgery logout.
+- Restaurant applications, correction/resubmission of a rejected application, and Admin approval/rejection with history.
+- Owner restaurant information, weekly schedules, delivery coverage, common delivery fee and acceptance preference, with independent saves and concurrency protection.
+- Category/dish management, activity/availability and protected deletion/deactivation.
+- Address-first Bulgarian home, manual active Sofia district selection, restaurant name search and public restaurant menus.
+- Temporary server-side browsing selection with a 30-minute sliding Session idle timeout. It creates no saved address and currently survives login/logout/account changes in the same browser; changing that behavior is postponed.
+
+Public visibility requires approval, administrative activity and active delivery coverage for the selected active district. Physical district is separate from coverage. Closed/voluntarily paused restaurants remain browsable; inactive categories/dishes are excluded and temporarily unavailable active dishes remain visible. Availability uses Europe/Sofia time, opening inclusive and closing exclusive.
+
+The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. Cart, checkout and delivery are not presented as working actions.
+
+### Roles and current capabilities
+
+| Role | Current capabilities |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | Rules for working on one assigned task and boundaries for Codex |
-| [Architecture](docs/architecture.md) | Actual folders, dependencies, style, and clearly marked future examples |
-| [Specification](docs/project-specification.md) | Agreed initial working version, permissions, criteria, and open questions |
-| [Development plan](docs/development-plan.md) | Factual foundation, school Stage 1, and small dependent tasks |
-| [Database plan](docs/database-change-plan.md) | Plan for safe schema/data transformation; not an executed migration |
-| [Approved target model](docs/database-target-model.md) | 21 business + 7 Identity tables; upcoming structure and a specific preparatory task |
-| [Current database](docs/database.md) and [ER diagrams](docs/database-diagram.md) | The actual current model, not the future simplified schema |
-| [Future enhancements](docs/future-improvements.md) | Deferred ideas, each only after a separate assignment |
+| Anonymous visitor | Browse, select a temporary location, search restaurants and view eligible menus; register or sign in |
+| Customer | Public registration assigns exactly Customer; eligible accounts submit a restaurant application and see its status |
+| Customer + Restaurant | An approved eligible owner manages only their own restaurant/menu while retaining Customer membership |
+| Admin | Standalone role with separate application-review navigation; approve/reject eligible pending applications with a reason/history |
+| Customer + Courier | Supported role combination; courier applications and operational delivery screens are not implemented |
 
-School Stage 1 (concept and technical foundation) is distinct from the initial working version. Prepared documents do not mean consultant approval, provided access, or a finished product.
+A pending application grants no Restaurant role. Current services enforce account flags, incompatible roles/profiles and ownership independently of navigation. Existing accounts are not automatically promoted. Full blocking/session-revocation workflows remain separate work.
 
-## Structure
+Registration trims names/email and validates names at 2–50 characters, unique email up to 254, and passwords at 8–100 with uppercase, lowercase and a digit. Passwords are never trimmed; a symbol is not mandatory. RequireConfirmedAccount and RequireConfirmedEmail are false; public registration does not set EmailConfirmed=true or send email. Login rejects inactive accounts and retains lockout protections. Return URLs must be local.
 
-One solution: DishDrop/DishDrop.slnx. All projects are net10.0.
+## Technology and solution structure
 
-| Project | Responsibility |
+One solution: `DishDrop/DishDrop.slnx`. All five projects target `net10.0`.
+
+| Project | Responsibility and dependencies |
 | --- | --- |
-| DishDrop.Web | MVC, Identity Razor Pages, startup/DI, and explicit seed commands |
-| DishDrop.Data | ApplicationUser, entities/enums with attributes, DataConstants, Fluent API in DbContext, migrations, and seeder |
-| DishDrop.Core | Account creation service and interface under Services/Accounts; depends on Data |
-| DishDrop.UnitTests | xUnit project without business tests at this stage |
-| DishDrop.IntegrationTests | HTTP smoke/Identity checks and isolated SQL Server schema tests |
+| DishDrop.Web | Controllers, Identity Razor Pages, FormModels/ViewModels, views, Session, DI/middleware; references Core and Data |
+| DishDrop.Core | Account, restaurant application/approval, restaurant management, menu management and public catalog services; references Data |
+| DishDrop.Data | Entities, enums, DataConstants, ApplicationDbContext, migrations and existing explicit seeder; no project references |
+| DishDrop.UnitTests | xUnit project referencing Core; no unit tests currently implemented |
+| DishDrop.IntegrationTests | HTTP/service, metadata, migration, SQL constraint, concurrency and seeder regressions; references Web and Data |
 
-## Requirements and startup
+Controllers handle HTTP, validation, explicit mapping and responses. Services/interfaces stay together under `Core/Services/<Feature>`; transfer classes live under `Core/DTOs/<Feature>` with matching `Dto` suffixes. Core does not reference Web models or MVC types. See the [architecture and readability conventions](docs/architecture.md).
 
-- .NET 10 SDK and access to NuGet.
-- Visual Studio with .NET 10/.slnx support and the ASP.NET and web development workload.
-- SQL Server 2019+ or Windows LocalDB; a separate SQL Server is configured for Linux tests.
-- Docker is an alternative for disposable SQL Server; it is not needed with LocalDB.
+## Current database model
 
-The commands below run from the Git repository root (the folder containing README):
+The simplified EF model and migration history are implemented: **21 business + 7 Identity tables, 206 columns and 31 CHECK constraints**. The infrastructure table `__EFMigrationsHistory` is additional; unrelated `sysdiagrams` is not mapped.
 
-~~~powershell
-dotnet restore DishDrop/DishDrop.slnx
-dotnet build DishDrop/DishDrop.slnx --configuration Release --no-restore
-dotnet run --project DishDrop/DishDrop.Web --launch-profile https
-~~~
+There are **12 migrations**, from CreateIdentitySchema through SimplifyDatabaseContract. The model has one owner per restaurant, direct categories/dishes, one price/portion per dish, a common delivery fee and separate physical district/coverage. Historical snapshots, money, FK restrictions and rowversions remain. Tables for future carts/orders/payments/deliveries do not mean their workflows exist.
 
-In Visual Studio, open DishDrop/DishDrop.slnx, set DishDrop.Web as
-Startup Project, select https, and press F5. Trust the development HTTPS certificate if needed.
+See the [exact schema/migration sequence](docs/database.md), [ER diagrams](docs/database-diagram.md), [approved model](docs/database-target-model.md) and [implementation history/data-preservation gates](docs/database-change-plan.md). Repository migrations do not prove the applied history or contents of an individual local database.
 
-## Configuration and safe creation/upgrade of a local database
+## Local setup
 
-On DishDrop.Web → Manage User Secrets. Example with a fictitious name for a new database:
+Run commands from the repository root containing this README.
+
+### Requirements
+
+- .NET 10 SDK and a patched .NET/ASP.NET Core 10 runtime; current EF Core/Identity EF references are 10.0.16. An SDK for another major version alone does not supply the target shared runtime.
+- Visual Studio with .NET 10/.slnx support and the ASP.NET and web development workload, or the .NET CLI.
+- SQL Server 2019+ or Windows LocalDB, and NuGet access. Linux SQL tests require a separately configured disposable SQL Server.
+
+### Configure the connection locally
+
+Use DishDrop.Web → Manage User Secrets in Visual Studio, preserving other values. This fictitious new-database example is valid JSON:
 
 ~~~json
 {
@@ -66,163 +77,119 @@ On DishDrop.Web → Manage User Secrets. Example with a fictitious name for a ne
 }
 ~~~
 
-Do not overwrite other secrets. For an existing database, first make a backup and
-check the server/name. Web UserSecretsId is preserved; DefaultConnection is not stored in appsettings.json and is explicitly supplied through User Secrets or the environment.
-Production configuration is supplied separately, for example through environment
-ConnectionStrings__DefaultConnection. Passwords/keys are not stored in Git.
+The Web `UserSecretsId` already exists. `DefaultConnection` is deliberately absent from `appsettings.json`; missing/empty configuration stops startup. Development loads User Secrets. Other environments can supply `ConnectionStrings__DefaultConnection` through local environment/secret configuration. Never commit credentials or overwrite unrelated secrets.
 
-Install the local tool only if it is still missing (the .tools folder is ignored):
+### Restore, build and explicitly migrate
 
 ~~~powershell
-dotnet tool install dotnet-ef --version 10.0.14 --tool-path .tools
-$env:ASPNETCORE_ENVIRONMENT = "Development"
-./.tools/dotnet-ef migrations list --project DishDrop/DishDrop.Data --startup-project DishDrop/DishDrop.Web --configuration Release --no-build --no-connect
-./.tools/dotnet-ef migrations script --idempotent --project DishDrop/DishDrop.Data --startup-project DishDrop/DishDrop.Web --configuration Release --no-build --output docs/sql/initial-business-schema.sql
+dotnet restore DishDrop/DishDrop.slnx
+dotnet build DishDrop/DishDrop.slnx --configuration Release --no-restore
 ~~~
 
-Review the [supplied SQL](docs/sql/initial-business-schema.sql) and
-[migration description](docs/database.md) before applying it. For a new local
-database, EF creates it with both migrations. For a database with the original Identity schema,
-it applies only the new one, according to __EFMigrationsHistory:
+Use EF CLI 10.0.16 to match the current EF references. If the ignored .tools directory does not already contain the tool:
+
+~~~powershell
+dotnet tool install dotnet-ef --version 10.0.16 --tool-path .tools
+~~~
+
+If already installed, check its version and use a matching installation rather than installing over it. Inspect the migration list without connecting:
+
+~~~powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+./.tools/dotnet-ef migrations list --project DishDrop/DishDrop.Data --startup-project DishDrop/DishDrop.Web --configuration Release --no-build --no-connect
+~~~
+
+Before updating, verify the intended server/database and review the [migration guards and reversal limitations](docs/database.md). The contract migration refuses populated legacy business tables with error 51020 rather than selecting owners/prices, discarding data or guessing mappings. Duplicate legacy emails and overlength names also have explicit guards. Resolve a blocked transfer through a separately approved data-preservation decision; do not delete data to bypass a guard.
+
+For a new configured database, this applies all 12 migrations; for an existing database, EF uses `__EFMigrationsHistory` to apply only missing migrations:
 
 ~~~powershell
 ./.tools/dotnet-ef database update --project DishDrop/DishDrop.Data --startup-project DishDrop/DishDrop.Web --configuration Release --no-build
 ~~~
 
-Do not use EnsureCreated, database drop, or migration deletion as setup.
-There are no automatic migrations at startup. The existing Identity migration and
-data are preserved. Old names are empty/unknown; CreatedAtUtc on upgrade
-is the upgrade time, not a historical date. A duplicate non-empty NormalizedEmail
-stops the migration with error 51000; do not delete/merge accounts automatically.
-Resolve conflicts before applying again. The SQL script has no credentials
-or USE and must run against the correct database selected in advance.
-
-In Visual Studio Package Manager Console, with Web as Startup Project:
+Visual Studio Package Manager Console equivalents, with Web as Startup Project:
 
 ~~~powershell
 Get-Migration -Project DishDrop.Data -StartupProject DishDrop.Web -NoConnect
-Script-Migration -Idempotent -Project DishDrop.Data -StartupProject DishDrop.Web -Output docs/sql/initial-business-schema.sql
 Update-Database -Project DishDrop.Data -StartupProject DishDrop.Web
 ~~~
 
-Check PMC's current directory when using the relative Output path.
-Identity uses ApplicationUser, standard roles and RequireUniqueEmail=true. Public registration creates only Customer and atomically saves the account/membership. Names are trimmed (2–50), email is trimmed/unique (up to 254), passwords are never trimmed (8–100, uppercase/lowercase/digit; no mandatory symbol). Confirmation must match. Duplicate email/index conflicts and SQL deadlock victims receive controlled validation responses.
+There are no automatic startup migrations. Do not use EnsureCreated, EnsureDeleted, database reset or migration deletion as setup. Historical SQL scripts remain versioned artifacts, not instructions to overwrite them or assume the original two-migration script represents the current schema.
 
-RequireConfirmedAccount=false and RequireConfirmedEmail=false; registration does not set EmailConfirmed=true, generate confirmation tokens or send email. Login rejects inactive accounts and keeps Identity lockout protections. Return URLs must be local; logout is POST with antiforgery. Registration/Login are styled, accessible Bulgarian Identity pages without social-login or recovery links.
+### Existing reference-data prerequisite
 
-### Provision roles before manual authentication testing
-
-The schema must already be migrated. After explicitly checking that the configured Development connection is the intended local database, run from the repository root:
+Migrations do not populate roles, districts, accounts or restaurant records. After migrating and verifying the configured local Development database, the existing explicit command creates missing role definitions and the 24 Sofia districts:
 
 ~~~powershell
-dotnet run --project DishDrop/DishDrop.Web --launch-profile https -- --seed-roles
+dotnet run --project DishDrop/DishDrop.Web --launch-profile https -- --seed-reference
 ~~~
 
-This explicit, idempotent command uses the existing role seeder and creates only the four role definitions (including Customer); it does not create users, assign roles to existing accounts, seed districts/demo data or start an HTTP server. Ordinary startup and registration never provision roles. Missing Customer makes registration temporarily unavailable without creating an account. No provisioning command was run against the application database while implementing this task.
+It is idempotent and exits without starting HTTP. The existing --seed-roles alternative provisions only the four role definitions. Ordinary startup and registration do not provision them; missing Customer prevents registration without a partial account. Missing districts produce an honest unavailable/empty selection state.
 
-Existing accounts keep their roles/passwords/confirmation/flags/profile. Pending-block action eligibility and termination of existing sessions remain separate work: the new sign-in check uses IsActive only and does not invent an IsBlockPending login/completion policy. Existing 2FA pages remain inherited for already configured accounts; no recovery/email-sending functionality is added.
+Automatic reference seeding and new demonstration-data seeding are postponed. No account credentials or new demo workflow are supplied here. Prepare an explicitly selected standalone Admin separately; do not promote an arbitrary account. Eligible Customers apply through the form, Admin approves, and the owner supplies restaurant/menu data through implemented pages.
 
-## Explicit seeding
-
-After migrations, with the correct DefaultConnection and Development environment:
+### Start over HTTPS
 
 ~~~powershell
-$env:ASPNETCORE_ENVIRONMENT = "Development"
-dotnet run --project DishDrop/DishDrop.Web --no-launch-profile -- --seed-reference
+dotnet run --project DishDrop/DishDrop.Web --launch-profile https
 ~~~
 
-Reference mode in the current code creates the roles, Демоград, three areas, cuisines, and 14 allergens. It is not yet the new Sofia/24-area seeding and must not be presented as such.
-Demo mode requires a password from user-secrets (replace the placeholder locally):
+In Visual Studio, open the solution, set DishDrop.Web as Startup Project and select https. Trust the local development certificate if necessary. The current profile uses `https://localhost:7098`; HTTPS is required for the browsing Session cookie outside isolated Testing.
 
-~~~powershell
-dotnet user-secrets set "Seed:DemoPassword" "<your-demo-password>" --project DishDrop/DishDrop.Web
-dotnet run --project DishDrop/DishDrop.Web --no-launch-profile -- --seed-demo
-~~~
+| Entry | Route |
+| --- | --- |
+| Home | `/` |
+| Delivery location | `/Restaurants/Location` |
+| Restaurant list / public menu | `/Restaurants` / `/Restaurants/{id}` |
+| Registration / login | `/Identity/Account/Register` / `/Identity/Account/Login` |
+| Customer restaurant application | `/RestaurantApplications` |
+| Admin application review | `/Admin` |
+| Owner restaurant / menu management | `/MyRestaurant` / `/MyRestaurant/Menu` |
 
-You may use environment Seed__DemoPassword instead of secrets, without
-storing it in scripts/Git or printing it. The password must satisfy
-the standard Identity password policy. Without a value, demo users are not created.
-Demo mode is refused outside Development/Testing; nothing is seeded during normal startup.
+The public menu requires a valid browsing selection. A catalog demonstration needs approved active restaurants, active coverage for the selected district and active categories/dishes. Account memberships/business records live in the local database, not Git; cloning does not copy them. Sign out/in after an explicit role change to refresh role claims.
 
-Demo accounts: customer@example.com, restaurant@example.com, employee@example.com,
-courier@example.com, and admin@example.com. All are fictitious, confirmed, and use
-the supplied demo password. Both restaurants have an owner/employee, schedule, area,
-fee, and menus with variants/options/allergens. There are no demo orders.
-Repeated execution does not duplicate records or change existing passwords.
-A reserved email belonging to another account causes refusal, not role assignment.
-An occupied restaurant demo slug requires proven demo ownership and seed creation history;
-suspicious matches abort and roll back the entire operation without changes to the other restaurant.
+## Build, tests and CI
 
-## Tests and CI
-
-Without a database:
+After the Release build above, run tests without SQL access:
 
 ~~~powershell
 dotnet test DishDrop/DishDrop.slnx --configuration Release --no-build --filter "Category!=Database"
 ~~~
 
-All tests on Windows LocalDB (the tests create unique disposable databases themselves):
+Complete suite on Windows LocalDB:
 
 ~~~powershell
 sqllocaldb start MSSQLLocalDB
 dotnet test DishDrop/DishDrop.slnx --configuration Release --no-build
 ~~~
 
-SQL Server tests only:
+SQL integration tests only:
 
 ~~~powershell
 dotnet test DishDrop/DishDrop.IntegrationTests --configuration Release --no-build --filter "Category=Database"
 ~~~
 
-For another isolated SQL Server, set DISHDROP_TEST_SQL in the test process environment
-through local secret configuration. Example without real credentials:
+For another isolated SQL Server, configure `DISHDROP_TEST_SQL` in the test process environment without credentials in Git/logs. CREATE/DROP DATABASE permissions are required. Tests generate unique `DishDropTests_<guid>` databases, ignore any configured database name and remove only their own databases. Use a disposable test server, never the application's Development database. Missing SQL Server fails DB tests explicitly rather than silently skipping them.
 
-~~~powershell
-$env:DISHDROP_TEST_SQL = "Server=localhost,1433;User ID=<test-login>;Password=<test-password>;TrustServerCertificate=True"
-dotnet test DishDrop/DishDrop.IntegrationTests --configuration Release --no-build --filter "Category=Database"
-~~~
+TestApplicationFactory uses Testing with early per-host connection configuration, without Development User Secrets. HTTP tests without SQL use a dummy connection and an interceptor refusing database access; database-backed tests supply only their own disposable database.
 
-Do not point tests at production/another party's server. CREATE/DROP DATABASE permissions are required.
-The tests ignore the database name in the setting, create DishDropTests_<guid>, and
-clean up only their own newly created databases. They do not touch the application database or
-other containers/volumes. If SQL Server is unavailable, DB tests fail explicitly.
+CI separates non-database tests from disposable SQL Server 2022 tests and checks discovery/no skipped database tests. UnitTests is currently empty; no coverage percentage is claimed.
 
-No build or tests have been run in this documentation task. For a current result, use the commands above or CI for the specific commit; old counts/reports are not current attestation.
+**Previous audit, not a new verification run:** at commit 8d72fb9eec64f8e382d0a91eb8e0519643376fd5, the technical audit reported a Release build with zero warnings/errors, 284 passing integration tests with zero failed/skipped, no pending EF model changes and no confirmed P0 issue. This documentation update does not rerun build/tests, EF tooling or database checks.
 
-HTTP/Identity, metadata, migration/constraint, rowversion, snapshot, and seeder safety checks exist. UnitTests does not yet have business tests; there is no claim of coverage for future services. SQL tests use disposable databases, not EF InMemory.
+## Remaining work and documentation
 
-CI has a restore/build/test job without a database and a separate SQL Server 2022 integration job. The temporary container password is generated/masked; the job checks that DB tests are discovered and not skipped. There is no deployment or coverage threshold. Today's CI status and the application development database have not been checked.
+Stage 2 preparation still includes UI consistency, documentation synchronization, demonstration-data preparation, final verification, Chapter 2 in the school format and demonstration/consultant preparation. Prepared Markdown is not evidence of consultant approval.
 
-## Manual check in SSMS
+Postponed work includes extended profiles and profile-name validation improvements, saved customer addresses, changes to browsing Session behavior, automatic reference/new demo seeding and navigation-query optimization. The exposed basic profile page is not a completed profile-management slice. Cart/checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
 
-Connect to the correct local database and review:
-- __EFMigrationsHistory: the original migration and AddInitialBusinessSchema;
-- AspNetUsers: preserved IDs/accounts, new columns; standard Identity roles;
-- keys, FK with NO ACTION, CHECK constraints, and rowversion columns;
-- unique filtered indexes for the default address, active courier, open assignment, and email;
-- reference/demo data after explicit seeding and the absence of duplicates on repetition.
-
-Do not directly edit order/payment history for a functional demonstration.
-Check Home/Privacy, Register/Login, and Manage in Visual Studio.
-HTTP test host checks do not replace a manual browser check.
-
-## Documentation and remaining work
-
-- [Architecture](docs/architecture.md)
-- [Database, all fields and constraints](docs/database.md)
-- [ER diagrams by area](docs/database-diagram.md)
-- [Specification](docs/project-specification.md)
-- [Plan](docs/development-plan.md)
-- [Database change plan](docs/database-change-plan.md)
-- [Deferred capabilities](docs/future-improvements.md)
-
-Separately approved model simplification, initial account/approval/ownership services, catalog, cart, checkout, delivery/payment, administration, and the corresponding MVC screens/tests are upcoming. SQL constraints do not implement these processes. Moderation, support, notifications, variants/options, and other future enhancements are not mandatory for the initial version.
-
-WebApplicationFactory tests use a shared TestApplicationFactory. It supplies
-ConnectionStrings:DefaultConnection through host configuration before Program
-reads the value and always uses Testing, without local User Secrets.
-HTTP tests receive dummy configuration and an interceptor that refuses
-DB connection. The registration test receives a connection string only for its own
-disposable SQL database. There are no global environment changes between tests.
-DefaultConnection is not needed in appsettings to run these tests;
-the normal application continues to require its own explicit configuration.
+| Document | Purpose |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Development rules and scope boundaries |
+| [Specification](docs/project-specification.md) | Approved requirements, acceptance criteria and unresolved decisions |
+| [Architecture](docs/architecture.md) | Current responsibilities, dependencies and simple coding conventions |
+| [Design](docs/design.md) | Visual direction, implemented slices and future screen guidance |
+| [Development plan](docs/development-plan.md) | Current inventory, historical baseline and remaining work |
+| [Database](docs/database.md) and [ER diagrams](docs/database-diagram.md) | Implemented schema, constraints and migration guards |
+| [Approved model](docs/database-target-model.md) and [change plan](docs/database-change-plan.md) | Approved structure, implementation history and legacy-data boundaries |
+| [Future enhancements](docs/future-improvements.md) | Separately approved later enhancements |
