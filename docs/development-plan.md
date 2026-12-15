@@ -4,7 +4,27 @@ This plan separates the actual technical foundation, school Stage 1, the upcomin
 
 ## Actual state of the code
 
-Historical base commit for the table below: `4d46cd3` on main, merge of PR #2; the table is a historical baseline, not a current implementation inventory. Authentication, restaurant applications/Admin review, owner management and category/dish CRUD are implemented. The address-first home, manual address/district selection and public restaurant/menu catalog are now implemented as well. Saved-address management, cart/checkout, orders and courier applications remain separate work.
+### Current implementation through PR #14
+
+Current baseline: main merge commit `8d72fb9eec64f8e382d0a91eb8e0519643376fd5`. This inventory describes repository code, not the applied migrations or records of a local database.
+
+| Area | Implemented slice |
+| --- | --- |
+| Architecture | net10.0 Web/Core/Data and two test projects; concrete services/interfaces and plain DTOs |
+| Authentication | Customer-only registration, login without confirmation, inactive sign-in refusal and POST logout |
+| Applications/Admin | Restaurant submission/status, same-record rejected resubmission, Admin approval/rejection and atomic role/history changes; courier applications remain postponed |
+| Owner management | Information, weekly schedule/day off, active delivery coverage, common fee and acceptance preference |
+| Menu management | Category/dish operations, display order, activity/availability, protected deletion/deactivation and rowversions |
+| Public browsing | Address-first home, manual active district, restaurant name search, coverage-based visibility and public menus |
+| Browsing address | Server-side Session, 30-minute sliding idle timeout, no saved-address record; unchanged across login/logout |
+| Persistence | 12 migrations; simplified 21 business + 7 Identity tables, 206 columns and 31 CHECKs |
+| Tests/CI | HTTP/service/metadata and disposable SQL regressions; separate CI jobs; UnitTests remains empty |
+
+The previous technical audit of this commit reported zero Release build warnings/errors, 284 passing integration tests with zero failed/skipped, no pending EF model changes and no confirmed P0 issue. These are previous audit results, not checks rerun by this documentation update.
+
+### Historical PR #2 baseline
+
+The table below preserves the historical baseline at `4d46cd3` on main, merge of PR #2. It is not a current inventory; use the PR #14 table above for implemented functionality.
 
 | Area | Present in the repository | What does not follow from this |
 | --- | --- | --- |
@@ -16,7 +36,7 @@ Historical base commit for the table below: `4d46cd3` on main, merge of PR #2; t
 | Seeding | Explicit reference/demo seeder, ownership guard, and rollback tests | Still uses Демоград, staff, two restaurants per owner, and variants; not the new initial scope |
 | Tests/CI | HTTP/Identity, metadata, and disposable SQL Server tests, separate CI jobs | UnitTests has no business tests; no coverage of future services |
 
-No build, tests, CI, migrations, or DB connection have been run in this Markdown task. Previous results are not recorded as a current successful run, and no outdated test count is maintained here. The previous plan points to a historical [CI run for commit 45bdd38](https://github.com/IvoShomov2/DishDrop/actions/runs/43653724491); it does not prove a result for today's branch and has not been checked now.
+No build, tests, CI, migrations or DB connection are run in this Markdown update. The historical table above does not describe the current implementation; the dated audit summary is not a current successful run. The previous plan points to a historical [CI run for commit 45bdd38](https://github.com/IvoShomov2/DishDrop/actions/runs/43653724491); it does not prove a result for today's branch and has not been checked now.
 
 ## School Stage 1 — concept and technical foundation
 
@@ -42,6 +62,8 @@ Each task is assigned separately. The criteria below supplement REG/CUSTOMER/OWN
 
 ### Model preparation and change
 
+**Historical sequence:** S1–S5 preserve the original dependencies and acceptance criteria. The current guarded schema/migration implementation is recorded in [database-change-plan.md](database-change-plan.md); these rows are not a pending instruction to repeat simplification or access the application database. Populated legacy transfers still require their own decisions. Automatic reference and new demonstration seeding remain postponed.
+
 | Task | Dependency | Acceptance criterion |
 | --- | --- | --- |
 | S1. Decisions and authorized inventory | Before the new model | Apply approved Q1–Q7 and the [target model](database-target-model.md) with 21 business + 7 Identity tables; a specific database, backup/restore, and conflicts in owners/roles/variants/fees/areas/histories. No automatic deletion. Q1 permits ordering from one's own restaurant; Q2 prohibits self-delivery; Admin is separate under Q3. Fields follow Q4, allergens are text under Q5. Q6 accepts IsBlockPending/IsActive; technical design and legacy mappings are reviewed before the corresponding migration. |
@@ -50,7 +72,7 @@ Each task is assigned separately. The criteria below supplement REG/CUSTOMER/OWN
 | S4. Cart, snapshots, statuses, and contract | Verified S3 | Approved cart policy; preserved account IDs, snapshots, amounts, collected money, and histories; new constraints checked with SQL; removal only after approved transfer/archive. |
 | S5. Seeder, upgrade tests, and factual DB docs | S3/S4, coordinated with them | Sofia/24 officially verified areas, valid owner–restaurant demo model without Employee/variants; secrets outside Git; repeat/rollback/ownership and legacy upgrade checks; updated script and actual ER diagrams after application. |
 
-Details are in [database-change-plan.md](database-change-plan.md). The approved list and specific next documentation task for Codex are in [database-target-model.md](database-target-model.md); it does not authorize migrations, DB connection, or code changes. S3–S5 may be divided into more small migration tasks, but partially inconsistent schema/service changes are not applied.
+Details are in [database-change-plan.md](database-change-plan.md). The approved list and historical technical-design assignment are in [database-target-model.md](database-target-model.md); it does not authorize migrations, DB connection, or code changes. S3–S5 may be divided into more small migration tasks, but partially inconsistent schema/service changes are not applied.
 
 Before implementing F11, resolve the behavior described in the [specification](project-specification.md) for already submitted but unaccepted “Нови” orders when the restaurant is suspended or blocking of the owner is requested/finalized. Automatic cancellation or a new Admin permission is not assumed. This is separate from the already approved Q7 for finishing accepted/assigned operations.
 
@@ -59,8 +81,8 @@ Before implementing F11, resolve the behavior described in the [specification](p
 | Task | Dependency | Acceptance criterion |
 | --- | --- | --- |
 | F1. Registration and customer profile/addresses | Approved account/address model, Q4 | Authentication slice implemented: public Customer-only atomic registration, login without confirmation, inactive sign-in refusal, POST/antiforgery logout and explicit role provisioning. Profile/address work remains separate. REG/CUSTOMER: Customer rights, unique email, deferred confirmation without EmailConfirmed=true; own data; FormModels separate from entities. |
-| F2. Applications and administrative approvals | F1, ownership/courier model, Q3 | Same application after rejection; reason; rights only after approval; prohibited combinations and concurrency checked on application/approval. |
-| F3. Own restaurant, schedule, and coverage | F2 and approved geography | Owner-management slice implemented at `/MyRestaurant`: information, weekly days off/intervals, soft-active coverage and acceptance preference, separate saves, ownership/eligibility and aggregate rowversion checks. Category/dish CRUD and ordering remain separate. OWNER/CATALOG-EDIT: information/URL, one daily interval or day off, common non-negative EUR fee, temporary stop, no minimum; other owners' IDs are refused. |
+| F2. Applications and administrative approvals | F1, ownership/courier model, Q3 | Restaurant application/Admin review is implemented; courier applications remain postponed. Same application after rejection; reason; rights only after approval; prohibited combinations and concurrency checked on application/approval. |
+| F3. Own restaurant, schedule, and coverage | F2 and approved geography | Owner-management slice implemented at `/MyRestaurant`: information, weekly days off/intervals, soft-active coverage and acceptance preference, separate saves, ownership/eligibility and aggregate rowversion checks. Category/dish CRUD is implemented in F4; ordering remains separate. OWNER/CATALOG-EDIT: information/URL, one daily interval or day off, common non-negative EUR fee, temporary stop, no minimum; other owners' IDs are refused. |
 | F4. Categories/dishes and deletion | F3, Q4/Q5 | Owner slice implemented at `/MyRestaurant/Menu`: categories and dishes with one price, free-text quantity, URL, separate activity/availability, owner eligibility, server validation and concurrency checks. Empty-category deletion, ordered-dish deactivation with unchanged history, and cart-reference physical-deletion refusal with explicit deactivation. No custom JavaScript or schema changes; public catalog remains F5. |
 | F5. Public catalog | F3/F4 for real catalog data; address-selection slice below | Implemented with a 30-minute server-session browsing selection. HOME-ADDRESS/ADDRESS-SELECT/CATALOG-LOCATION and CATALOG-VIEW: address-first home, manual active district, visible changeable browsing location, active delivery coverage (not physical district), name search, public categories/dishes, truthful availability and empty states; no cuisine/rating filters. Cart/checkout remain F6/F7. |
 | F6. Cart | F1/F4/F5 | One restaurant, confirmed clearing on change, 1..99 and removal; no authoritative prices/reservations. |
@@ -77,13 +99,30 @@ Each F task implements only its own services with interfaces in Core and the nec
 
 Implemented sequence: **Home → select address/district → eligible restaurants → restaurant menu**, as specified in the [customer journey](project-specification.md#address-first-home-and-customer-journey) and [design guidance](design.md#address-first-home-and-catalog). Browsing is anonymous and uses existing owner-managed records; it does not establish that ordering is implemented or that the application database contains catalog data.
 
-- F2's restaurant application/Admin approval slice is implemented; courier applications remain future work. Keep the existing restaurant and Identity entry routes, and distinguish them from future courier functionality on the planned home.
+- F2's restaurant application/Admin approval slice is implemented; courier applications remain future work. Keep the existing restaurant and Identity entry routes, and distinguish them from future courier functionality on the implemented home.
 - F3 owner restaurant management is implemented and supplies real restaurant information, optional image URLs, weekly schedule, active district coverage, common fee, and acceptance preference. F4 category/dish CRUD is implemented and supplies real menu content. F5 now reads that data for the public catalog/menu; approved restaurant records alone do not prove that the application database is populated or ordering is available.
 - The F5 home/address-selection slice is implemented: Sofia heading and primary action, “Как работи DishDrop”, authentication/partner entries, street/number plus a manually selected active district. The approved server-side Session has a 30-minute sliding idle timeout; anonymous selection creates no saved-address row and requires no schema expansion. There is no geocoding or location permission.
 - Implemented F5 against F3/F4 data: visible/changeable selected location, coverage-based eligible restaurant cards with truthful availability/empty states, and anonymously browsable categories/dishes. Verify HOME-ADDRESS, ADDRESS-SELECT, CATALOG-LOCATION, and CATALOG-VIEW without invented business data. The saved-address choice depends on F1's still-separate owned-address management; it does not block anonymous manual selection.
 - F6 cart, F7 checkout, and F8–F11 order/delivery workflows remain separately assigned. Preserve LOCATION-CHECKOUT, existing cart-change confirmations, and fresh server checks when those slices are implemented; the Stage 2 home/catalog demonstration does not claim that they work.
 
 The approved temporary Session adds no database schema, API integration, courier form or product sector. The remaining unaccepted-order suspension/blocking clarification is unchanged and does not authorize an assumed operational transition.
+
+### Remaining Stage 2 preparation
+
+The demonstration target for 18 December 2026 remains **Home → select address/district → eligible restaurants → public restaurant menu**, with owner management and Admin review available as supporting workflows.
+
+- UI consistency improvements, including mobile Admin-list readability and remaining visible template text.
+- Documentation synchronization and review against the code; this update does not establish that every preparation item is finished.
+- Demonstration-data preparation using separately authorized existing/manual mechanisms; the actual local records are not checked here.
+- Final build, regression and browser verification for the exact demonstration commit.
+- Chapter 2 in the required school format; not confirmed complete by Markdown files.
+- Demonstration rehearsal and consultant preparation, access and approval; not assumed complete.
+
+### Explicitly postponed work
+
+Extended customer profiles, profile-name validation improvements, saved customer addresses, changes to browsing-address Session behavior, automatic reference-data seeding, new demonstration-data seeding and navigation-query optimization remain postponed. The existing basic profile page has a known name-validation mismatch; this task does not correct it or claim a completed profile slice.
+
+Cart/checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with associated JavaScript remain separate assignments. Their approved requirements and dependencies are unchanged; postponement does not turn them into Stage 2 catalog defects or authorize implementation.
 
 ## Future enhancements and final submission
 

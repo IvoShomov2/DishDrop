@@ -2,9 +2,9 @@
 
 ## Status and boundaries
 
-The user approved the structure below as the initial target after decisions Q1–Q5 and Q7. This is the future model, not the current schema or permission to create/apply migrations. Implementation changes are assigned separately. Subsequent changes are discussed and documented.
+The user approved the structure below after decisions Q1–Q5 and Q7. The simplified structure is implemented in the repository through PR #14. This document preserves the approved model and historical design boundaries; it does not prove the schema/data of a particular local database or authorize applying migrations. Operational cart/order/delivery/blocking rules below remain requirements for separately assigned services.
 
-**21 business + 7 standard Identity tables = 28 application tables.** The infrastructure table `__EFMigrationsHistory` is additional. Transitional legacy/archive structures may remain until verified transfer; 28 is not a condition for immediate DROP.
+**21 business + 7 standard Identity tables = 28 application tables.** The infrastructure table `__EFMigrationsHistory` is additional. The current repository model has these 28 application tables. A populated legacy database still requires verified transfer/retention decisions; this count is not permission for immediate DROP.
 
 The current schema is in [database.md](database.md) and [database-diagram.md](database-diagram.md). For conflicts, data, and sequence, see [database-change-plan.md](database-change-plan.md); product rules and Q4 are in [project-specification.md](project-specification.md).
 
@@ -12,7 +12,7 @@ The current schema is in [database.md](database.md) and [database-diagram.md](da
 
 `AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetRoleClaims`, `AspNetUserLogins`, `AspNetUserTokens` are preserved. Standard Identity keys, password hashes, stamps, and relationships are preserved; no separate Customer/Admin tables.
 
-`ApplicationUser` retains `FirstName`, `LastName`, `PhoneNumber`, `CreatedAtUtc`, `IsActive` and receives `IsBlockPending`. Approved input rules are Q4. Legacy constraints are changed only after diagnostics; for example, a historical name over 50 characters is not automatically truncated.
+`ApplicationUser` retains `FirstName`, `LastName`, `PhoneNumber`, `CreatedAtUtc`, `IsActive` and includes `IsBlockPending`. Approved input rules are Q4. Legacy constraints are changed only after diagnostics; for example, a historical name over 50 characters is not automatically truncated.
 
 - `IsActive=true, IsBlockPending=false`: no blocking has been requested.
 - `IsActive=true, IsBlockPending=true`: new work and protected customer actions are prohibited; only the agreed completion of already accepted orders/the assigned delivery is permitted. This state does not retain Customer rights.
@@ -24,7 +24,7 @@ No new product transitions are added for blocking. The already agreed administra
 
 ## Business tables and target fields
 
-The table describes the target. Preserved names do not mean preserving old product constraints. Current types/FK are used except for approved changes; names of new technical columns are to be specified in the migration design without expanding scope.
+The table describes the approved structure now implemented in the EF model. Exact current SQL types, nullability, constraints and migration details are in [database.md](database.md). Its presence does not mean every business workflow is implemented.
 
 | № | Table | Target fields |
 | --- | --- | --- |
@@ -47,14 +47,14 @@ The table describes the target. Preserved names do not mean preserving old produ
 | 17 | `OrderStatusHistory` | `Id`, `OrderId`, `FromStatus`, `ToStatus`, `ChangedByUserId`, `ChangedAtUtc`, `Reason` |
 | 18 | `Payment` | `Id`, `OrderId`, `Method`, `Status`, `Amount`, `CurrencyCode`, `CollectedAtUtc`, `CollectedByUserId`, `RowVersion` |
 | 19 | `Delivery` | `Id`, `OrderId`, `CourierId`, `DeliveryAreaId`, `Status`, `CreatedAtUtc`, `AssignedAtUtc`, `PickedUpAtUtc`, `DeliveredAtUtc`, `RowVersion` |
-| 20 | `DeliveryAssignmentHistory` | `Id`, `DeliveryId`, `CourierId`, `AssignedAtUtc`, `ReleasedAtUtc`, `ReleaseReason` |
+| 20 | `DeliveryAssignmentHistory` | `Id`, `DeliveryId`, `CourierId`, `AssignedAtUtc`, `ReleasedAtUtc`, `ReleaseReason`, `AssignedByUserId`, `ReleasedByUserId` |
 | 21 | `DeliveryStatusHistory` | `Id`, `DeliveryId`, `FromStatus`, `ToStatus`, `ChangedByUserId`, `ChangedAtUtc`, `Reason` |
 
 `OrderDeliveryAddress.Building` and the other historical address fields are preserved for reading old snapshots, even though there is no separate Building field in the form/CustomerAddress. Submitted addresses are not changed when a customer address is removed.
 
 `OrderItem.UnitPrice` is the portion price for new orders; `LineTotal = UnitPrice * Quantity`. No automatic conversion of historical variants/options to a new unit price. Old snapshots and texts are preserved through separately approved transfer, transitional reading, or archive.
 
-`DeliveryAssignmentHistory` needs actors for claiming and release. The current table has no separate actor FK for each action; the required technical addition is described in the migration design, including unknown legacy actors. CourierId is not assumed to be the actor of an administrative release.
+`DeliveryAssignmentHistory` includes nullable `AssignedByUserId` and `ReleasedByUserId` actor FKs. Unknown legacy actors are not invented; release-actor consistency is constrained. CourierId is not assumed to be the actor of an administrative release. See the migration design for the preserved legacy-data boundary.
 
 ## Relationships and constraints
 
@@ -65,7 +65,7 @@ The table describes the target. Preserved names do not mean preserving old produ
 - Area join tables retain their composite keys. NONCLUSTERED settings for long Identity keys are not mechanically removed.
 - `MenuCategory.RestaurantId → Restaurant.Id`; unique NormalizedName within the restaurant. No separate Menu table.
 - `Dish.MenuCategoryId → MenuCategory.Id`; Price and PortionText replace variants. The image is a URL; allergens are text in Description.
-- `Cart.UserId` is unique; RestaurantId may be NULL for an empty cart. `CartItem → Cart, Dish`; integer Quantity 1..99. All line items are from the cart's restaurant, checked in the service.
+- `Cart.UserId` is unique; RestaurantId may be NULL for an empty cart. `CartItem → Cart, Dish`; integer Quantity 1..99. All line items must be from the cart's restaurant; enforcement belongs to the future cart/checkout service, not an implemented workflow.
 - `Order → Customer, Restaurant`; OrderNumber and CheckoutToken are unique. Hash protection, snapshots, amounts, currency, and RowVersion are preserved.
 - `OrderDeliveryAddress.OrderId` is PK/FK; retains recipient, area, and address as a snapshot. No FK to CustomerAddress.
 - `OrderItem → Order, Dish`; retains a copy of the name and price. A used dish is deactivated rather than deleted.
@@ -78,7 +78,7 @@ New input values follow approved Q4: first/last name 2–50, restaurant/dish nam
 
 ## What is removed from the target model
 
-City, RestaurantStaff, RestaurantScheduleException, RestaurantScheduleExceptionPeriod, CuisineType, RestaurantCuisineType, Menu, DishVariant, DishOptionGroup, DishOption, Allergen, DishAllergen, DishOptionAllergen, CartItemOption, OrderItemOption, Review, ReviewReply, SupportTicket, SupportTicketMessage, Notification, and AuditLog: 21 of the current 42 business tables in total.
+City, RestaurantStaff, RestaurantScheduleException, RestaurantScheduleExceptionPeriod, CuisineType, RestaurantCuisineType, Menu, DishVariant, DishOptionGroup, DishOption, Allergen, DishAllergen, DishOptionAllergen, CartItemOption, OrderItemOption, Review, ReviewReply, SupportTicket, SupportTicketMessage, Notification, and AuditLog: 21 of the original 42 business tables in total. They are absent from the current EF model; migration guards still prevent unapproved loss of populated legacy data.
 
 The minimum amount, fees by area, separate ETA fields, ClosesNextDay, customer Label/IsDefault/Building, and notes on individual cart/order items are removed for the new model. Removal of legacy columns/tables follows an approved retention plan, not this list alone.
 
@@ -87,6 +87,8 @@ The minimum amount, fees by area, separate ETA fields, ClosesNextDay, customer L
 There is no agreed handling for already submitted but unaccepted “Нова” orders with a suspended restaurant or requested/final blocking of the owner. Q7 permits completion only of already accepted orders. The clarification is in the [specification](project-specification.md); no automatic cancellation, status, or permissions are added by assumption. It does not change the approved table list but is resolved before the corresponding implementation.
 
 ## Specific next task for Codex — technical design, no DB changes
+
+**Historical assignment:** the technical design and guarded migrations have since been implemented. The original instructions below are retained for traceability, not as the next pending task or authority to repeat them.
 
 Work on a suitable separate branch and preserve user changes. Read AGENTS, the specification, this model, the current schema, and the migration plan.
 

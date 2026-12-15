@@ -2,9 +2,9 @@
 
 ## Status and governing documents
 
-This is a proposal for a visual system and layout of the future interface, prepared on 28.11.2026. It is not an implemented interface or an already approved specific layout. The colors, dimensions, breakpoints, and compositions below are design proposals for review before separately assigned implementation.
+This visual-system proposal was prepared on 28.11.2026. Through PR #14, the authentication, restaurant application/Admin review, owner/menu management and address-first public catalog screens use this visual direction. Other screen compositions remain proposals for separately assigned work, not approved or implemented layouts merely because they appear here. The original colors, dimensions and design choices are preserved.
 
-Features, permissions, fields, and constraints are defined by the [specification](project-specification.md), including subsequent decisions Q1–Q7 and the remaining clarification for unaccepted “Нови” orders. This document does not change them. The [architecture](architecture.md) defines code separation; the [development plan](development-plan.md) defines dependencies. The [target model](database-target-model.md) and [database plan](database-change-plan.md) are future structure and transfer; [database.md](database.md) and the [ER diagrams](database-diagram.md) describe the current schema. An existing table does not authorize an additional screen. [Deferred features](future-improvements.md) remain outside the initial version.
+Features, permissions, fields, and constraints are defined by the [specification](project-specification.md), including subsequent decisions Q1–Q7 and the remaining clarification for unaccepted “Нови” orders. This document does not change them. The [architecture](architecture.md) defines code separation; the [development plan](development-plan.md) defines dependencies. The [target model](database-target-model.md) and [database plan](database-change-plan.md) record the implemented structure and historical transfer decisions; [database.md](database.md) and the [ER diagrams](database-diagram.md) describe the current schema. An existing table does not authorize an additional screen. [Deferred features](future-improvements.md) remain outside the initial version.
 
 ## Source, adaptation, and attribution
 
@@ -224,6 +224,6 @@ The remaining clarification for unaccepted “Нови” orders during suspensi
 
 ## Verification and future visual acceptance
 
-This documentation task checks consistency with the specification, internal file links, attribution/license references, and whitespace. No build, tests, DB connection, or UI changes are performed.
+This documentation update checks implementation-status wording, consistency, links and whitespace only. Prior visual checks are historical evidence, not a new browser verification in this task. No build, tests, DB connection or UI changes are performed.
 
-During separately assigned implementation, check: Cyrillic with “Поръчка, Щъркел, ѝ, 12,50 EUR”; actual contrast in all states; keyboard-only operation and visible unobscured focus; announcing errors with assistive technology; layout at 320, 375, 768, 1024, and 1440 px and text enlargement to 200%; long names/addresses, empty data, and broken images; all restrictions on roles, states, and personal data. These are future criteria, not performed browser or functional checks.
+During separately assigned implementation, check: Cyrillic with “Поръчка, Щъркел, ѝ, 12,50 EUR”; actual contrast in all states; keyboard-only operation and visible unobscured focus; announcing errors with assistive technology; layout at 320, 375, 768, 1024, and 1440 px and text enlargement to 200%; long names/addresses, empty data, and broken images; all restrictions on roles, states, and personal data. These remain acceptance checks for the relevant implementation/review; this documentation update does not claim that every criterion has been verified.
