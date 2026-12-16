@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using DishDrop.Core.DTOs.Restaurants;
 
 namespace DishDrop.Web.Models.Restaurants

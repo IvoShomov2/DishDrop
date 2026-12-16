@@ -1,4 +1,3 @@
-using System.Data;
 using DishDrop.Data.Entities;
 using DishDrop.Data.Enums;
 using Microsoft.AspNetCore.Identity;
@@ -34,7 +33,7 @@ namespace DishDrop.Data.Seeding
 
         public async Task SeedAsync(bool includeDemo, string? demoPassword, CancellationToken ct = default)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
             await SeedRolesAsync(ct);
             foreach (var name in Districts)
             {

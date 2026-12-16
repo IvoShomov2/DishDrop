@@ -49,10 +49,7 @@ namespace DishDrop.Web.Controllers
             {
                 return Forbid();
             }
-            var form = new MenuCategoryFormModel
-            {
-                RestaurantVersion = menu.RowVersion
-            };
+            var form = new MenuCategoryFormModel();
             return View("CategoryForm", form);
         }
 
@@ -82,7 +79,7 @@ namespace DishDrop.Web.Controllers
                     DisplayOrder = form.DisplayOrder,
                     IsActive = form.IsActive
                 };
-                var result = await menuService.CreateCategoryAsync(ownerId, form.RestaurantVersion, input);
+                var result = await menuService.CreateCategoryAsync(ownerId, input);
                 if (result.Succeeded)
                 {
                     TempData["MenuSuccess"] = "Категорията е запазена.";
@@ -113,7 +110,6 @@ namespace DishDrop.Web.Controllers
             }
             var form = new MenuCategoryFormModel
             {
-                RestaurantVersion = menu.RowVersion,
                 Name = category.Name,
                 DisplayOrder = category.DisplayOrder,
                 IsActive = category.IsActive
@@ -152,7 +148,7 @@ namespace DishDrop.Web.Controllers
                     DisplayOrder = form.DisplayOrder,
                     IsActive = form.IsActive
                 };
-                var result = await menuService.EditCategoryAsync(ownerId, id, form.RestaurantVersion, input);
+                var result = await menuService.EditCategoryAsync(ownerId, id, input);
                 if (result.Succeeded)
                 {
                     TempData["MenuSuccess"] = "Категорията е запазена.";
@@ -396,7 +392,8 @@ namespace DishDrop.Web.Controllers
 
         [HttpPost("Categories/{id:int}/Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteCategory(int id, string rowVersion)
+        [ActionName(nameof(DeleteCategory))]
+        public async Task<IActionResult> DeleteCategoryConfirmed(int id)
         {
             var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (ownerId == null)
@@ -413,13 +410,9 @@ namespace DishDrop.Web.Controllers
             {
                 return NotFound();
             }
-            if (string.IsNullOrEmpty(rowVersion))
-            {
-                ModelState.AddModelError("", "Презаредете страницата и опитайте отново.");
-            }
             if (ModelState.IsValid)
             {
-                var result = await menuService.DeleteCategoryAsync(ownerId, id, rowVersion);
+                var result = await menuService.DeleteCategoryAsync(ownerId, id);
                 if (result.Succeeded)
                 {
                     TempData["MenuSuccess"] = "Категорията е изтрита.";
@@ -589,7 +582,13 @@ namespace DishDrop.Web.Controllers
             form.Categories.Clear();
             foreach (var category in menu.Categories)
             {
-                form.Categories.Add(new SelectListItem(category.Name + (category.IsActive ? "" : " (неактивна)"), category.Id.ToString()));
+                var name = category.Name;
+                if (!category.IsActive)
+                {
+                    name += " (неактивна)";
+                }
+
+                form.Categories.Add(new SelectListItem(name, category.Id.ToString()));
             }
         }
     }

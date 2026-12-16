@@ -1,54 +1,71 @@
 <!DOCTYPE html>
 <html lang="bg">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] — DishDrop</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/DishDrop.Web.styles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/public-catalog.css" asp-append-version="true" />
-    @await RenderSectionAsync("Styles", required: false)
-</head>
-<body class="dishdrop-site">
-    <a class="skip-link" href="#main-content">Към съдържанието</a>
-    <header class="site-header">
-        <div class="site-header-inner">
-            <a class="dishdrop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="DishDrop — начало"><span class="brand-mark" aria-hidden="true">d<span></span></span><span>Dish<span class="brand-accent">Drop</span></span></a>
-            <nav class="site-navigation" aria-label="Основна навигация">
-                <ul class="site-links">
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <li><a asp-area="Admin" asp-controller="RestaurantApplications" asp-action="Index">Кандидатури за ресторанти</a></li>
-                    }
-                    else
-                    {
-                        <li><a asp-area="" asp-controller="RestaurantCatalog" asp-action="Index">Ресторанти</a></li>
-                        @if (User.IsInRole("Restaurant") && !User.IsInRole("Courier"))
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>@ViewData["Title"] — DishDrop</title>
+        <script type="importmap"></script>
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/DishDrop.Web.styles.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/public-catalog.css" asp-append-version="true" />
+        @await RenderSectionAsync("Styles", required: false)
+    </head>
+    <body class="dishdrop-site">
+        <a class="skip-link" href="#main-content">Към съдържанието</a>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <a class="dishdrop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="DishDrop — начало"><span class="brand-mark" aria-hidden="true">d<span></span></span><span>Dish<span class="brand-accent">Drop</span></span></a>
+                <nav class="site-navigation" aria-label="Основна навигация">
+                    <ul class="site-links">
+                        @if (User.IsInRole("Admin"))
                         {
-                            <li><a asp-area="" asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a></li>
-                            @await Component.InvokeAsync("OwnerMenuNavigation")
+                            <li>
+                                <a asp-area="Admin" asp-controller="RestaurantApplications" asp-action="Index">Кандидатури за ресторанти</a>
+                            </li>
                         }
-                        @if (User.IsInRole("Customer") && !User.IsInRole("Courier"))
+                        else
                         {
-                            <li><a asp-area="" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант</a></li>
+                            <li>
+                                <a asp-area="" asp-controller="RestaurantCatalog" asp-action="Index">Ресторанти</a>
+                            </li>
+                            @if (User.IsInRole("Restaurant") && !User.IsInRole("Courier"))
+                            {
+                                <li>
+                                    <a asp-area="" asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a>
+                                </li>
+                                @await Component.InvokeAsync("OwnerMenuNavigation")
+                            }
+                            @if (User.IsInRole("Customer") && !User.IsInRole("Courier"))
+                            {
+                                <li>
+                                    <a asp-area="" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант</a>
+                                </li>
+                            }
                         }
-                    }
-                </ul>
-                <partial name="_LoginPartial" />
-            </nav>
-        </div>
-    </header>
-    <main id="main-content" class="site-main" tabindex="-1">
-        <div class="container">@RenderBody()</div>
-    </main>
-    <footer class="site-footer">
-        <div class="site-footer-inner"><div><a class="footer-brand" asp-area="" asp-controller="Home" asp-action="Index">DishDrop</a><p>Храна от ресторантите на София.</p></div><div class="footer-links"><a asp-area="" asp-controller="Home" asp-action="Privacy">Поверителност</a><span>© 2026 DishDrop</span></div></div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-</body>
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </nav>
+            </div>
+        </header>
+        <main id="main-content" class="site-main" tabindex="-1">
+            <div class="container">@RenderBody()</div>
+        </main>
+        <footer class="site-footer">
+            <div class="site-footer-inner">
+                <div>
+                    <a class="footer-brand" asp-area="" asp-controller="Home" asp-action="Index">DishDrop</a>
+                    <p>Храна от ресторантите на София.</p>
+                </div>
+                <div class="footer-links">
+                    <a asp-area="" asp-controller="Home" asp-action="Privacy">Поверителност</a>
+                    <span>© 2026 DishDrop</span>
+                </div>
+            </div>
+        </footer>
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
 </html>

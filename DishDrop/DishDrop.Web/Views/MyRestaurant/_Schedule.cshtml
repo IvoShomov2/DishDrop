@@ -12,7 +12,6 @@
     <!-- Hidden day-off times must not block submission; working-day rules are checked on the server. -->
     <form asp-action="Schedule" method="post" novalidate>
         <input asp-for="Schedule.RestaurantId" type="hidden" />
-        <input asp-for="Schedule.RowVersion" type="hidden" />
         <fieldset disabled="@(!canEdit)" aria-describedby="schedule-help">
             <legend class="visually-hidden">Седмично работно време</legend>
             <div class="week-grid">

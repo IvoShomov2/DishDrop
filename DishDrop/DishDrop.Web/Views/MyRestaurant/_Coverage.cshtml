@@ -10,7 +10,6 @@
     </div>
     <form asp-action="Coverage" method="post">
         <input asp-for="Coverage.RestaurantId" type="hidden" />
-        <input asp-for="Coverage.RowVersion" type="hidden" />
         <fieldset disabled="@(!canEdit)" aria-describedby="coverage-help">
             <legend class="visually-hidden">Активни райони за доставка</legend>
             @if (!Model.Details.Districts.Any(d => d.IsActive))

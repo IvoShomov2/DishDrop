@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DishDrop.Core.Services.Accounts
@@ -27,7 +26,11 @@ namespace DishDrop.Core.Services.Accounts
             lastName = lastName?.Trim() ?? "";
             email = email?.Trim() ?? "";
             var errors = new List<string>();
-            if (firstName.Length < 2 || firstName.Length > 50 || lastName.Length < 2 || lastName.Length > 50)
+            var validFirstName = firstName.Length >= 2
+                && firstName.Length <= DataConstants.ApplicationUser.FirstNameMaxLength;
+            var validLastName = lastName.Length >= 2
+                && lastName.Length <= DataConstants.ApplicationUser.LastNameMaxLength;
+            if (!validFirstName || !validLastName)
             {
                 errors.Add("Името и фамилията трябва да са между 2 и 50 знака.");
             }
@@ -91,7 +94,7 @@ namespace DishDrop.Core.Services.Accounts
                 if (!result.Succeeded)
                 {
                     await transaction.RollbackAsync();
-                    db.ChangeTracker.Clear();
+
                     var registrationErrors = new List<string>();
                     foreach (var error in result.Errors)
                     {
@@ -109,53 +112,10 @@ namespace DishDrop.Core.Services.Accounts
                 await transaction.CommitAsync();
                 return new AccountRegistrationResultDto(user.Id, Array.Empty<string>());
             }
-            catch (DbUpdateException exception) when (IsDuplicateEmail(exception))
+            catch (DbUpdateException)
             {
-                // The transaction has been disposed before entering this catch.
-                db.ChangeTracker.Clear();
-                return new AccountRegistrationResultDto(null, new[] { "Този имейл адрес вече е регистриран." });
+                return new AccountRegistrationResultDto(null, new[] { "Регистрацията не е запазена. Проверете данните и опитайте отново." });
             }
-            catch (Exception exception) when (IsDeadlock(exception))
-            {
-                // SQL Server rolls back the victim transaction; disposal above also
-                // ensures no uncommitted account/membership can survive this response.
-                db.ChangeTracker.Clear();
-                return new AccountRegistrationResultDto(null, new[] { "Възникна едновременна регистрация. Опитайте отново." });
-            }
-        }
-
-        private static bool IsDeadlock(Exception exception)
-        {
-            for (Exception? error = exception; error != null; error = error.InnerException)
-            {
-                if (error is SqlException sql && sql.Number == 1205)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool IsDuplicateEmail(DbUpdateException exception)
-        {
-            if (exception.InnerException is not SqlException sql)
-            {
-                return false;
-            }
-
-            foreach (SqlError error in sql.Errors)
-            {
-                if (error.Number != 2601 && error.Number != 2627)
-                {
-                    continue;
-                }
-                if (error.Message.Contains("EmailIndex", StringComparison.Ordinal)
-                    || error.Message.Contains("UserNameIndex", StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 }

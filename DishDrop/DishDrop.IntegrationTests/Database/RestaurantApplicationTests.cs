@@ -239,6 +239,11 @@ namespace DishDrop.IntegrationTests.Database
             var result = await scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>()
                 .ApproveApplicationAsync("admin", 1, version, "Valid approval");
             Assert.False(result.Succeeded);
+            var current = (await scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>()
+                .AdminDetailsAsync("admin", 1))!;
+            Assert.Equal(ApprovalStatus.Pending, current.Status);
+            Assert.Single(current.History);
+            Assert.Equal(version, current.RowVersion);
             await using var read = database.Context();
             Assert.Equal(ApprovalStatus.Pending, (await read.Restaurants.SingleAsync()).ApprovalStatus);
             Assert.Equal(version, Convert.ToBase64String((await read.Restaurants.SingleAsync()).RowVersion));
@@ -330,7 +335,7 @@ namespace DishDrop.IntegrationTests.Database
         }
 
         [Fact]
-        public async Task ReusedServiceScope_RefreshesAccountEligibilityInsideTheReviewTransaction()
+        public async Task FreshServiceScope_ChecksAccountEligibilityBeforeReview()
         {
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var factory = new TestApplicationFactory(database.ConnectionString);
@@ -344,10 +349,57 @@ namespace DishDrop.IntegrationTests.Database
                 (await db.Users.SingleAsync(u => u.Id == "customer")).IsActive = false;
                 await db.SaveChangesAsync();
             }
-            Assert.False((await service.ApproveApplicationAsync("admin", details.Id, details.RowVersion, "Valid review")).Succeeded);
+            await using var reviewScope = factory.Services.CreateAsyncScope();
+            var reviewer = reviewScope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
+            Assert.False((await reviewer.ApproveApplicationAsync("admin", details.Id, details.RowVersion, "Valid review")).Succeeded);
             await using var read = database.Context();
             Assert.Equal(ApprovalStatus.Pending, (await read.Restaurants.SingleAsync()).ApprovalStatus);
             Assert.Single(await read.RestaurantApprovalHistories.ToListAsync());
+        }
+
+
+        [Fact]
+        public async Task InvalidApplicationVersions_DoNotChangeStatusHistoryOrRoles()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            Assert.True((await SubmitAsync(factory)).Succeeded);
+            foreach (var version in new[] { null, "", " ", "%%%", "AA==", "AAAAAAAAAA==", "AAAAAAAAAAAA" })
+            {
+                await using (var scope = factory.Services.CreateAsyncScope())
+                {
+                    var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
+                    Assert.False((await service.ApproveApplicationAsync("admin", 1, version!, "Valid approval")).Succeeded);
+                }
+                await using (var scope = factory.Services.CreateAsyncScope())
+                {
+                    var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
+                    Assert.False((await service.RejectApplicationAsync("admin", 1, version!, "Valid rejection")).Succeeded);
+                }
+            }
+            await using (var read = database.Context())
+            {
+                Assert.Equal(ApprovalStatus.Pending, (await read.Restaurants.SingleAsync()).ApprovalStatus);
+                Assert.Single(await read.RestaurantApprovalHistories.ToListAsync());
+                var roleId = (await read.Roles.SingleAsync(role => role.Name == RoleNames.Restaurant)).Id;
+                Assert.False(await read.UserRoles.AnyAsync(role => role.UserId == "customer" && role.RoleId == roleId));
+            }
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
+                var pending = (await service.AdminDetailsAsync("admin", 1))!;
+                Assert.True((await service.RejectApplicationAsync("admin", 1, pending.RowVersion, "Valid rejection")).Succeeded);
+            }
+            foreach (var version in new[] { null, "", " ", "%%%", "AA==", "AAAAAAAAAA==", "AAAAAAAAAAAA" })
+            {
+                await using var scope = factory.Services.CreateAsyncScope();
+                var service = scope.ServiceProvider.GetRequiredService<IRestaurantApplicationService>();
+                Assert.False((await service.ResubmitApplicationAsync("customer", 1, version!, Data())).Succeeded);
+            }
+            await using var finalRead = database.Context();
+            Assert.Equal(ApprovalStatus.Rejected, (await finalRead.Restaurants.SingleAsync()).ApprovalStatus);
+            Assert.Equal(2, await finalRead.RestaurantApprovalHistories.CountAsync());
         }
 
         private static RestaurantApplicationInputDto Data()
