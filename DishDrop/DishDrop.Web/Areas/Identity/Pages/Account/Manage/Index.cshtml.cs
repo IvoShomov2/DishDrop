@@ -1,83 +1,91 @@
-using DishDrop.Data.Entities;
+using System.Security.Claims;
+using DishDrop.Core.Services.Accounts;
 using DishDrop.Web.Models.Accounts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace DishDrop.Web.Areas.Identity.Pages.Account.Manage
 {
     [Authorize]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public class IndexModel : PageModel
     {
-        private readonly UserManager<ApplicationUser> users;
-        private readonly SignInManager<ApplicationUser> signIn;
+        private readonly IAccountService accounts;
 
-        public IndexModel(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn)
+        public IndexModel(IAccountService accounts)
         {
-            this.users = users;
-            this.signIn = signIn;
+            this.accounts = accounts;
         }
 
         [BindProperty]
         public ProfileFormModel Input { get; set; } = new ProfileFormModel();
+
+        public string Email { get; set; } = "";
+
+        public bool CanManageAddresses { get; set; }
 
         [TempData]
         public string? StatusMessage { get; set; }
 
         public async Task<IActionResult> OnGetAsync()
         {
-            var user = await users.GetUserAsync(User);
-            if (user == null)
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
             {
-                return NotFound();
+                return Challenge();
             }
+            var profile = await accounts.GetProfileAsync(userId);
+            if (profile == null)
+            {
+                return Forbid();
+            }
+            Email = profile.Email;
+            CanManageAddresses = await accounts.IsEligibleCustomerAsync(userId);
             Input = new ProfileFormModel
             {
-                FirstName = user.FirstName,
-                LastName = user.LastName,
-                PhoneNumber = user.PhoneNumber
+                FirstName = profile.FirstName,
+                LastName = profile.LastName,
+                PhoneNumber = profile.PhoneNumber
             };
             return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var user = await users.GetUserAsync(User);
-            if (user == null)
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
             {
-                return NotFound();
+                return Challenge();
             }
+            var profile = await accounts.GetProfileAsync(userId);
+            if (profile == null)
+            {
+                return Forbid();
+            }
+            Email = profile.Email;
+            CanManageAddresses = await accounts.IsEligibleCustomerAsync(userId);
+            Input.FirstName = Input.FirstName?.Trim() ?? "";
+            Input.LastName = Input.LastName?.Trim() ?? "";
+            Input.PhoneNumber = string.IsNullOrWhiteSpace(Input.PhoneNumber) ? null : Input.PhoneNumber.Trim();
+            ModelState.Remove("Input.FirstName");
+            ModelState.Remove("Input.LastName");
+            ModelState.Remove("Input.PhoneNumber");
+            TryValidateModel(Input, nameof(Input));
             if (!ModelState.IsValid)
             {
                 return Page();
             }
-
-            user.FirstName = Input.FirstName.Trim();
-            user.LastName = Input.LastName.Trim();
-            if (user.FirstName.Length == 0 || user.LastName.Length == 0)
+            var errors = await accounts.UpdateProfileAsync(userId, Input.FirstName, Input.LastName, Input.PhoneNumber);
+            if (errors.Count > 0)
             {
-                ModelState.AddModelError("", "First and last name are required.");
-                return Page();
-            }
-            if (user.PhoneNumber != Input.PhoneNumber)
-            {
-                user.PhoneNumber = Input.PhoneNumber;
-                user.PhoneNumberConfirmed = false;
-            }
-
-            var result = await users.UpdateAsync(user);
-            if (!result.Succeeded)
-            {
-                foreach (var error in result.Errors)
+                foreach (var error in errors)
                 {
-                    ModelState.AddModelError("", error.Description);
+                    ModelState.AddModelError("", error);
                 }
                 return Page();
             }
-
-            await signIn.RefreshSignInAsync(user);
-            StatusMessage = "Your profile has been updated.";
+            StatusMessage = "Промените в профила са запазени.";
             return RedirectToPage();
         }
     }

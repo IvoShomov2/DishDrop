@@ -1,0 +1,62 @@
+/* Profile and saved addresses share DishDrop's existing public controls and colors. */
+.account-workspace { max-width: 75rem; margin: 2.5rem auto 4rem; overflow-wrap: anywhere; }
+.account-narrow { max-width: 46rem; }
+.account-heading { margin: 0 0 1.75rem; }
+.account-heading h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; font-weight: 750; letter-spacing: -.035em; margin: .5rem 0 .75rem; }
+.account-heading p:not(.eyebrow), .account-section-heading p, .account-tip p { color: #475569; }
+.account-heading-row { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.account-tabs { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem; margin-bottom: 2rem; background: #fff; border: 1px solid #E2E8F0; border-radius: 1rem; width: fit-content; max-width: 100%; }
+.account-tabs a { padding: .7rem 1rem; color: #475569; border-radius: .6rem; text-decoration: none; font-weight: 650; }
+.account-tabs a:hover { background: #F8FAFC; color: #B91C1C; }
+.account-tabs a[aria-current] { color: #991B1B; background: #FEF2F2; }
+.account-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+.account-panel { background: #fff; border: 1px solid #E2E8F0; border-radius: 1.25rem; padding: clamp(1.25rem, 3vw, 2rem); box-shadow: 0 4px 18px rgba(15,23,42,.035); min-width: 0; }
+.account-panel h2 { font-size: 1.35rem; font-weight: 700; }
+.account-section-heading { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem; }
+.account-section-heading h2, .account-section-heading p { margin: 0 0 .25rem; }
+.account-icon { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; flex-shrink: 0; border-radius: .9rem; color: #B91C1C; background: #FEF2F2; font-size: 1.5rem; }
+.account-aside { display: grid; gap: 1.5rem; }
+.account-tip .account-icon { margin-bottom: 1rem; }
+.account-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+.account-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.account-success, .account-warning { padding: 1rem 1.25rem; border-radius: .85rem; margin: 0 0 1.5rem; }
+.account-success { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+.account-warning { background: #FEF3C7; color: #92400E; }
+.account-panel input[readonly] { background: #F1F5F9; color: #475569; }
+.account-empty { text-align: center; padding: 3rem 1.5rem; }
+.account-empty .account-icon { margin-bottom: 1.25rem; width: 4rem; height: 4rem; }
+.account-empty p { max-width: 30rem; margin: .75rem auto 1.5rem; color: #475569; }
+.account-empty .text-link { display: block; margin-top: 1.25rem; }
+.address-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem; }
+.address-card { display: flex; flex-direction: column; }
+.address-district { color: #B91C1C; font-weight: 650; margin-bottom: .75rem; }
+.address-street { line-height: 1.4; margin-bottom: 1.25rem; overflow-wrap: anywhere; }
+.address-details { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.address-details dt { font-weight: 400; color: #475569; font-size: .875rem; }
+.address-details dd { font-weight: 650; margin: .25rem 0 0; }
+.address-instructions { padding: .85rem 1rem; border-radius: .75rem; background: #F8FAFC; color: #475569; white-space: pre-wrap; }
+.address-card-actions { margin-top: auto; padding-top: 1rem; border-top: 1px solid #E2E8F0; }
+.address-delete-link { color: #991B1B; text-decoration: underline; }
+.address-optional { border: 0; padding: 0; margin: .5rem 0 1.5rem; min-width: 0; }
+.address-optional legend { font-size: 1rem; font-weight: 650; margin: .25rem 0 1rem; }
+.address-optional legend span { color: #475569; font-weight: 400; }
+.address-small-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.saved-location-section { margin: 1.5rem 0 3rem; }
+.saved-location-section .address-grid { margin: 1.5rem 0; }
+.saved-location-section .address-card form { margin-top: auto; padding-top: 1rem; }
+.account-workspace :focus-visible, .saved-location-section :focus-visible { outline: 3px solid #1D4ED8; outline-offset: 3px; }
+@media (max-width: 767px) {
+    .account-workspace { margin-top: 1.5rem; }
+    .account-layout, .address-grid { grid-template-columns: minmax(0,1fr); }
+    .account-heading-row { align-items: stretch; }
+    .account-heading-row > .action-primary { width: 100%; }
+    .account-tabs { width: 100%; }
+    .account-tabs a { padding: .65rem .75rem; }
+}
+@media (max-width: 420px) {
+    .account-form-grid { grid-template-columns: minmax(0,1fr); gap: 0; }
+    .account-actions { align-items: stretch; flex-direction: column; }
+    .account-actions .action-primary, .account-actions .action-secondary, .address-card button { width: 100%; }
+}
+
+.account-heading .eyebrow { color: #B91C1C; font-size: .8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .5rem; }

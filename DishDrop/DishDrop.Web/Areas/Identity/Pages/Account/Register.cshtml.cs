@@ -59,6 +59,12 @@ namespace DishDrop.Web.Areas.Identity.Pages.Account
                 return Page();
             }
             var user = await users.FindByIdAsync(result.UserId!);
+            await HttpContext.Session.LoadAsync();
+            HttpContext.Session.Remove("Browsing.Street");
+            HttpContext.Session.Remove("Browsing.District");
+            HttpContext.Session.Remove("Browsing.SavedAddressId");
+            HttpContext.Session.Remove("Browsing.User");
+            await HttpContext.Session.CommitAsync();
             await signIn.SignInAsync(user!, false);
             return LocalRedirect(ReturnUrl);
         }
