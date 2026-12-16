@@ -1,11 +1,9 @@
 using DishDrop.Core.DTOs.Restaurants;
 using System.ComponentModel.DataAnnotations;
-using System.Data;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
 using DishDrop.Data.Enums;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DishDrop.Core.Services.Restaurants
@@ -105,23 +103,58 @@ namespace DishDrop.Core.Services.Restaurants
             data.PhoneNumber = data.PhoneNumber?.Trim() ?? "";
             data.ImageUrl = string.IsNullOrWhiteSpace(data.ImageUrl) ? null : data.ImageUrl.Trim();
 
-            var errors = new List<ValidationResult>();
-            var validFields = Validator.TryValidateObject(data, new ValidationContext(data), errors, true);
-            if (!validFields || data.DeliveryFee != decimal.Round(data.DeliveryFee ?? 0, 2) || !IsValidImageUrl(data.ImageUrl))
+            const string validationError = "Проверете полетата, телефона, адреса на снимката и таксата с до два десетични знака.";
+            if (data.Name.Length < 2 || data.Name.Length > DataConstants.Restaurant.NameMaxLength)
             {
-                return new RestaurantOperationResultDto(false, "Проверете полетата, телефона, адреса на снимката и таксата с до два десетични знака.");
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            if (data.Description.Length < 10 || data.Description.Length > DataConstants.Restaurant.DescriptionMaxLength)
+            {
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            if (data.Address.Length == 0 || data.Address.Length > DataConstants.Restaurant.AddressMaxLength)
+            {
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            if (data.PhoneNumber.Length == 0 || data.PhoneNumber.Length > DataConstants.Restaurant.PhoneNumberMaxLength)
+            {
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            var phoneRule = new RegularExpressionAttribute(@"^\+?(?:[ -]*[0-9]){7,15}[ -]*$");
+            if (!phoneRule.IsValid(data.PhoneNumber))
+            {
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            if (data.DeliveryAreaId < 1 || !data.DeliveryFee.HasValue)
+            {
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            var fee = data.DeliveryFee.Value;
+            if (fee < 0 || fee > 99.99m || fee != decimal.Round(fee, 2))
+            {
+                return new RestaurantOperationResultDto(false, validationError);
+            }
+
+            if (data.ImageUrl?.Length > DataConstants.Restaurant.ImagePathMaxLength || !IsValidImageUrl(data.ImageUrl))
+            {
+                return new RestaurantOperationResultDto(false, validationError);
             }
 
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-                var user = await LoadOwnerForUpdateAsync(ownerId);
+                var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
                     return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
                 }
 
-                var restaurant = await LoadRestaurantForUpdateAsync(ownerId);
+                var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
                     return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
@@ -132,10 +165,16 @@ namespace DishDrop.Core.Services.Restaurants
                     return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
                 }
 
-                if (!MatchesRowVersion(restaurant, rowVersion))
+                if (string.IsNullOrWhiteSpace(rowVersion))
                 {
                     return new RestaurantOperationResultDto(false, Conflict);
                 }
+                var submittedVersion = Convert.FromBase64String(rowVersion);
+                if (submittedVersion.Length != 8)
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                db.Entry(restaurant).Property(item => item.RowVersion).OriginalValue = submittedVersion;
 
                 if (!await db.DeliveryAreas.AnyAsync(area => area.Id == data.DeliveryAreaId && area.IsActive))
                 {
@@ -150,26 +189,25 @@ namespace DishDrop.Core.Services.Restaurants
                 restaurant.ImagePath = data.ImageUrl;
                 restaurant.DeliveryFee = data.DeliveryFee!.Value;
 
-                // Force the parent UPDATE so every section save advances Restaurant.RowVersion,
-                // including schedule/coverage-only changes. Name itself is not changed by those saves.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsConcurrencyConflict(exception))
+            catch (FormatException)
             {
-                db.ChangeTracker.Clear();
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
                 return new RestaurantOperationResultDto(false, Conflict);
             }
             catch (DbUpdateException)
             {
-                db.ChangeTracker.Clear();
                 return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
-        public async Task<RestaurantOperationResultDto> SaveWeeklyScheduleAsync(string ownerId, int restaurantId, string rowVersion, IReadOnlyList<RestaurantWorkingDayDto> days)
+        public async Task<RestaurantOperationResultDto> SaveWeeklyScheduleAsync(string ownerId, int restaurantId, IReadOnlyList<RestaurantWorkingDayDto> days)
         {
             const string scheduleError = "Въведете седем различни дни с един интервал в рамките на деня или отбележете почивен ден. Отварянето трябва да е преди затварянето.";
             if (days == null || days.Count != 7)
@@ -177,13 +215,25 @@ namespace DishDrop.Core.Services.Restaurants
                 return new RestaurantOperationResultDto(false, scheduleError);
             }
 
-            var submittedDays = new HashSet<int>();
+            var submittedDays = new List<int>();
             foreach (var day in days)
             {
-                if (day == null || day.Day < 0 || day.Day > 6 || !submittedDays.Add(day.Day))
+                if (day == null)
                 {
                     return new RestaurantOperationResultDto(false, scheduleError);
                 }
+
+                if (day.Day < 0 || day.Day > 6)
+                {
+                    return new RestaurantOperationResultDto(false, scheduleError);
+                }
+
+                if (submittedDays.Contains(day.Day))
+                {
+                    return new RestaurantOperationResultDto(false, scheduleError);
+                }
+
+                submittedDays.Add(day.Day);
 
                 if (!day.DayOff)
                 {
@@ -196,14 +246,13 @@ namespace DishDrop.Core.Services.Restaurants
 
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-                var user = await LoadOwnerForUpdateAsync(ownerId);
+                var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
                     return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
                 }
 
-                var restaurant = await LoadRestaurantForUpdateAsync(ownerId);
+                var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
                     return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
@@ -212,11 +261,6 @@ namespace DishDrop.Core.Services.Restaurants
                 if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
                 {
                     return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
-                }
-
-                if (!MatchesRowVersion(restaurant, rowVersion))
-                {
-                    return new RestaurantOperationResultDto(false, Conflict);
                 }
 
                 var periods = await db.RestaurantWorkingPeriods.Where(period => period.RestaurantId == restaurant.Id).ToListAsync();
@@ -247,26 +291,21 @@ namespace DishDrop.Core.Services.Restaurants
                     }
                 }
 
-                // Force the parent UPDATE so every section save advances Restaurant.RowVersion,
-                // including schedule/coverage-only changes. Name itself is not changed by those saves.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsConcurrencyConflict(exception))
+            catch (DbUpdateConcurrencyException)
             {
-                db.ChangeTracker.Clear();
                 return new RestaurantOperationResultDto(false, Conflict);
             }
             catch (DbUpdateException)
             {
-                db.ChangeTracker.Clear();
                 return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
-        public async Task<RestaurantOperationResultDto> SaveDeliveryCoverageAsync(string ownerId, int restaurantId, string rowVersion, IReadOnlyList<int> districts)
+        public async Task<RestaurantOperationResultDto> SaveDeliveryCoverageAsync(string ownerId, int restaurantId, IReadOnlyList<int> districts)
         {
             if (districts == null || districts.Count == 0 || districts.Distinct().Count() != districts.Count)
             {
@@ -275,14 +314,13 @@ namespace DishDrop.Core.Services.Restaurants
 
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-                var user = await LoadOwnerForUpdateAsync(ownerId);
+                var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
                     return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
                 }
 
-                var restaurant = await LoadRestaurantForUpdateAsync(ownerId);
+                var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
                     return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
@@ -291,11 +329,6 @@ namespace DishDrop.Core.Services.Restaurants
                 if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
                 {
                     return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
-                }
-
-                if (!MatchesRowVersion(restaurant, rowVersion))
-                {
-                    return new RestaurantOperationResultDto(false, Conflict);
                 }
 
                 var activeDistrictCount = await db.DeliveryAreas.CountAsync(area => districts.Contains(area.Id) && area.IsActive);
@@ -323,21 +356,16 @@ namespace DishDrop.Core.Services.Restaurants
                     }
                 }
 
-                // Force the parent UPDATE so every section save advances Restaurant.RowVersion,
-                // including schedule/coverage-only changes. Name itself is not changed by those saves.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsConcurrencyConflict(exception))
+            catch (DbUpdateConcurrencyException)
             {
-                db.ChangeTracker.Clear();
                 return new RestaurantOperationResultDto(false, Conflict);
             }
             catch (DbUpdateException)
             {
-                db.ChangeTracker.Clear();
                 return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
@@ -346,14 +374,13 @@ namespace DishDrop.Core.Services.Restaurants
         {
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-                var user = await LoadOwnerForUpdateAsync(ownerId);
+                var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
                     return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
                 }
 
-                var restaurant = await LoadRestaurantForUpdateAsync(ownerId);
+                var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
                     return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
@@ -364,58 +391,36 @@ namespace DishDrop.Core.Services.Restaurants
                     return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
                 }
 
-                if (!MatchesRowVersion(restaurant, rowVersion))
+                if (string.IsNullOrWhiteSpace(rowVersion))
                 {
                     return new RestaurantOperationResultDto(false, Conflict);
                 }
+                var submittedVersion = Convert.FromBase64String(rowVersion);
+                if (submittedVersion.Length != 8)
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                db.Entry(restaurant).Property(item => item.RowVersion).OriginalValue = submittedVersion;
 
                 // This preference does not override schedule, coverage or checkout restrictions.
                 restaurant.IsAcceptingOrders = accepting;
 
-                // Force the parent UPDATE so every section save advances Restaurant.RowVersion,
-                // including schedule/coverage-only changes. Name itself is not changed by those saves.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsConcurrencyConflict(exception))
+            catch (FormatException)
             {
-                db.ChangeTracker.Clear();
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
                 return new RestaurantOperationResultDto(false, Conflict);
             }
             catch (DbUpdateException)
             {
-                db.ChangeTracker.Clear();
                 return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
-        }
-
-        // UPDLOCK serializes edits; the caller's Serializable transaction supplies range/hold protection.
-        private async Task<ApplicationUser?> LoadOwnerForUpdateAsync(string ownerId)
-        {
-            var user = await db.Users
-                .FromSqlInterpolated($"SELECT * FROM AspNetUsers WITH (UPDLOCK) WHERE Id={ownerId}")
-                .SingleOrDefaultAsync();
-            if (user != null)
-            {
-                await db.Entry(user).ReloadAsync();
-            }
-
-            return user;
-        }
-
-        private async Task<Restaurant?> LoadRestaurantForUpdateAsync(string ownerId)
-        {
-            var restaurant = await db.Restaurants
-                .FromSqlInterpolated($"SELECT * FROM Restaurant WITH (UPDLOCK) WHERE OwnerId={ownerId}")
-                .SingleOrDefaultAsync();
-            if (restaurant != null)
-            {
-                await db.Entry(restaurant).ReloadAsync();
-            }
-
-            return restaurant;
         }
 
         private async Task<bool> IsEligibleOwnerAsync(ApplicationUser user)
@@ -444,11 +449,6 @@ namespace DishDrop.Core.Services.Restaurants
             return true;
         }
 
-        private static bool MatchesRowVersion(Restaurant restaurant, string rowVersion)
-        {
-            return Convert.ToBase64String(restaurant.RowVersion) == rowVersion;
-        }
-
         private static bool IsValidImageUrl(string? value)
         {
             if (value == null)
@@ -464,22 +464,5 @@ namespace DishDrop.Core.Services.Restaurants
             return uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp;
         }
 
-        private static bool IsConcurrencyConflict(Exception exception)
-        {
-            if (exception is DbUpdateConcurrencyException)
-            {
-                return true;
-            }
-
-            for (Exception? error = exception; error != null; error = error.InnerException)
-            {
-                if (error is SqlException sql && sql.Number == 1205)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
     }
 }

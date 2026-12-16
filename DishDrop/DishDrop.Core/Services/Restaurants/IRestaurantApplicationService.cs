@@ -2,6 +2,7 @@ using DishDrop.Core.DTOs.Restaurants;
 
 namespace DishDrop.Core.Services.Restaurants
 {
+    // Use a fresh DI scope for each mutation; dispose the scope after a failed save.
     public interface IRestaurantApplicationService
     {
         Task<IReadOnlyList<DeliveryDistrictDto>> DistrictsAsync();

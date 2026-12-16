@@ -92,9 +92,13 @@ namespace DishDrop.Web.Areas.Admin.Controllers
                 ModelState.AddModelError("", result.Error!);
             }
             var current = await applications.AdminDetailsAsync(adminId, id);
+            if (current == null)
+            {
+                return NotFound();
+            }
             return View("Details", new RestaurantReviewViewModel
             {
-                Details = current!,
+                Details = current,
                 Review = form
             });
         }
@@ -125,9 +129,13 @@ namespace DishDrop.Web.Areas.Admin.Controllers
                 ModelState.AddModelError("", result.Error!);
             }
             var current = await applications.AdminDetailsAsync(adminId, id);
+            if (current == null)
+            {
+                return NotFound();
+            }
             return View("Details", new RestaurantReviewViewModel
             {
-                Details = current!,
+                Details = current,
                 Review = form
             });
         }

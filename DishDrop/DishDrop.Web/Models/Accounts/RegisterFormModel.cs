@@ -1,3 +1,4 @@
+using DishDrop.Data;
 using System.ComponentModel.DataAnnotations;
 
 namespace DishDrop.Web.Models.Accounts
@@ -5,12 +6,12 @@ namespace DishDrop.Web.Models.Accounts
     public class RegisterFormModel
     {
         [Required(ErrorMessage = "Въведете име.")]
-        [StringLength(50, MinimumLength = 2, ErrorMessage = "Името трябва да е между 2 и 50 знака.")]
+        [StringLength(DataConstants.ApplicationUser.FirstNameMaxLength, MinimumLength = 2, ErrorMessage = "Името трябва да е между 2 и 50 знака.")]
         [Display(Name = "Име")]
         public string FirstName { get; set; } = "";
 
         [Required(ErrorMessage = "Въведете фамилия.")]
-        [StringLength(50, MinimumLength = 2, ErrorMessage = "Фамилията трябва да е между 2 и 50 знака.")]
+        [StringLength(DataConstants.ApplicationUser.LastNameMaxLength, MinimumLength = 2, ErrorMessage = "Фамилията трябва да е между 2 и 50 знака.")]
         [Display(Name = "Фамилия")]
         public string LastName { get; set; } = "";
 

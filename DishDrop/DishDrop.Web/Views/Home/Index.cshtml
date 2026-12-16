@@ -1,34 +1,69 @@
 @model HomeViewModel
-@{ ViewData["Title"] = "Храна от ресторанти в София"; }
+@{
+    ViewData["Title"] = "Храна от ресторанти в София";
+}
 <div class="public-site">
     <section class="home-hero" aria-labelledby="home-title">
         <div class="hero-copy">
-            <p class="eyebrow"><span class="tiny-dot"></span> От ресторантите на София до вас</p>
+            <p class="eyebrow">
+                <span class="tiny-dot"></span> От ресторантите на София до вас</p>
             <h1 id="home-title">Любимата ти храна,<br class="hero-break" /> доставена до теб в София.</h1>
             <p class="hero-description">Открийте какво се готви наблизо. Изберете адрес и район, разгледайте ресторантите и намерете нещо вкусно.</p>
-            <a class="action-primary hero-action" asp-controller="RestaurantCatalog" asp-action="Location">Въведи адрес за доставка <span aria-hidden="true">↗</span></a>
+            <a class="action-primary hero-action" asp-controller="RestaurantCatalog" asp-action="Location">Въведи адрес за доставка <span aria-hidden="true">↗</span>
+            </a>
             <p class="hero-note">София · Избирате района сами</p>
         </div>
-        <div class="hero-art"><img src="~/images/food-bowl.svg" alt="" width="720" height="640" /><span class="hero-caption">Добрата храна започва с избор.</span></div>
+        <div class="hero-art">
+            <img src="~/images/food-bowl.svg" alt="" width="720" height="640" />
+            <span class="hero-caption">Добрата храна започва с избор.</span>
+        </div>
     </section>
     <section class="how-section" id="how-it-works" aria-labelledby="how-title">
-        <div class="section-heading"><p class="eyebrow">Лесно е да започнете</p><h2 id="how-title">Как работи DishDrop</h2><p>Малко вдъхновение за следващото ви хапване.</p></div>
+        <div class="section-heading">
+            <p class="eyebrow">Лесно е да започнете</p>
+            <h2 id="how-title">Как работи DishDrop</h2>
+            <p>Малко вдъхновение за следващото ви хапване.</p>
+        </div>
         <div class="how-grid">
-            <article><span class="step-number">01</span><h3>Посочете адрес</h3><p>Въведете улица и номер и изберете своя район в София.</p></article>
-            <article><span class="step-number">02</span><h3>Открийте ресторант</h3><p>Разгледайте ресторантите, които доставят до избрания район.</p></article>
-            <article><span class="step-number">03</span><h3>Разгледайте менюто</h3><p>Вижте ястията, порциите и цените и намерете своя следващ вкус.</p></article>
+            <article>
+                <span class="step-number">01</span>
+                <h3>Посочете адрес</h3>
+                <p>Въведете улица и номер и изберете своя район в София.</p>
+            </article>
+            <article>
+                <span class="step-number">02</span>
+                <h3>Открийте ресторант</h3>
+                <p>Разгледайте ресторантите, които доставят до избрания район.</p>
+            </article>
+            <article>
+                <span class="step-number">03</span>
+                <h3>Разгледайте менюто</h3>
+                <p>Вижте ястията, порциите и цените и намерете своя следващ вкус.</p>
+            </article>
         </div>
     </section>
     <section class="partner-section" aria-labelledby="partner-title">
-        <div class="section-heading"><p class="eyebrow">Да създаваме заедно</p><h2 id="partner-title">Имате място в DishDrop</h2></div>
+        <div class="section-heading">
+            <p class="eyebrow">Да създаваме заедно</p>
+            <h2 id="partner-title">Имате място в DishDrop</h2>
+        </div>
         <div class="partner-grid">
-            <article class="partner-card restaurant-partner"><span class="partner-symbol" aria-hidden="true">♨</span><h3>Вашата кухня. Нови гости.</h3><p>Имате ресторант в София? Представете го с кандидатура за партньорство.</p>
+            <article class="partner-card restaurant-partner">
+                <span class="partner-symbol" aria-hidden="true">♨</span>
+                <h3>Вашата кухня. Нови гости.</h3>
+                <p>Имате ресторант в София? Представете го с кандидатура за партньорство.</p>
                 @if (Model.ShowRestaurantApplication)
                 {
-                    <a class="action-secondary" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант <span aria-hidden="true">→</span></a>
+                    <a class="action-secondary" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант <span aria-hidden="true">→</span>
+                    </a>
                 }
             </article>
-            <article class="partner-card courier-partner"><span class="partner-symbol" aria-hidden="true">↗</span><span class="status-pill neutral">Предстои</span><h3>Следващата спирка: партньорство.</h3><p>Кандидатурите за доставчици все още не са отворени. Ще намерите тази възможност тук, когато е готова.</p></article>
+            <article class="partner-card courier-partner">
+                <span class="partner-symbol" aria-hidden="true">↗</span>
+                <span class="status-pill neutral">Предстои</span>
+                <h3>Следващата спирка: партньорство.</h3>
+                <p>Кандидатурите за доставчици все още не са отворени. Ще намерите тази възможност тук, когато е готова.</p>
+            </article>
         </div>
     </section>
 </div>

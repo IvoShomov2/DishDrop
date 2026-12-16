@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using DishDrop.Core.Services.Catalog;
+using DishDrop.Data;
 using DishDrop.Data.Entities;
 using DishDrop.Data.Enums;
 using Microsoft.AspNetCore.Hosting;
@@ -213,7 +214,9 @@ namespace DishDrop.IntegrationTests.Database
         {
             return factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             {
-                services.RemoveAll<TimeProvider>(); services.AddSingleton<TimeProvider>(clock);
+                services.RemoveAll<IPublicCatalogService>();
+                services.AddScoped<IPublicCatalogService>(provider => new PublicCatalogService(
+                    provider.GetRequiredService<ApplicationDbContext>(), clock.UtcNow));
                 services.Configure<MemoryDistributedCacheOptions>(options => options.Clock = clock);
             }));
         }

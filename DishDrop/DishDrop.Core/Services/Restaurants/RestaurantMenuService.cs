@@ -1,10 +1,8 @@
-using System.Data;
 using DishDrop.Core.DTOs.Restaurants;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
 using DishDrop.Data.Enums;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DishDrop.Core.Services.Restaurants
@@ -41,7 +39,6 @@ namespace DishDrop.Core.Services.Restaurants
             var menu = new RestaurantMenuDto
             {
                 RestaurantName = restaurant.Name,
-                RowVersion = Convert.ToBase64String(restaurant.RowVersion),
                 CanEdit = restaurant.IsActive
             };
             var categories = await db.MenuCategories.AsNoTracking()
@@ -92,7 +89,7 @@ namespace DishDrop.Core.Services.Restaurants
             return menu;
         }
 
-        public async Task<RestaurantOperationResultDto> CreateCategoryAsync(string ownerId, string restaurantVersion, MenuCategoryInputDto input)
+        public async Task<RestaurantOperationResultDto> CreateCategoryAsync(string ownerId, MenuCategoryInputDto input)
         {
             var name = input.Name?.Trim() ?? "";
             if (name.Length < 2 || name.Length > DataConstants.MenuCategory.NameMaxLength)
@@ -102,7 +99,6 @@ namespace DishDrop.Core.Services.Restaurants
             var normalizedName = name.ToUpperInvariant();
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
@@ -112,10 +108,6 @@ namespace DishDrop.Core.Services.Restaurants
                 {
                     return new RestaurantOperationResultDto(false, Duplicate);
                 }
-                if (Convert.ToBase64String(restaurant.RowVersion) != restaurantVersion)
-                {
-                    return new RestaurantOperationResultDto(false, Conflict);
-                }
                 var category = new MenuCategory();
                 category.RestaurantId = restaurant.Id;
                 db.MenuCategories.Add(category);
@@ -123,20 +115,21 @@ namespace DishDrop.Core.Services.Restaurants
                 category.NormalizedName = normalizedName;
                 category.DisplayOrder = input.DisplayOrder;
                 category.IsActive = input.IsActive;
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (DbUpdateConcurrencyException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
-        public async Task<RestaurantOperationResultDto> EditCategoryAsync(string ownerId, int id, string restaurantVersion, MenuCategoryInputDto input)
+        public async Task<RestaurantOperationResultDto> EditCategoryAsync(string ownerId, int id, MenuCategoryInputDto input)
         {
             var name = input.Name?.Trim() ?? "";
             if (name.Length < 2 || name.Length > DataConstants.MenuCategory.NameMaxLength)
@@ -146,22 +139,17 @@ namespace DishDrop.Core.Services.Restaurants
             var normalizedName = name.ToUpperInvariant();
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
                     return new RestaurantOperationResultDto(false, Restricted);
-                }
-                if (Convert.ToBase64String(restaurant.RowVersion) != restaurantVersion)
-                {
-                    return new RestaurantOperationResultDto(false, Conflict);
                 }
                 var category = await db.MenuCategories.SingleOrDefaultAsync(category => category.Id == id && category.RestaurantId == restaurant.Id);
                 if (category == null)
                 {
                     return new RestaurantOperationResultDto(false, "Категорията не е достъпна.");
                 }
-                await db.Entry(category).ReloadAsync();
+
                 if (await db.MenuCategories.AnyAsync(category => category.RestaurantId == restaurant.Id && category.NormalizedName == normalizedName && category.Id != id))
                 {
                     return new RestaurantOperationResultDto(false, Duplicate);
@@ -170,54 +158,51 @@ namespace DishDrop.Core.Services.Restaurants
                 category.NormalizedName = normalizedName;
                 category.DisplayOrder = input.DisplayOrder;
                 category.IsActive = input.IsActive;
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (DbUpdateConcurrencyException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
-        public async Task<RestaurantOperationResultDto> DeleteCategoryAsync(string ownerId, int id, string restaurantVersion)
+        public async Task<RestaurantOperationResultDto> DeleteCategoryAsync(string ownerId, int id)
         {
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
                     return new RestaurantOperationResultDto(false, Restricted);
-                }
-                if (Convert.ToBase64String(restaurant.RowVersion) != restaurantVersion)
-                {
-                    return new RestaurantOperationResultDto(false, Conflict);
                 }
                 var category = await db.MenuCategories.SingleOrDefaultAsync(category => category.Id == id && category.RestaurantId == restaurant.Id);
                 if (category == null)
                 {
                     return new RestaurantOperationResultDto(false, "Категорията не е достъпна.");
                 }
-                // Serializable protects this reference check until deletion commits; inactive dishes also count.
+
                 if (await db.Dishes.AnyAsync(dish => dish.MenuCategoryId == id))
                 {
                     return new RestaurantOperationResultDto(false, "Изтрива се само празна категория. Преместете или обработете и неактивните ястия.");
                 }
                 db.MenuCategories.Remove(category);
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (DbUpdateConcurrencyException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
@@ -230,7 +215,6 @@ namespace DishDrop.Core.Services.Restaurants
             }
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
@@ -251,16 +235,17 @@ namespace DishDrop.Core.Services.Restaurants
                 dish.DisplayOrder = input.DisplayOrder;
                 dish.IsActive = input.IsActive;
                 dish.IsAvailable = input.IsAvailable;
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (DbUpdateConcurrencyException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
@@ -273,7 +258,6 @@ namespace DishDrop.Core.Services.Restaurants
             }
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
@@ -284,11 +268,17 @@ namespace DishDrop.Core.Services.Restaurants
                 {
                     return new RestaurantOperationResultDto(false, "Ястието не е достъпно.");
                 }
-                await db.Entry(dish).ReloadAsync();
-                if (Convert.ToBase64String(dish.RowVersion) != rowVersion)
+
+                if (string.IsNullOrWhiteSpace(rowVersion))
                 {
                     return new RestaurantOperationResultDto(false, Conflict);
                 }
+                var submittedVersion = Convert.FromBase64String(rowVersion);
+                if (submittedVersion.Length != 8)
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                db.Entry(dish).Property(item => item.RowVersion).OriginalValue = submittedVersion;
                 if (!await db.MenuCategories.AnyAsync(category => category.Id == input.MenuCategoryId && category.RestaurantId == restaurant.Id))
                 {
                     return new RestaurantOperationResultDto(false, "Изберете категория от своя ресторант.");
@@ -302,16 +292,21 @@ namespace DishDrop.Core.Services.Restaurants
                 dish.DisplayOrder = input.DisplayOrder;
                 dish.IsActive = input.IsActive;
                 dish.IsAvailable = input.IsAvailable;
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (FormatException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
@@ -319,7 +314,6 @@ namespace DishDrop.Core.Services.Restaurants
         {
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
@@ -330,12 +324,18 @@ namespace DishDrop.Core.Services.Restaurants
                 {
                     return new RestaurantOperationResultDto(false, "Ястието не е достъпно.");
                 }
-                await db.Entry(dish).ReloadAsync();
-                if (Convert.ToBase64String(dish.RowVersion) != rowVersion)
+
+                if (string.IsNullOrWhiteSpace(rowVersion))
                 {
                     return new RestaurantOperationResultDto(false, Conflict);
                 }
-                // Hold reference/range locks until commit: a concurrent cart/order insert must not be lost.
+                var submittedVersion = Convert.FromBase64String(rowVersion);
+                if (submittedVersion.Length != 8)
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                db.Entry(dish).Property(item => item.RowVersion).OriginalValue = submittedVersion;
+
                 if (await db.OrderItems.AnyAsync(item => item.DishId == id))
                 {
                     dish.IsActive = false;
@@ -348,16 +348,21 @@ namespace DishDrop.Core.Services.Restaurants
                 {
                     db.Dishes.Remove(dish);
                 }
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (FormatException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
@@ -365,7 +370,6 @@ namespace DishDrop.Core.Services.Restaurants
         {
             try
             {
-                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 var restaurant = await LoadEditableRestaurantAsync(ownerId);
                 if (restaurant == null)
                 {
@@ -376,44 +380,54 @@ namespace DishDrop.Core.Services.Restaurants
                 {
                     return new RestaurantOperationResultDto(false, "Ястието не е достъпно.");
                 }
-                await db.Entry(dish).ReloadAsync();
-                if (Convert.ToBase64String(dish.RowVersion) != rowVersion)
+
+                if (string.IsNullOrWhiteSpace(rowVersion))
                 {
                     return new RestaurantOperationResultDto(false, Conflict);
                 }
+                var submittedVersion = Convert.FromBase64String(rowVersion);
+                if (submittedVersion.Length != 8)
+                {
+                    return new RestaurantOperationResultDto(false, Conflict);
+                }
+                db.Entry(dish).Property(item => item.RowVersion).OriginalValue = submittedVersion;
                 dish.IsActive = false;
-                // Advance the aggregate version so category forms and other restaurant edits detect stale data.
-                db.Entry(restaurant).Property(restaurant => restaurant.Name).IsModified = true;
                 await db.SaveChangesAsync();
-                await transaction.CommitAsync();
+
                 return new RestaurantOperationResultDto(true);
             }
-            catch (Exception exception) when (IsControlledFailure(exception))
+            catch (FormatException)
             {
-                db.ChangeTracker.Clear();
-                return new RestaurantOperationResultDto(false, FailureMessage(exception));
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return new RestaurantOperationResultDto(false, Conflict);
+            }
+            catch (DbUpdateException)
+            {
+                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
             }
         }
 
-        // Same lock order as restaurant management: owner, then restaurant. Serializes edits and live eligibility checks.
         private async Task<Restaurant?> LoadEditableRestaurantAsync(string ownerId)
         {
-            var user = await db.Users.FromSqlInterpolated($"SELECT * FROM AspNetUsers WITH (UPDLOCK) WHERE Id={ownerId}").SingleOrDefaultAsync();
+            var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
             if (user == null)
             {
                 return null;
             }
-            await db.Entry(user).ReloadAsync();
+
             if (!await IsEligibleOwnerAsync(user))
             {
                 return null;
             }
-            var restaurant = await db.Restaurants.FromSqlInterpolated($"SELECT * FROM Restaurant WITH (UPDLOCK) WHERE OwnerId={ownerId}").SingleOrDefaultAsync();
+            var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
             if (restaurant == null)
             {
                 return null;
             }
-            await db.Entry(restaurant).ReloadAsync();
+
             if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
             {
                 return null;
@@ -428,8 +442,17 @@ namespace DishDrop.Core.Services.Restaurants
                 return false;
             }
             var roles = await users.GetRolesAsync(user);
-            if (!roles.Contains(RoleNames.Customer) || !roles.Contains(RoleNames.Restaurant)
-                || roles.Contains(RoleNames.Admin) || roles.Contains(RoleNames.Courier))
+            if (!roles.Contains(RoleNames.Customer))
+            {
+                return false;
+            }
+
+            if (!roles.Contains(RoleNames.Restaurant))
+            {
+                return false;
+            }
+
+            if (roles.Contains(RoleNames.Admin) || roles.Contains(RoleNames.Courier))
             {
                 return false;
             }
@@ -454,9 +477,21 @@ namespace DishDrop.Core.Services.Restaurants
             {
                 return "Порцията трябва да е от 1 до 50 знака.";
             }
-            if (!input.Price.HasValue || input.Price < 0.01m || input.Price > 999.99m || decimal.Round(input.Price.Value, 2) != input.Price.Value)
+            const string priceError = "Цената трябва да е от 0.01 до 999.99 EUR с най-много два знака след десетичната запетая.";
+            if (!input.Price.HasValue)
             {
-                return "Цената трябва да е от 0.01 до 999.99 EUR с най-много два знака след десетичната запетая.";
+                return priceError;
+            }
+
+            var price = input.Price.Value;
+            if (price < 0.01m || price > 999.99m)
+            {
+                return priceError;
+            }
+
+            if (decimal.Round(price, 2) != price)
+            {
+                return priceError;
             }
             if (image?.Length > DataConstants.Dish.ImagePathMaxLength || !IsValidImageUrl(image))
             {
@@ -475,49 +510,5 @@ namespace DishDrop.Core.Services.Restaurants
                 && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
         }
 
-        private static bool IsControlledFailure(Exception exception)
-        {
-            if (exception is DbUpdateException)
-            {
-                return true;
-            }
-            // EF can wrap a deadlock in InvalidOperationException; inspect its SQL cause as well.
-            for (Exception? error = exception; error != null; error = error.InnerException)
-            {
-                if (error is SqlException { Number: 1205 })
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static string FailureMessage(Exception exception)
-        {
-            if (exception is DbUpdateConcurrencyException)
-            {
-                return Conflict;
-            }
-            for (Exception? error = exception; error != null; error = error.InnerException)
-            {
-                if (error is SqlException sql)
-                {
-                    if ((sql.Number == 2601 || sql.Number == 2627)
-                        && sql.Message.Contains("IX_MenuCategory_RestaurantId_NormalizedName", StringComparison.Ordinal))
-                    {
-                        return Duplicate;
-                    }
-                    if (sql.Number == 1205)
-                    {
-                        return Conflict;
-                    }
-                    if (sql.Number == 547)
-                    {
-                        return "Има свързани записи. Данните са запазени; презаредете и използвайте деактивиране за ястие.";
-                    }
-                }
-            }
-            return "Промените не са запазени. Презаредете страницата и опитайте отново.";
-        }
     }
 }

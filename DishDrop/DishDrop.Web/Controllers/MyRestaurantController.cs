@@ -188,7 +188,7 @@ namespace DishDrop.Web.Controllers
                     });
                 }
 
-                var result = await restaurants.SaveWeeklyScheduleAsync(ownerId, form.RestaurantId, form.RowVersion, days);
+                var result = await restaurants.SaveWeeklyScheduleAsync(ownerId, form.RestaurantId, days);
                 if (result.Succeeded)
                 {
                     TempData["RestaurantSuccess"] = "Промените са запазени.";
@@ -232,7 +232,7 @@ namespace DishDrop.Web.Controllers
 
             if (ModelState.IsValid)
             {
-                var result = await restaurants.SaveDeliveryCoverageAsync(ownerId, form.RestaurantId, form.RowVersion, form.DistrictIds);
+                var result = await restaurants.SaveDeliveryCoverageAsync(ownerId, form.RestaurantId, form.DistrictIds);
                 if (result.Succeeded)
                 {
                     TempData["RestaurantSuccess"] = "Промените са запазени.";
@@ -301,8 +301,7 @@ namespace DishDrop.Web.Controllers
         {
             var schedule = new RestaurantScheduleFormModel
             {
-                RestaurantId = details.Id,
-                RowVersion = details.RowVersion
+                RestaurantId = details.Id
             };
 
             foreach (var day in details.Week.OrderBy(day => day.Day == 0 ? 7 : day.Day))
@@ -318,8 +317,7 @@ namespace DishDrop.Web.Controllers
 
             var coverage = new RestaurantCoverageFormModel
             {
-                RestaurantId = details.Id,
-                RowVersion = details.RowVersion
+                RestaurantId = details.Id
             };
 
             foreach (var district in details.Districts)

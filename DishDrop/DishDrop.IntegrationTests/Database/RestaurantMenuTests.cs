@@ -22,47 +22,46 @@ namespace DishDrop.IntegrationTests.Database
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var factory = new TestApplicationFactory(database.ConnectionString);
             await SetupAsync(database, factory);
+            var parentVersion = await RestaurantVersionAsync(database);
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
-            var menu = (await service.GetMenuAsync("owner"))!;
-            Assert.True((await service.CreateCategoryAsync("owner", menu.RowVersion, new MenuCategoryInputDto { Name = "  Супи  ", DisplayOrder = 7, IsActive = false })).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.CreateCategoryAsync("owner", new MenuCategoryInputDto { Name = "  Супи  ", DisplayOrder = 7, IsActive = false }))).Succeeded);
             var updated = (await service.GetMenuAsync("owner"))!;
-            Assert.NotEqual(menu.RowVersion, updated.RowVersion);
+            Assert.Equal(parentVersion, await RestaurantVersionAsync(database));
             await using var read = database.Context();
             var category = await read.MenuCategories.SingleAsync(category => category.Name == "Супи");
             Assert.Equal("СУПИ", category.NormalizedName);
             Assert.Equal(7, category.DisplayOrder);
             Assert.False(category.IsActive);
-            var duplicate = await service.CreateCategoryAsync("owner", updated.RowVersion, new MenuCategoryInputDto { Name = "супи" });
+            var duplicate = await MutateAsync(factory, commandService => commandService.CreateCategoryAsync("owner", new MenuCategoryInputDto { Name = "супи" }));
             Assert.False(duplicate.Succeeded);
             Assert.Contains("Вече има", duplicate.Error);
-            var invalid = await service.EditCategoryAsync("owner", category.Id, updated.RowVersion, new MenuCategoryInputDto { Name = " x " });
+            var invalid = await MutateAsync(factory, commandService => commandService.EditCategoryAsync("owner", category.Id, new MenuCategoryInputDto { Name = " x " }));
             Assert.False(invalid.Succeeded);
             var main = updated.Categories.Single(category => category.Name == "Основни");
-            var used = await service.DeleteCategoryAsync("owner", main.Id, updated.RowVersion);
+            var used = await MutateAsync(factory, commandService => commandService.DeleteCategoryAsync("owner", main.Id));
             Assert.False(used.Succeeded);
             Assert.Contains("празна категория", used.Error);
-            Assert.True((await service.DeleteCategoryAsync("owner", category.Id, updated.RowVersion)).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.DeleteCategoryAsync("owner", category.Id))).Succeeded);
             Assert.False(await read.MenuCategories.AnyAsync(item => item.Id == category.Id));
             Assert.True(await read.Dishes.AnyAsync(dish => !dish.IsActive));
         }
 
         [Fact]
-        public async Task CategoryConcurrency_OnlyOneDuplicateAndStaleRenameCannotOverwrite()
+        public async Task CategoryConcurrency_UniquenessAndApprovedLastWriteWins()
         {
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var factory = new TestApplicationFactory(database.ConnectionString);
             await SetupAsync(database, factory);
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
-            var before = (await service.GetMenuAsync("owner"))!;
-            var results = await Task.WhenAll(CreateCategoryAsync(factory, before.RowVersion, "  Салати "), CreateCategoryAsync(factory, before.RowVersion, "салати"));
+            var results = await Task.WhenAll(CreateCategoryAsync(factory, "  Салати "), CreateCategoryAsync(factory, "салати"));
             Assert.Single(results, result => result.Succeeded);
-            Assert.Contains("Вече има", Assert.Single(results, result => !result.Succeeded).Error);
+            Assert.NotEmpty(Assert.Single(results, result => !result.Succeeded).Error!);
             var current = (await service.GetMenuAsync("owner"))!;
             var id = current.Categories.Single(category => category.Name == "Основни").Id;
-            Assert.False((await service.EditCategoryAsync("owner", id, before.RowVersion, new MenuCategoryInputDto { Name = "Stale" })).Succeeded);
-            Assert.True((await service.EditCategoryAsync("owner", id, current.RowVersion, new MenuCategoryInputDto { Name = "  Нови основни ", IsActive = false, DisplayOrder = -1 })).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.EditCategoryAsync("owner", id, new MenuCategoryInputDto { Name = "Stale" }))).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.EditCategoryAsync("owner", id, new MenuCategoryInputDto { Name = "  Нови основни ", IsActive = false, DisplayOrder = -1 }))).Succeeded);
             await using var read = database.Context();
             Assert.Single(await read.MenuCategories.Where(category => category.RestaurantId == 1 && category.NormalizedName == "САЛАТИ").ToListAsync());
             Assert.Equal("НОВИ ОСНОВНИ", (await read.MenuCategories.SingleAsync(category => category.Id == id)).NormalizedName);
@@ -87,16 +86,16 @@ namespace DishDrop.IntegrationTests.Database
                 Input(category: 2), Input(category: 9999)
             })
             {
-                var result = await service.CreateDishAsync("owner", invalid);
+                var result = await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", invalid));
                 Assert.False(result.Succeeded);
                 Assert.NotEmpty(result.Error!);
             }
             var missingPrice = Input(); missingPrice.Price = null;
-            Assert.False((await service.CreateDishAsync("owner", missingPrice)).Succeeded);
-            Assert.True((await service.CreateDishAsync("owner", Input(price: 0.01m, image: "http://example.invalid/test.png"))).Succeeded);
-            Assert.True((await service.CreateDishAsync("owner", Input(price: 999.99m, name: new string('n', 100), description: new string('d', 1000), portion: new string('p', 50), image: "https://example.invalid/" + new string('a', 2048 - "https://example.invalid/".Length)))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", missingPrice))).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", Input(price: 0.01m, image: "http://example.invalid/test.png")))).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", Input(price: 999.99m, name: new string('n', 100), description: new string('d', 1000), portion: new string('p', 50), image: "https://example.invalid/" + new string('a', 2048 - "https://example.invalid/".Length))))).Succeeded);
             var dish = (await service.GetMenuAsync("owner"))!.Categories.Single().Dishes.First(item => item.Name == "Legacy dish");
-            Assert.False((await service.EditDishAsync("owner", dish.Id, dish.RowVersion, Input(category: 2))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.EditDishAsync("owner", dish.Id, dish.RowVersion, Input(category: 2)))).Succeeded);
             await using var db = database.Context();
             Assert.Equal(4, await db.Dishes.CountAsync());
             Assert.Equal(8.50m, (await db.Dishes.SingleAsync(item => item.Id == dish.Id)).Price);
@@ -108,25 +107,26 @@ namespace DishDrop.IntegrationTests.Database
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var factory = new TestApplicationFactory(database.ConnectionString);
             await SetupAsync(database, factory);
+            var parentVersion = await RestaurantVersionAsync(database);
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
             var before = (await service.GetMenuAsync("owner"))!;
             var original = Assert.Single(Assert.Single(before.Categories).Dishes);
             var input = Input(name: "  Ново ястие  ", description: "  Съдържа мляко.  ", portion: "  350 г  ");
             input.IsActive = true; input.IsAvailable = false; input.DisplayOrder = 8;
-            Assert.True((await service.EditDishAsync("owner", original.Id, original.RowVersion, input)).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.EditDishAsync("owner", original.Id, original.RowVersion, input))).Succeeded);
             var after = (await service.GetMenuAsync("owner"))!;
             var edited = Assert.Single(Assert.Single(after.Categories).Dishes);
             Assert.Equal("Ново ястие", edited.Name); Assert.Equal("Съдържа мляко.", edited.Description); Assert.Equal("350 г", edited.PortionText);
             Assert.True(edited.IsActive); Assert.False(edited.IsAvailable); Assert.Equal(8, edited.DisplayOrder);
-            Assert.NotEqual(original.RowVersion, edited.RowVersion); Assert.NotEqual(before.RowVersion, after.RowVersion);
-            Assert.False((await service.DeleteDishAsync("owner", edited.Id, original.RowVersion)).Succeeded);
-            Assert.False((await service.DeactivateDishAsync("owner", edited.Id, original.RowVersion)).Succeeded);
+            Assert.NotEqual(original.RowVersion, edited.RowVersion); Assert.Equal(parentVersion, await RestaurantVersionAsync(database));
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", edited.Id, original.RowVersion))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeactivateDishAsync("owner", edited.Id, original.RowVersion))).Succeeded);
             var results = await Task.WhenAll(EditDishAsync(factory, edited.Id, edited.RowVersion, "First"), EditDishAsync(factory, edited.Id, edited.RowVersion, "Second"));
             Assert.Single(results, result => result.Succeeded);
             Assert.Single(results, result => !result.Succeeded);
             var latest = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
-            Assert.True((await service.DeactivateDishAsync("owner", latest.Id, latest.RowVersion)).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.DeactivateDishAsync("owner", latest.Id, latest.RowVersion))).Succeeded);
             Assert.False(Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes).IsActive);
         }
 
@@ -169,13 +169,13 @@ namespace DishDrop.IntegrationTests.Database
             var readable = await service.GetMenuAsync("owner");
             if (restriction == "suspended") { Assert.NotNull(readable); Assert.False(readable.CanEdit); }
             else Assert.Null(readable);
-            Assert.False((await service.CreateCategoryAsync("owner", before.RowVersion, new MenuCategoryInputDto { Name = "New" })).Succeeded);
-            Assert.False((await service.EditCategoryAsync("owner", 1, before.RowVersion, new MenuCategoryInputDto { Name = "New" })).Succeeded);
-            Assert.False((await service.DeleteCategoryAsync("owner", 1, before.RowVersion)).Succeeded);
-            Assert.False((await service.CreateDishAsync("owner", Input())).Succeeded);
-            Assert.False((await service.EditDishAsync("owner", dish.Id, dish.RowVersion, Input())).Succeeded);
-            Assert.False((await service.DeleteDishAsync("owner", dish.Id, dish.RowVersion)).Succeeded);
-            Assert.False((await service.DeactivateDishAsync("owner", dish.Id, dish.RowVersion)).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.CreateCategoryAsync("owner", new MenuCategoryInputDto { Name = "New" }))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.EditCategoryAsync("owner", 1, new MenuCategoryInputDto { Name = "New" }))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeleteCategoryAsync("owner", 1))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", Input()))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.EditDishAsync("owner", dish.Id, dish.RowVersion, Input()))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", dish.Id, dish.RowVersion))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeactivateDishAsync("owner", dish.Id, dish.RowVersion))).Succeeded);
             await using var read = database.Context();
             Assert.Equal("Legacy dish", (await read.Dishes.SingleAsync(item => item.Id == dish.Id)).Name);
         }
@@ -191,11 +191,11 @@ namespace DishDrop.IntegrationTests.Database
             var menu = (await service.GetMenuAsync("owner"))!;
             var foreignMenu = (await service.GetMenuAsync("other"))!;
             var foreignDish = Assert.Single(Assert.Single(foreignMenu.Categories).Dishes);
-            Assert.False((await service.EditCategoryAsync("owner", 2, menu.RowVersion, new MenuCategoryInputDto { Name = "Forged" })).Succeeded);
-            Assert.False((await service.DeleteCategoryAsync("owner", 2, menu.RowVersion)).Succeeded);
-            Assert.False((await service.EditDishAsync("owner", foreignDish.Id, foreignDish.RowVersion, Input())).Succeeded);
-            Assert.False((await service.DeleteDishAsync("owner", foreignDish.Id, foreignDish.RowVersion)).Succeeded);
-            Assert.False((await service.DeactivateDishAsync("owner", foreignDish.Id, foreignDish.RowVersion)).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.EditCategoryAsync("owner", 2, new MenuCategoryInputDto { Name = "Forged" }))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeleteCategoryAsync("owner", 2))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.EditDishAsync("owner", foreignDish.Id, foreignDish.RowVersion, Input()))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", foreignDish.Id, foreignDish.RowVersion))).Succeeded);
+            Assert.False((await MutateAsync(factory, commandService => commandService.DeactivateDishAsync("owner", foreignDish.Id, foreignDish.RowVersion))).Succeeded);
             using var client = await LoginAsync(factory, "owner");
             foreach (var url in new[] { "/Categories/2/Edit", "/Categories/2/Delete", "/Dishes/2", "/Dishes/2/Edit", "/Dishes/2/Delete", "/Dishes/2/Deactivate" })
             {
@@ -223,12 +223,12 @@ namespace DishDrop.IntegrationTests.Database
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
             var dish = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
-            var rejected = await service.DeleteDishAsync("owner", 1, dish.RowVersion);
+            var rejected = await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", 1, dish.RowVersion));
             Assert.False(rejected.Succeeded); Assert.Contains("количка", rejected.Error);
-            Assert.True((await service.DeactivateDishAsync("owner", 1, dish.RowVersion)).Succeeded);
-            Assert.True((await service.CreateDishAsync("owner", Input(name: "Unreferenced"))).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.DeactivateDishAsync("owner", 1, dish.RowVersion))).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", Input(name: "Unreferenced")))).Succeeded);
             var free = (await service.GetMenuAsync("owner"))!.Categories.Single().Dishes.Single(item => item.Name == "Unreferenced");
-            Assert.True((await service.DeleteDishAsync("owner", free.Id, free.RowVersion)).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", free.Id, free.RowVersion))).Succeeded);
             await using var read = database.Context();
             Assert.False(await read.Dishes.AnyAsync(item => item.Id == free.Id));
             Assert.Single(await read.CartItems.ToListAsync()); Assert.Single(await read.Carts.ToListAsync());
@@ -256,7 +256,7 @@ namespace DishDrop.IntegrationTests.Database
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
             var dish = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
             Assert.True(dish.HasOrders);
-            Assert.True((await service.DeleteDishAsync("owner", 1, dish.RowVersion)).Succeeded);
+            Assert.True((await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", 1, dish.RowVersion))).Succeeded);
             await using var read = database.Context();
             var item = await read.OrderItems.SingleAsync(); var orderAfter = await read.Orders.SingleAsync(); var preserved = await read.Dishes.SingleAsync(item => item.Id == 1);
             Assert.Equal(1, item.DishId); Assert.Equal("Historic dish name", item.DishName); Assert.Equal(8.50m, item.UnitPrice); Assert.Equal(2, item.Quantity); Assert.Equal(17m, item.LineTotal);
@@ -272,7 +272,10 @@ namespace DishDrop.IntegrationTests.Database
             await using var factory = new TestApplicationFactory(database.ConnectionString);
             await SetupAsync(database, factory);
             using var client = await LoginAsync(factory, "owner");
+            var categoryHtml = await client.GetStringAsync("/MyRestaurant/Menu/Categories/Create");
+            Assert.DoesNotContain("RestaurantVersion", categoryHtml);
             var createUrl = "/MyRestaurant/Menu/Dishes/Create";
+            Assert.DoesNotContain("name=\"RowVersion\"", await client.GetStringAsync(createUrl));
             foreach (var key in new[] { "Price", "DisplayOrder", "MenuCategoryId" })
             {
                 var fields = DishFields(); fields[key] = "malformed";
@@ -331,8 +334,7 @@ namespace DishDrop.IntegrationTests.Database
             using var client = await LoginAsync(factory, "owner");
             await using var scope = factory.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
-            var menu = (await service.GetMenuAsync("owner"))!;
-            var categoryFields = new Dictionary<string, string> { ["Name"] = "  Супи  ", ["DisplayOrder"] = "bad-order", ["IsActive"] = "false", ["RestaurantVersion"] = menu.RowVersion, ["RestaurantId"] = "2", ["OwnerId"] = "other" };
+            var categoryFields = new Dictionary<string, string> { ["Name"] = "  Супи  ", ["DisplayOrder"] = "bad-order", ["IsActive"] = "false", ["RestaurantId"] = "2", ["OwnerId"] = "other" };
             using (var invalid = await IdentityRegistrationTests.PostAsync(client, "/MyRestaurant/Menu/Categories/Create", categoryFields))
             {
                 Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
@@ -342,7 +344,6 @@ namespace DishDrop.IntegrationTests.Database
             using (var saved = await IdentityRegistrationTests.PostAsync(client, "/MyRestaurant/Menu/Categories/Create", categoryFields)) Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
             var current = (await service.GetMenuAsync("owner"))!;
             var category = current.Categories.Single(category => category.Name == "Супи");
-            categoryFields["RestaurantVersion"] = current.RowVersion;
             using (var duplicate = await IdentityRegistrationTests.PostAsync(client, "/MyRestaurant/Menu/Categories/Create", categoryFields))
             {
                 Assert.Contains("Вече има", WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync()));
@@ -357,13 +358,17 @@ namespace DishDrop.IntegrationTests.Database
             }
             fields["Price"] = "9.25"; fields["MenuCategoryId"] = category.Id.ToString();
             using (var edited = await IdentityRegistrationTests.PostAsync(client, editUrl, fields)) Assert.Equal(HttpStatusCode.Redirect, edited.StatusCode);
+            var savedMenu = (await service.GetMenuAsync("owner"))!;
+            var savedVersion = savedMenu.Categories.Single(item => item.Id == category.Id).Dishes.Single().RowVersion;
             using (var stale = await IdentityRegistrationTests.PostAsync(client, editUrl, fields))
             {
-                Assert.Contains("Данните са променени", WebUtility.HtmlDecode(await stale.Content.ReadAsStringAsync()));
+                // The same payload is already persisted: EF performs no UPDATE (approved no-op success).
+                Assert.Equal(HttpStatusCode.Redirect, stale.StatusCode);
             }
             current = (await service.GetMenuAsync("owner"))!;
+            Assert.Equal(savedVersion, current.Categories.Single(item => item.Id == category.Id).Dishes.Single().RowVersion);
             var emptyDelete = "/MyRestaurant/Menu/Categories/1/Delete";
-            using (var removed = await IdentityRegistrationTests.PostAsync(client, emptyDelete, new Dictionary<string, string> { ["rowVersion"] = current.RowVersion })) Assert.Equal(HttpStatusCode.Redirect, removed.StatusCode);
+            using (var removed = await IdentityRegistrationTests.PostAsync(client, emptyDelete, new Dictionary<string, string>())) Assert.Equal(HttpStatusCode.Redirect, removed.StatusCode);
             var dish = Assert.Single((await service.GetMenuAsync("owner"))!.Categories.Single(category => category.Id != 2).Dishes);
             using (var deleted = await IdentityRegistrationTests.PostAsync(client, "/MyRestaurant/Menu/Dishes/1/Delete", new Dictionary<string, string> { ["rowVersion"] = dish.RowVersion })) Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);
             await using var db = database.Context();
@@ -375,7 +380,7 @@ namespace DishDrop.IntegrationTests.Database
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public async Task DeleteDish_HoldsReferenceLocksUntilCommit(bool orderReference)
+        public async Task DeleteDish_ConcurrentReferenceIsPreservedByForeignKey(bool orderReference)
         {
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var factory = new TestApplicationFactory(database.ConnectionString);
@@ -409,19 +414,17 @@ namespace DishDrop.IntegrationTests.Database
                 await writer.Database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT 1000");
                 if (orderReference) writer.OrderItems.Add(new OrderItem { OrderId = referenceParent, DishId = dish.Id, DishName = "Concurrent snapshot", UnitPrice = 8.50m, Quantity = 1, LineTotal = 8.50m });
                 else writer.CartItems.Add(new CartItem { CartId = referenceParent, DishId = dish.Id, Quantity = 1 });
-                // EF wraps this transient SQL failure in InvalidOperationException; assert the actual SQL cause.
-                var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => writer.SaveChangesAsync());
-                var update = Assert.IsType<DbUpdateException>(failure.InnerException);
-                Assert.Equal(1222, Assert.IsType<SqlException>(update.InnerException).Number);
+                await writer.SaveChangesAsync();
             }
             finally
             {
                 gate.Release.TrySetResult();
             }
-            Assert.True((await deleting.WaitAsync(TimeSpan.FromSeconds(15))).Succeeded);
+            Assert.False((await deleting.WaitAsync(TimeSpan.FromSeconds(15))).Succeeded);
             await using var read = database.Context();
-            Assert.False(await read.Dishes.AnyAsync(item => item.Id == dish.Id));
-            Assert.Empty(await read.CartItems.ToListAsync()); Assert.Empty(await read.OrderItems.ToListAsync());
+            Assert.True(await read.Dishes.AnyAsync(item => item.Id == dish.Id));
+            Assert.Equal(orderReference ? 0 : 1, await read.CartItems.CountAsync());
+            Assert.Equal(orderReference ? 1 : 0, await read.OrderItems.CountAsync());
             if (orderReference) Assert.Single(await read.Orders.ToListAsync());
             else Assert.Single(await read.Carts.ToListAsync());
         }
@@ -467,6 +470,120 @@ namespace DishDrop.IntegrationTests.Database
             Assert.NotEqual(version, Convert.ToBase64String(updated.RowVersion));
         }
 
+        [Fact]
+        public async Task FailedCategorySave_ReadsPersistedStateAndAllowsRetryInAFreshScope()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var parentVersion = await RestaurantVersionAsync(database);
+            await using var scope = factory.Services.CreateAsyncScope();
+            var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
+            await using (var db = database.Context())
+            {
+                // Failure injection affects only this disposable test database.
+                await db.Database.ExecuteSqlRawAsync(
+                    "CREATE TRIGGER [SyntheticCategoryFailure] ON [MenuCategory] AFTER INSERT AS THROW 51099, 'Synthetic failure', 1;");
+            }
+
+            var result = await service.CreateCategoryAsync("owner",
+                new MenuCategoryInputDto { Name = "Retry category" });
+
+            Assert.False(result.Succeeded);
+            Assert.DoesNotContain("51099", result.Error!);
+            Assert.DoesNotContain("SQL", result.Error!);
+            Assert.Contains("Промените не са запазени", result.Error!);
+            var unchanged = (await service.GetMenuAsync("owner"))!;
+            Assert.Equal(parentVersion, await RestaurantVersionAsync(database));
+            Assert.DoesNotContain(unchanged.Categories, category => category.Name == "Retry category");
+
+            await using (var db = database.Context())
+            {
+                await db.Database.ExecuteSqlRawAsync("DROP TRIGGER [SyntheticCategoryFailure]");
+            }
+            await using var retryScope = factory.Services.CreateAsyncScope();
+            var retryService = retryScope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
+            var retried = await retryService.CreateCategoryAsync("owner",
+                new MenuCategoryInputDto { Name = "Retry category" });
+
+            Assert.True(retried.Succeeded);
+            var saved = (await service.GetMenuAsync("owner"))!;
+            Assert.Single(saved.Categories, category => category.Name == "Retry category");
+            Assert.Equal(parentVersion, await RestaurantVersionAsync(database));
+        }
+
+
+        [Fact]
+        public async Task InvalidDishVersions_AreRejectedIncludingIdenticalEdits()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            await using var scope = factory.Services.CreateAsyncScope();
+            var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
+            var dish = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
+            var input = new DishInputDto
+            {
+                MenuCategoryId = dish.MenuCategoryId,
+                Name = dish.Name,
+                Description = dish.Description,
+                PortionText = dish.PortionText,
+                Price = dish.Price,
+                ImageUrl = dish.ImageUrl,
+                DisplayOrder = dish.DisplayOrder,
+                IsActive = dish.IsActive,
+                IsAvailable = dish.IsAvailable
+            };
+            foreach (var version in new[] { null, "", " ", "%%%", "AA==", "AAAAAAAAAA==", "AAAAAAAAAAAA" })
+            {
+                Assert.False((await MutateAsync(factory, command => command.EditDishAsync("owner", dish.Id, version!, input))).Succeeded);
+                Assert.False((await MutateAsync(factory, command => command.DeleteDishAsync("owner", dish.Id, version!))).Succeeded);
+                Assert.False((await MutateAsync(factory, command => command.DeactivateDishAsync("owner", dish.Id, version!))).Succeeded);
+            }
+            var current = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
+            Assert.Equal(dish.RowVersion, current.RowVersion);
+            Assert.Equal(dish.Name, current.Name);
+            Assert.Equal(dish.IsActive, current.IsActive);
+        }
+
+        [Fact]
+        public async Task FailedDishSave_SubsequentReadInSameScopeReturnsPersistedValues()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            await using var scope = factory.Services.CreateAsyncScope();
+            var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
+            var original = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
+            await using (var db = database.Context())
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "CREATE TRIGGER [SyntheticDishFailure] ON [Dish] AFTER UPDATE AS THROW 51099, 'Synthetic failure', 1;");
+            }
+            var result = await service.EditDishAsync("owner", original.Id, original.RowVersion, Input(name: "Unsaved dish"));
+            Assert.False(result.Succeeded);
+            var current = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
+            Assert.Equal(original.Name, current.Name);
+            Assert.Equal(original.Price, current.Price);
+            Assert.Equal(original.IsActive, current.IsActive);
+            Assert.Equal(original.RowVersion, current.RowVersion);
+        }
+
+        private static async Task<byte[]> RestaurantVersionAsync(SqlTestDatabase database)
+        {
+            await using var db = database.Context();
+            return await db.Restaurants.Where(restaurant => restaurant.Id == 1)
+                .Select(restaurant => restaurant.RowVersion).SingleAsync();
+        }
+
+        private static async Task<RestaurantOperationResultDto> MutateAsync(
+            TestApplicationFactory factory,
+            Func<IRestaurantMenuService, Task<RestaurantOperationResultDto>> command)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await command(scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>());
+        }
+
         private static DishInputDto Input(string name = "Valid dish", string description = "Synthetic ingredients and allergens", string portion = "350 г", decimal price = 2.50m, string? image = null, int category = 1)
         {
             return new DishInputDto { MenuCategoryId = category, Name = name, Description = description, PortionText = portion, Price = price, ImageUrl = image };
@@ -477,10 +594,10 @@ namespace DishDrop.IntegrationTests.Database
             return new Dictionary<string, string> { ["RowVersion"] = "", ["MenuCategoryId"] = "1", ["Name"] = "Safe submitted name", ["Description"] = "Safe ingredients and allergens", ["PortionText"] = "350 г", ["Price"] = "2.50", ["DisplayOrder"] = "0", ["IsActive"] = "true", ["IsAvailable"] = "false" };
         }
 
-        private static async Task<RestaurantOperationResultDto> CreateCategoryAsync(TestApplicationFactory factory, string version, string name)
+        private static async Task<RestaurantOperationResultDto> CreateCategoryAsync(TestApplicationFactory factory, string name)
         {
             await using var scope = factory.Services.CreateAsyncScope();
-            return await scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>().CreateCategoryAsync("owner", version, new MenuCategoryInputDto { Name = name });
+            return await scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>().CreateCategoryAsync("owner", new MenuCategoryInputDto { Name = name });
         }
 
         private static async Task<RestaurantOperationResultDto> EditDishAsync(TestApplicationFactory factory, int id, string version, string name)

@@ -23,8 +23,7 @@ namespace DishDrop.Web
             }
 
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(connectionString, sql =>
-                    sql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.GetName().Name)));
+                options.UseSqlServer(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
             builder.Services
@@ -59,7 +58,6 @@ namespace DishDrop.Web
                     ? CookieSecurePolicy.SameAsRequest
                     : CookieSecurePolicy.Always;
             });
-            builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddScoped<IPublicCatalogService, PublicCatalogService>();
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();

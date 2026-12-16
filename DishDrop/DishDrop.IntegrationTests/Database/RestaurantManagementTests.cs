@@ -28,6 +28,10 @@ namespace DishDrop.IntegrationTests.Database
             Assert.DoesNotContain("restaurant-management.js", html);
             Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", html);
             Assert.Contains("novalidate", html);
+            Assert.DoesNotContain("Schedule.RowVersion", html);
+            Assert.DoesNotContain("Coverage.RowVersion", html);
+            Assert.Contains("Information.RowVersion", html);
+            Assert.Contains("Acceptance.RowVersion", html);
             Assert.Contains("aria-controls=\"week-times-0\"", html);
             Assert.DoesNotContain("Other synthetic restaurant", html);
             using (var foreign = await client.GetAsync("/MyRestaurant/Index/2"))
@@ -134,8 +138,8 @@ namespace DishDrop.IntegrationTests.Database
                 await db.SaveChangesAsync();
             }
             Assert.False((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, details.RowVersion, Information()))).Succeeded);
-            Assert.False((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, Week()))).Succeeded);
-            Assert.False((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, new[] { 1 }))).Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, Week()))).Succeeded);
+            Assert.False((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, new[] { 1 }))).Succeeded);
             Assert.False((await CallAsync(factory, s => s.SaveAcceptancePreferenceAsync("owner", 1, details.RowVersion, true))).Succeeded);
             using var response = await client.GetAsync("/MyRestaurant");
             if (restriction == "SuspendedRestaurant")
@@ -226,18 +230,18 @@ namespace DishDrop.IntegrationTests.Database
                 if (invalid == "Overnight") { days[1].OpensAt = new TimeOnly(23, 0); days[1].ClosesAt = new TimeOnly(1, 0); }
                 if (invalid == "Equal") { days[1].ClosesAt = days[1].OpensAt; }
                 if (invalid == "MissingTime") { days[1].ClosesAt = null; }
-                Assert.False((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, days))).Succeeded);
+                Assert.False((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, days))).Succeeded);
             }
-            Assert.True((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, Week()))).Succeeded);
+            Assert.True((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, Week()))).Succeeded);
             var saved = (await GetAsync(factory))!;
-            Assert.NotEqual(details.RowVersion, saved.RowVersion);
+            Assert.Equal(details.RowVersion, saved.RowVersion);
             await using (var read = database.Context())
             {
                 Assert.Equal(5, await read.RestaurantWorkingPeriods.CountAsync());
                 Assert.False(await read.RestaurantWorkingPeriods.AnyAsync(p => p.DayOfWeek == DayOfWeek.Sunday || p.DayOfWeek == DayOfWeek.Saturday));
             }
             var allOff = Week(); foreach (var day in allOff) { day.DayOff = true; }
-            Assert.True((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, saved.RowVersion, allOff))).Succeeded);
+            Assert.True((await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, allOff))).Succeeded);
             await using var db = database.Context(); Assert.Empty(await db.RestaurantWorkingPeriods.ToListAsync());
         }
 
@@ -250,11 +254,11 @@ namespace DishDrop.IntegrationTests.Database
             var details = (await GetAsync(factory))!;
             foreach (var ids in new[] { Array.Empty<int>(), new[] { 3 }, new[] { 999 }, new[] { 1, 1 } })
             {
-                Assert.False((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, ids))).Succeeded);
+                Assert.False((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, ids))).Succeeded);
             }
-            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, new[] { 1 }))).Succeeded);
+            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, new[] { 1 }))).Succeeded);
             var first = (await GetAsync(factory))!;
-            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, first.RowVersion, new[] { 2 }))).Succeeded);
+            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, new[] { 2 }))).Succeeded);
             var second = (await GetAsync(factory))!;
             await using (var db = database.Context())
             {
@@ -262,28 +266,31 @@ namespace DishDrop.IntegrationTests.Database
                 Assert.Equal(2, links.Length); Assert.False(links[0].IsActive); Assert.True(links[1].IsActive);
                 Assert.Equal(1, (await db.Restaurants.SingleAsync(r => r.Id == 1)).DeliveryAreaId);
             }
-            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, second.RowVersion, new[] { 1, 2 }))).Succeeded);
+            Assert.True((await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, new[] { 1, 2 }))).Succeeded);
             await using var read = database.Context(); Assert.Equal(2, await read.RestaurantDeliveryAreas.CountAsync());
             Assert.All(await read.RestaurantDeliveryAreas.ToListAsync(), a => Assert.True(a.IsActive));
         }
 
         [Fact]
-        public async Task AggregateVersion_RejectsStaleAndConcurrentCrossSectionUpdates()
+        public async Task IndependentSections_SaveWithoutCrossSectionVersionSynchronization()
         {
             await using var database = await SqlTestDatabase.CreateAsync();
             await using var factory = new TestApplicationFactory(database.ConnectionString);
             await SetupAsync(database, factory);
             var before = (await GetAsync(factory))!;
             var commands = await Task.WhenAll(
-                CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, before.RowVersion, Week())),
-                CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, before.RowVersion, new[] { 1 })));
-            Assert.Single(commands, r => r.Succeeded);
-            Assert.False((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, before.RowVersion, Information()))).Succeeded);
-            Assert.False((await CallAsync(factory, s => s.SaveAcceptancePreferenceAsync("owner", 1, before.RowVersion, true))).Succeeded);
+                CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, Week())),
+                CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, new[] { 1 })));
+            Assert.All(commands, result => Assert.True(result.Succeeded));
+            Assert.Equal(before.RowVersion, (await GetAsync(factory))!.RowVersion);
+            Assert.True((await CallAsync(factory, s => s.SaveInformationAsync("owner", 1, before.RowVersion, Information()))).Succeeded);
+            var current = (await GetAsync(factory))!;
+            Assert.True((await CallAsync(factory, s => s.SaveAcceptancePreferenceAsync("owner", 1, current.RowVersion, true))).Succeeded);
             await using var read = database.Context();
-            Assert.Equal("Synthetic restaurant", (await read.Restaurants.SingleAsync(r => r.Id == 1)).Name);
-            Assert.False((await read.Restaurants.SingleAsync(r => r.Id == 1)).IsAcceptingOrders);
-            Assert.True((await read.RestaurantWorkingPeriods.AnyAsync()) != (await read.RestaurantDeliveryAreas.AnyAsync()));
+            Assert.Equal("Updated synthetic restaurant", (await read.Restaurants.SingleAsync(r => r.Id == 1)).Name);
+            Assert.True((await read.Restaurants.SingleAsync(r => r.Id == 1)).IsAcceptingOrders);
+            Assert.True(await read.RestaurantWorkingPeriods.AnyAsync());
+            Assert.True(await read.RestaurantDeliveryAreas.AnyAsync());
         }
 
         [Theory]
@@ -303,10 +310,16 @@ namespace DishDrop.IntegrationTests.Database
                     : "CREATE TRIGGER [SyntheticWriteFailure] ON [RestaurantDeliveryArea] AFTER INSERT AS THROW 51099, 'Synthetic atomicity failure', 1;";
                 await db.Database.ExecuteSqlRawAsync(failureSql);
             }
+            await using var mutationScope = factory.Services.CreateAsyncScope();
+            var service = mutationScope.ServiceProvider.GetRequiredService<IRestaurantManagementService>();
             var result = table == "RestaurantWorkingPeriod"
-                ? await CallAsync(factory, s => s.SaveWeeklyScheduleAsync("owner", 1, details.RowVersion, Week()))
-                : await CallAsync(factory, s => s.SaveDeliveryCoverageAsync("owner", 1, details.RowVersion, new[] { 1, 2 }));
+                ? await service.SaveWeeklyScheduleAsync("owner", 1, Week())
+                : await service.SaveDeliveryCoverageAsync("owner", 1, new[] { 1, 2 });
             Assert.False(result.Succeeded);
+            var sameScope = (await service.GetOwnedRestaurantAsync("owner"))!;
+            Assert.All(sameScope.Week, day => Assert.True(day.DayOff));
+            Assert.DoesNotContain(sameScope.Districts, district => district.IsSelected);
+            Assert.Equal(details.RowVersion, sameScope.RowVersion);
             Assert.DoesNotContain("51099", result.Error!); Assert.DoesNotContain("SQL", result.Error!);
             Assert.Equal(details.RowVersion, (await GetAsync(factory))!.RowVersion);
             await using var read = database.Context();
@@ -358,7 +371,6 @@ namespace DishDrop.IntegrationTests.Database
             var fields = new Dictionary<string, string>
             {
                 ["Schedule.RestaurantId"] = "1",
-                ["Schedule.RowVersion"] = before.RowVersion,
                 ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/MyRestaurant")
             };
             for (var day = 0; day < 7; day++)
@@ -381,7 +393,7 @@ namespace DishDrop.IntegrationTests.Database
             if (valid)
             {
                 Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-                Assert.NotEqual(before.RowVersion, after.RowVersion);
+                Assert.Equal(before.RowVersion, after.RowVersion);
                 Assert.Equal(5, await db.RestaurantWorkingPeriods.CountAsync(period => period.RestaurantId == 1));
                 var monday = await db.RestaurantWorkingPeriods.SingleAsync(period => period.RestaurantId == 1 && period.DayOfWeek == DayOfWeek.Monday);
                 Assert.Equal(new TimeOnly(10, 15), monday.OpensAt);
@@ -414,7 +426,6 @@ namespace DishDrop.IntegrationTests.Database
             var fields = new Dictionary<string, string>
             {
                 ["Schedule.RestaurantId"] = "1",
-                ["Schedule.RowVersion"] = before.RowVersion,
                 ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/MyRestaurant")
             };
             for (var day = 0; day < 7; day++)
@@ -429,12 +440,73 @@ namespace DishDrop.IntegrationTests.Database
             fields["Schedule.Days[2].ClosesAt"] = "22:45";
             using var response = await client.PostAsync("/MyRestaurant/Schedule", new FormUrlEncodedContent(fields));
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            Assert.NotEqual(before.RowVersion, (await GetAsync(factory))!.RowVersion);
+            Assert.Equal(before.RowVersion, (await GetAsync(factory))!.RowVersion);
             await using var db = database.Context();
             var period = Assert.Single(await db.RestaurantWorkingPeriods.Where(period => period.RestaurantId == 1).ToListAsync());
             Assert.Equal(DayOfWeek.Tuesday, period.DayOfWeek);
             Assert.Equal(new TimeOnly(10, 15), period.OpensAt);
             Assert.Equal(new TimeOnly(22, 45), period.ClosesAt);
+        }
+
+        [Fact]
+        public async Task Information_AcceptsNormalizedMaximumLengthsAndOptionalImage()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var before = (await GetAsync(factory))!;
+            var information = Information();
+            information.Name = "  " + new string('А', DataConstants.Restaurant.NameMaxLength) + "  ";
+            information.Description = new string('Б', DataConstants.Restaurant.DescriptionMaxLength);
+            information.Address = new string('В', DataConstants.Restaurant.AddressMaxLength);
+            information.PhoneNumber = "+123456789012345";
+            information.ImageUrl = "   ";
+
+            var result = await CallAsync(factory, service =>
+                service.SaveInformationAsync("owner", 1, before.RowVersion, information));
+
+            Assert.True(result.Succeeded);
+            var saved = (await GetAsync(factory))!;
+            Assert.Equal(new string('А', DataConstants.Restaurant.NameMaxLength), saved.Name);
+            Assert.Equal(information.Description, saved.Description);
+            Assert.Equal(information.Address, saved.Address);
+            Assert.Equal(information.PhoneNumber, saved.PhoneNumber);
+            Assert.Null(saved.ImageUrl);
+            Assert.NotEqual(before.RowVersion, saved.RowVersion);
+        }
+
+        [Fact]
+        public async Task WeeklySchedule_RejectsMalformedDaysAndAcceptsAReorderedWeek()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var before = (await GetAsync(factory))!;
+
+            var nullDay = Week();
+            nullDay[6] = null!;
+            var negativeDay = Week();
+            negativeDay[6].Day = -1;
+            var duplicateDay = Week();
+            duplicateDay[6].Day = duplicateDay[0].Day;
+            foreach (var invalid in new[] { nullDay, negativeDay, duplicateDay })
+            {
+                var rejected = await CallAsync(factory, service =>
+                    service.SaveWeeklyScheduleAsync("owner", 1, invalid));
+                Assert.False(rejected.Succeeded);
+                Assert.Equal(before.RowVersion, (await GetAsync(factory))!.RowVersion);
+            }
+
+            var reordered = Week();
+            reordered.Reverse();
+            var result = await CallAsync(factory, service =>
+                service.SaveWeeklyScheduleAsync("owner", 1, reordered));
+
+            Assert.True(result.Succeeded);
+            await using var read = database.Context();
+            var periods = await read.RestaurantWorkingPeriods.OrderBy(period => period.DayOfWeek).ToListAsync();
+            Assert.Equal(5, periods.Count);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5 }, periods.Select(period => (int)period.DayOfWeek));
         }
 
         private static RestaurantInformationDto Information()
@@ -445,6 +517,25 @@ namespace DishDrop.IntegrationTests.Database
         private static List<RestaurantWorkingDayDto> Week()
         {
             return Enumerable.Range(0, 7).Select(day => new RestaurantWorkingDayDto { Day = day, DayOff = day == 0 || day == 6, OpensAt = day == 0 || day == 6 ? null : new TimeOnly(10, 0), ClosesAt = day == 0 || day == 6 ? null : new TimeOnly(22, 0) }).ToList();
+        }
+
+
+        [Fact]
+        public async Task InvalidRestaurantVersions_AreRejectedIncludingNoOpAcceptance()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await SetupAsync(database, factory);
+            var before = (await GetAsync(factory))!;
+            foreach (var version in new[] { null, "", " ", "%%%", "AA==", "AAAAAAAAAA==", "AAAAAAAAAAAA" })
+            {
+                Assert.False((await CallAsync(factory, service => service.SaveInformationAsync("owner", 1, version!, Information()))).Succeeded);
+                Assert.False((await CallAsync(factory, service => service.SaveAcceptancePreferenceAsync("owner", 1, version!, before.IsAcceptingOrders))).Succeeded);
+            }
+            var current = (await GetAsync(factory))!;
+            Assert.Equal(before.RowVersion, current.RowVersion);
+            Assert.Equal(before.Name, current.Name);
+            Assert.Equal(before.IsAcceptingOrders, current.IsAcceptingOrders);
         }
 
         private static Dictionary<string, string> Fields(string version)

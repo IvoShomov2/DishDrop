@@ -1,7 +1,8 @@
-namespace DishDrop.Data.Enums;
-
-// Persisted numeric values are stable; do not reorder or reuse them.
-public enum PaymentMethod
+namespace DishDrop.Data.Enums
 {
-    CashOnDelivery = 0
+    // Persisted numeric values are stable; do not reorder or reuse them.
+    public enum PaymentMethod
+    {
+        CashOnDelivery = 0
+    }
 }

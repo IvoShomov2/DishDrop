@@ -10,13 +10,14 @@ namespace DishDrop.Core.Services.Catalog
     public class PublicCatalogService : IPublicCatalogService
     {
         private readonly ApplicationDbContext db;
-        private readonly TimeProvider clock;
+        private readonly DateTimeOffset? utcNow;
         private readonly TimeZoneInfo sofia;
 
-        public PublicCatalogService(ApplicationDbContext db, TimeProvider clock)
+        // Tests can supply a specific instant; normal requests use the current UTC time.
+        public PublicCatalogService(ApplicationDbContext db, DateTimeOffset? utcNow = null)
         {
             this.db = db;
-            this.clock = clock;
+            this.utcNow = utcNow;
             // IANA works on Linux and modern Windows; retain the Windows identifier fallback.
             if (!TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Sofia", out var zone))
             {
@@ -29,8 +30,13 @@ namespace DishDrop.Core.Services.Catalog
         {
             return await db.DeliveryAreas.AsNoTracking()
                 .Where(area => area.IsActive)
-                .OrderBy(area => area.Name).ThenBy(area => area.Id)
-                .Select(area => new DeliveryDistrictDto { Id = area.Id, Name = area.Name })
+                .OrderBy(area => area.Name)
+                .ThenBy(area => area.Id)
+                .Select(area => new DeliveryDistrictDto
+                {
+                    Id = area.Id,
+                    Name = area.Name
+                })
                 .ToListAsync();
         }
 
@@ -38,25 +44,33 @@ namespace DishDrop.Core.Services.Catalog
         {
             return await db.DeliveryAreas.AsNoTracking()
                 .Where(area => area.Id == districtId && area.IsActive)
-                .Select(area => new DeliveryDistrictDto { Id = area.Id, Name = area.Name })
+                .Select(area => new DeliveryDistrictDto
+                {
+                    Id = area.Id,
+                    Name = area.Name
+                })
                 .SingleOrDefaultAsync();
         }
 
         public async Task<IReadOnlyList<CatalogRestaurantDto>> GetRestaurantsAsync(int districtId, string? search)
         {
             var query = db.Restaurants.AsNoTracking()
-                .Where(restaurant => restaurant.ApprovalStatus == ApprovalStatus.Approved && restaurant.IsActive
-                    && restaurant.RestaurantDeliveryAreas.Any(coverage => coverage.DeliveryAreaId == districtId
-                        && coverage.IsActive && coverage.DeliveryArea.IsActive));
+                .Where(restaurant => restaurant.ApprovalStatus == ApprovalStatus.Approved)
+                .Where(restaurant => restaurant.IsActive)
+                .Where(restaurant => restaurant.RestaurantDeliveryAreas.Any(coverage =>
+                    coverage.DeliveryAreaId == districtId && coverage.IsActive && coverage.DeliveryArea.IsActive));
             var name = search?.Trim();
             if (!string.IsNullOrEmpty(name))
             {
                 query = query.Where(restaurant => restaurant.Name.Contains(name));
             }
-            var restaurants = await query.Include(restaurant => restaurant.DeliveryArea)
+            var restaurants = await query
+                .Include(restaurant => restaurant.DeliveryArea)
                 .Include(restaurant => restaurant.WorkingPeriods)
-                .OrderBy(restaurant => restaurant.Name).ThenBy(restaurant => restaurant.Id).ToListAsync();
-            var localNow = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), sofia).DateTime;
+                .OrderBy(restaurant => restaurant.Name)
+                .ThenBy(restaurant => restaurant.Id)
+                .ToListAsync();
+            var localNow = TimeZoneInfo.ConvertTime(utcNow ?? DateTimeOffset.UtcNow, sofia).DateTime;
             var result = new List<CatalogRestaurantDto>();
             foreach (var restaurant in restaurants)
             {
@@ -70,27 +84,40 @@ namespace DishDrop.Core.Services.Catalog
             var restaurant = await db.Restaurants.AsNoTracking()
                 .Include(restaurant => restaurant.DeliveryArea)
                 .Include(restaurant => restaurant.WorkingPeriods)
-                .SingleOrDefaultAsync(restaurant => restaurant.Id == restaurantId
-                    && restaurant.ApprovalStatus == ApprovalStatus.Approved && restaurant.IsActive
-                    && restaurant.RestaurantDeliveryAreas.Any(coverage => coverage.DeliveryAreaId == districtId
-                        && coverage.IsActive && coverage.DeliveryArea.IsActive));
+                .Where(restaurant => restaurant.Id == restaurantId)
+                .Where(restaurant => restaurant.ApprovalStatus == ApprovalStatus.Approved)
+                .Where(restaurant => restaurant.IsActive)
+                .Where(restaurant => restaurant.RestaurantDeliveryAreas.Any(coverage =>
+                    coverage.DeliveryAreaId == districtId && coverage.IsActive && coverage.DeliveryArea.IsActive))
+                .SingleOrDefaultAsync();
             if (restaurant == null)
             {
                 return null;
             }
-            var localNow = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), sofia).DateTime;
-            var menu = new CatalogMenuDto { Restaurant = CreateRestaurantDto(restaurant, localNow) };
+            var localNow = TimeZoneInfo.ConvertTime(utcNow ?? DateTimeOffset.UtcNow, sofia).DateTime;
+            var menu = new CatalogMenuDto
+            {
+                Restaurant = CreateRestaurantDto(restaurant, localNow)
+            };
             var categories = await db.MenuCategories.AsNoTracking()
                 .Where(category => category.RestaurantId == restaurantId && category.IsActive)
-                .OrderBy(category => category.DisplayOrder).ThenBy(category => category.Name).ThenBy(category => category.Id)
+                .OrderBy(category => category.DisplayOrder)
+                .ThenBy(category => category.Name)
+                .ThenBy(category => category.Id)
                 .ToListAsync();
             var dishes = await db.Dishes.AsNoTracking()
                 .Where(dish => dish.MenuCategory.RestaurantId == restaurantId && dish.MenuCategory.IsActive && dish.IsActive)
-                .OrderBy(dish => dish.DisplayOrder).ThenBy(dish => dish.Name).ThenBy(dish => dish.Id)
+                .OrderBy(dish => dish.DisplayOrder)
+                .ThenBy(dish => dish.Name)
+                .ThenBy(dish => dish.Id)
                 .ToListAsync();
             foreach (var category in categories)
             {
-                var categoryDto = new CatalogCategoryDto { Id = category.Id, Name = category.Name };
+                var categoryDto = new CatalogCategoryDto
+                {
+                    Id = category.Id,
+                    Name = category.Name
+                };
                 foreach (var dish in dishes)
                 {
                     if (dish.MenuCategoryId != category.Id)

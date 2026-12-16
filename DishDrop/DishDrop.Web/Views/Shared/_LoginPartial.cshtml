@@ -1,7 +1,6 @@
 @using Microsoft.AspNetCore.Identity
 @using DishDrop.Data.Entities
 @inject SignInManager<ApplicationUser> SignInManager
-@inject UserManager<ApplicationUser> UserManager
 
 <ul class="navbar-nav" lang="bg">
 @if (SignInManager.IsSignedIn(User))
