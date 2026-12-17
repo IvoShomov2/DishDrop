@@ -1,0 +1,69 @@
+@model DishDrop.Web.Models.Accounts.CustomerAddressFormModel
+@{
+    var editing = ViewData["AddressId"] is int;
+    var action = editing ? "Edit" : "Add";
+    ViewData["Title"] = editing ? "Редакция на адрес" : "Нов адрес";
+}
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/customer-account.css" asp-append-version="true" />
+}
+<div class="account-workspace account-narrow">
+    <a class="text-link" asp-action="Index">← Към моите адреси</a>
+    <header class="account-heading">
+        <p class="eyebrow">Вашите места в София</p>
+        <h1>@ViewData["Title"]</h1>
+        <p>Изберете района сами и добавете подробностите, които ще са ви полезни.</p>
+    </header>
+    <section class="account-panel">
+        @if (Model.Districts.Count == 0)
+        {
+            <p class="account-warning">В момента няма достъпни райони. Моля, опитайте по-късно.</p>
+        }
+        <form method="post" asp-action="@action" asp-route-id="@ViewData["AddressId"]">
+            <div asp-validation-summary="All" class="form-errors" role="alert"></div>
+            <div class="public-field">
+                <label asp-for="DeliveryAreaId"></label>
+                <select asp-for="DeliveryAreaId" asp-items="Model.Districts" required>
+                    <option value="">Изберете район</option>
+                </select>
+                <span asp-validation-for="DeliveryAreaId"></span>
+            </div>
+            <div class="public-field">
+                <label asp-for="StreetAddress"></label>
+                <input asp-for="StreetAddress" required minlength="5" maxlength="200" autocomplete="address-line1" />
+                <span asp-validation-for="StreetAddress"></span>
+            </div>
+            <fieldset class="address-optional">
+                <legend>Допълнителни подробности <span>(незадължително)</span></legend>
+                <div class="account-form-grid address-small-fields">
+                    <div class="public-field">
+                        <label asp-for="Entrance"></label>
+                        <input asp-for="Entrance" maxlength="20" />
+                        <span asp-validation-for="Entrance"></span>
+                    </div>
+                    <div class="public-field">
+                        <label asp-for="Floor"></label>
+                        <input asp-for="Floor" maxlength="20" />
+                        <span asp-validation-for="Floor"></span>
+                    </div>
+                    <div class="public-field">
+                        <label asp-for="Apartment"></label>
+                        <input asp-for="Apartment" maxlength="20" />
+                        <span asp-validation-for="Apartment"></span>
+                    </div>
+                </div>
+                <div class="public-field">
+                    <label asp-for="DeliveryInstructions"></label>
+                    <textarea asp-for="DeliveryInstructions" rows="3" maxlength="500" aria-describedby="instructions-help"></textarea>
+                    <small id="instructions-help">Незадължително. До 500 знака.</small>
+                    <span asp-validation-for="DeliveryInstructions"></span>
+                </div>
+            </fieldset>
+            <div class="account-actions">
+                <button class="action-primary" type="submit">Запази адреса</button>
+                <a class="text-link" asp-action="Index">Отказ</a>
+            </div>
+        </form>
+    </section>
+</div>

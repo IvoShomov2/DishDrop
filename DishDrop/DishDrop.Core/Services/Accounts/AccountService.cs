@@ -1,5 +1,6 @@
 using DishDrop.Core.DTOs.Accounts;
 using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 using DishDrop.Data;
 using DishDrop.Data.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -18,6 +19,97 @@ namespace DishDrop.Core.Services.Accounts
             this.db = db;
             this.users = users;
             this.roles = roles;
+        }
+
+        public async Task<bool> IsEligibleCustomerAsync(string userId)
+        {
+            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId);
+            if (user == null || !user.IsActive || user.IsBlockPending)
+            {
+                return false;
+            }
+            var memberships = await users.GetRolesAsync(user);
+            if (!memberships.Contains(RoleNames.Customer) || memberships.Contains(RoleNames.Admin))
+            {
+                return false;
+            }
+            if (memberships.Contains(RoleNames.Restaurant) && memberships.Contains(RoleNames.Courier))
+            {
+                return false;
+            }
+            foreach (var role in memberships)
+            {
+                if (role != RoleNames.Customer && role != RoleNames.Restaurant && role != RoleNames.Courier)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        public async Task<AccountProfileDto?> GetProfileAsync(string userId)
+        {
+            return await db.Users.AsNoTracking()
+                .Where(user => user.Id == userId && user.IsActive && !user.IsBlockPending)
+                .Select(user => new AccountProfileDto
+                {
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Email = user.Email ?? "",
+                    PhoneNumber = user.PhoneNumber
+                })
+                .SingleOrDefaultAsync();
+        }
+
+        public async Task<List<string>> UpdateProfileAsync(string userId, string firstName, string lastName, string? phoneNumber)
+        {
+            firstName = firstName?.Trim() ?? "";
+            lastName = lastName?.Trim() ?? "";
+            phoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
+            var errors = new List<string>();
+            if (firstName.Length < 2 || firstName.Length > DataConstants.ApplicationUser.FirstNameMaxLength)
+            {
+                errors.Add("Името трябва да е между 2 и 50 знака.");
+            }
+            if (lastName.Length < 2 || lastName.Length > DataConstants.ApplicationUser.LastNameMaxLength)
+            {
+                errors.Add("Фамилията трябва да е между 2 и 50 знака.");
+            }
+            if (phoneNumber != null && (phoneNumber.Length > 30
+                || !Regex.IsMatch(phoneNumber, @"^\+?(?:[ -]*[0-9]){7,15}[ -]*$")))
+            {
+                errors.Add("Телефонът трябва да съдържа 7–15 цифри, с незадължителен плюс, интервали и тирета.");
+            }
+            if (errors.Count > 0)
+            {
+                return errors;
+            }
+            var user = await users.FindByIdAsync(userId);
+            if (user == null || !user.IsActive || user.IsBlockPending)
+            {
+                errors.Add("Профилът не е достъпен за промени.");
+                return errors;
+            }
+            user.FirstName = firstName;
+            user.LastName = lastName;
+            if (user.PhoneNumber != phoneNumber)
+            {
+                user.PhoneNumber = phoneNumber;
+                user.PhoneNumberConfirmed = false;
+            }
+            try
+            {
+                var result = await users.UpdateAsync(user);
+                if (!result.Succeeded)
+                {
+                    errors.Add("Промените не са запазени. Презаредете профила и опитайте отново.");
+                }
+            }
+            catch (DbUpdateException)
+            {
+                errors.Add("Промените не са запазени. Презаредете профила и опитайте отново.");
+            }
+            return errors;
         }
 
         public async Task<AccountRegistrationResultDto> RegisterCustomerAsync(string firstName, string lastName, string email, string password)

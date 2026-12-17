@@ -2,12 +2,48 @@
 @{
     ViewData["Title"] = "Адрес за доставка";
 }
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/customer-account.css" asp-append-version="true" />
+}
 <div class="public-site location-page">
     <nav class="breadcrumbs" aria-label="Път до страницата">
         <a asp-controller="Home" asp-action="Index">Начало</a>
         <span aria-hidden="true">/</span>
         <span>Адрес за доставка</span>
     </nav>
+    @if (Model.CanUseSavedAddresses)
+    {
+        <section class="saved-location-section" id="saved-addresses" aria-labelledby="saved-addresses-title">
+            <div class="account-heading-row">
+                <div><p class="eyebrow">Вашите запазени места</p><h2 id="saved-addresses-title">Изберете свой адрес</h2></div>
+                <a class="text-link" asp-controller="CustomerAddresses" asp-action="Index">Управлявай адресите</a>
+            </div>
+            @if (Model.SavedAddresses.Count == 0)
+            {
+                <p>Все още нямате запазени адреси. Можете да запазите нов или да използвате временен адрес по-долу.</p>
+            }
+            else
+            {
+                <div class="address-grid">
+                    @foreach (var address in Model.SavedAddresses)
+                    {
+                        <article class="account-panel address-card">
+                            <partial name="_SavedAddressDetails" model="address" />
+                            @if (address.IsDistrictActive)
+                            {
+                                <form asp-action="SelectSaved" method="post">
+                                    <input type="hidden" name="id" value="@address.Id" />
+                                    <button class="action-primary" type="submit">Избери този адрес</button>
+                                </form>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+            <a class="action-secondary" asp-controller="CustomerAddresses" asp-action="Add">Добави запазен адрес</a>
+        </section>
+    }
     <div class="location-layout">
         <section class="location-intro">
             <p class="eyebrow">Първо вашият район</p>
@@ -20,7 +56,7 @@
             </div>
         </section>
         <section class="location-card" aria-labelledby="location-form-title">
-            <h2 id="location-form-title">Адрес за доставка</h2>
+            <h2 id="location-form-title">@(Model.CanUseSavedAddresses ? "Или въведете временен адрес" : "Адрес за доставка")</h2>
             <p class="muted">Изберете района ръчно от списъка.</p>
             @if (TempData["LocationMessage"] is string message)
             {

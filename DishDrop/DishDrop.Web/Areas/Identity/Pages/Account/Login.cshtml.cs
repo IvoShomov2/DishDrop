@@ -54,6 +54,12 @@ namespace DishDrop.Web.Areas.Identity.Pages.Account
                 var result = await signIn.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
                 if (result.Succeeded)
                 {
+                    await HttpContext.Session.LoadAsync();
+                    HttpContext.Session.Remove("Browsing.Street");
+                    HttpContext.Session.Remove("Browsing.District");
+                    HttpContext.Session.Remove("Browsing.SavedAddressId");
+                    HttpContext.Session.Remove("Browsing.User");
+                    await HttpContext.Session.CommitAsync();
                     return LocalRedirect(ReturnUrl);
                 }
                 if (result.RequiresTwoFactor)

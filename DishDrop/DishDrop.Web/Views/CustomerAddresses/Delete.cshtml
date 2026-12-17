@@ -1,0 +1,25 @@
+@model DishDrop.Core.DTOs.Accounts.CustomerAddressDto
+@{
+    ViewData["Title"] = "Изтриване на адрес";
+}
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/customer-account.css" asp-append-version="true" />
+}
+<div class="account-workspace account-narrow">
+    <header class="account-heading">
+        <p class="eyebrow">Моите адреси</p>
+        <h1>Да изтрием ли този адрес?</h1>
+        <p>Адресът ще бъде премахнат от запазените ви места. Можете да добавите нов по всяко време.</p>
+    </header>
+    <section class="account-panel">
+        <partial name="_SavedAddressDetails" model="Model" />
+        <form method="post" asp-action="Delete" asp-route-id="@Model.Id">
+            <div asp-validation-summary="All" class="form-errors" role="alert"></div>
+            <div class="account-actions">
+                <button class="action-primary" type="submit">Да, изтрий адреса</button>
+                <a class="action-secondary" asp-action="Index">Запази адреса</a>
+            </div>
+        </form>
+    </section>
+</div>

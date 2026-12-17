@@ -4,23 +4,24 @@ This plan separates the actual technical foundation, school Stage 1, the upcomin
 
 ## Actual state of the code
 
-### Current implementation through PR #14
+### Current implementation
 
-Current baseline: main merge commit `8d72fb9eec64f8e382d0a91eb8e0519643376fd5`. This inventory describes repository code, not the applied migrations or records of a local database.
+Source baseline for the profile/address slice: main merge commit `440a3c4cad55e897aad63b05d14c0624be15b9e0` (PR #16, including PR #14). The profile/address additions below describe the current working tree, not an already merged release. This inventory does not establish applied migrations or records in a local database.
 
 | Area | Implemented slice |
 | --- | --- |
 | Architecture | net10.0 Web/Core/Data and two test projects; concrete services/interfaces and plain DTOs |
 | Authentication | Customer-only registration, login without confirmation, inactive sign-in refusal and POST logout |
+| Profile/addresses | Existing Identity profile with validated names/optional phone, read-only email and password change; owned saved-address CRUD and catalog selection |
 | Applications/Admin | Restaurant submission/status, same-record rejected resubmission, Admin approval/rejection and atomic role/history changes; courier applications remain postponed |
 | Owner management | Information, weekly schedule/day off, active delivery coverage, common fee and acceptance preference |
 | Menu management | Category/dish operations, display order, activity/availability, protected deletion/deactivation and rowversions |
 | Public browsing | Address-first home, manual active district, restaurant name search, coverage-based visibility and public menus |
-| Browsing address | Server-side Session, 30-minute sliding idle timeout, no saved-address record; unchanged across login/logout |
+| Browsing address | Server-side Session, 30-minute sliding idle timeout, manual or owned saved selection; live saved-data revalidation and logout/account-switch clearing |
 | Persistence | 12 migrations; simplified 21 business + 7 Identity tables, 206 columns and 31 CHECKs |
 | Tests/CI | HTTP/service/metadata and disposable SQL regressions; separate CI jobs; UnitTests remains empty |
 
-The previous technical audit of this commit reported zero Release build warnings/errors, 284 passing integration tests with zero failed/skipped, no pending EF model changes and no confirmed P0 issue. These are previous audit results, not checks rerun by this documentation update.
+The previous technical audit of PR #14 commit `8d72fb9eec64f8e382d0a91eb8e0519643376fd5` reported zero Release build warnings/errors, 284 passing integration tests with zero failed/skipped, no pending EF model changes and no confirmed P0 issue. These are historical audit results, not the result of the later profile/address verification. Current run results belong to the implementation report.
 
 ### Historical PR #2 baseline
 
@@ -80,7 +81,7 @@ Before implementing F11, resolve the behavior described in the [specification](p
 
 | Task | Dependency | Acceptance criterion |
 | --- | --- | --- |
-| F1. Registration and customer profile/addresses | Approved account/address model, Q4 | Authentication slice implemented: public Customer-only atomic registration, login without confirmation, inactive sign-in refusal, POST/antiforgery logout and explicit role provisioning. Profile/address work remains separate. REG/CUSTOMER: Customer rights, unique email, deferred confirmation without EmailConfirmed=true; own data; FormModels separate from entities. |
+| F1. Registration and customer profile/addresses | Approved account/address model, Q4 | Authentication slice implemented: public Customer-only atomic registration, login without confirmation, inactive sign-in refusal, POST/antiforgery logout and explicit role provisioning. Profile and owned saved-address CRUD/selection are now implemented, with read-only email, Identity password change and browsing Session isolation. REG/CUSTOMER: Customer rights, unique email, deferred confirmation without EmailConfirmed=true; own data; FormModels separate from entities. |
 | F2. Applications and administrative approvals | F1, ownership/courier model, Q3 | Restaurant application/Admin review is implemented; courier applications remain postponed. Same application after rejection; reason; rights only after approval; prohibited combinations and concurrency checked on application/approval. |
 | F3. Own restaurant, schedule, and coverage | F2 and approved geography | Owner-management slice implemented at `/MyRestaurant`: information, weekly days off/intervals, soft-active coverage and acceptance preference, separate saves, ownership/eligibility and aggregate rowversion checks. Category/dish CRUD is implemented in F4; ordering remains separate. OWNER/CATALOG-EDIT: information/URL, one daily interval or day off, common non-negative EUR fee, temporary stop, no minimum; other owners' IDs are refused. |
 | F4. Categories/dishes and deletion | F3, Q4/Q5 | Owner slice implemented at `/MyRestaurant/Menu`: categories and dishes with one price, free-text quantity, URL, separate activity/availability, owner eligibility, server validation and concurrency checks. Empty-category deletion, ordered-dish deactivation with unchanged history, and cart-reference physical-deletion refusal with explicit deactivation. No custom JavaScript or schema changes; public catalog remains F5. |
@@ -102,7 +103,7 @@ Implemented sequence: **Home → select address/district → eligible restaurant
 - F2's restaurant application/Admin approval slice is implemented; courier applications remain future work. Keep the existing restaurant and Identity entry routes, and distinguish them from future courier functionality on the implemented home.
 - F3 owner restaurant management is implemented and supplies real restaurant information, optional image URLs, weekly schedule, active district coverage, common fee, and acceptance preference. F4 category/dish CRUD is implemented and supplies real menu content. F5 now reads that data for the public catalog/menu; approved restaurant records alone do not prove that the application database is populated or ordering is available.
 - The F5 home/address-selection slice is implemented: Sofia heading and primary action, “Как работи DishDrop”, authentication/partner entries, street/number plus a manually selected active district. The approved server-side Session has a 30-minute sliding idle timeout; anonymous selection creates no saved-address row and requires no schema expansion. There is no geocoding or location permission.
-- Implemented F5 against F3/F4 data: visible/changeable selected location, coverage-based eligible restaurant cards with truthful availability/empty states, and anonymously browsable categories/dishes. Verify HOME-ADDRESS, ADDRESS-SELECT, CATALOG-LOCATION, and CATALOG-VIEW without invented business data. The saved-address choice depends on F1's still-separate owned-address management; it does not block anonymous manual selection.
+- Implemented F5 against F3/F4 data: visible/changeable selected location, coverage-based eligible restaurant cards with truthful availability/empty states, and anonymously browsable categories/dishes. Verify HOME-ADDRESS, ADDRESS-SELECT, CATALOG-LOCATION, and CATALOG-VIEW without invented business data. Eligible Customers can now choose an owned saved address or a different temporary address; anonymous manual selection remains available.
 - F6 cart, F7 checkout, and F8–F11 order/delivery workflows remain separately assigned. Preserve LOCATION-CHECKOUT, existing cart-change confirmations, and fresh server checks when those slices are implemented; the Stage 2 home/catalog demonstration does not claim that they work.
 
 The approved temporary Session adds no database schema, API integration, courier form or product sector. The remaining unaccepted-order suspension/blocking clarification is unchanged and does not authorize an assumed operational transition.
@@ -120,7 +121,7 @@ The demonstration target for 18 December 2026 remains **Home → select address/
 
 ### Explicitly postponed work
 
-Extended customer profiles, profile-name validation improvements, saved customer addresses, changes to browsing-address Session behavior, automatic reference-data seeding, new demonstration-data seeding and navigation-query optimization remain postponed. The existing basic profile page has a known name-validation mismatch; this task does not correct it or claim a completed profile slice.
+Profile-name validation, owned saved-address management and browsing Session clearing/revalidation are now implemented. Email editing/recovery remain outside this slice; automatic reference-data seeding, new demonstration-data seeding and navigation-query optimization remain postponed.
 
 Cart/checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with associated JavaScript remain separate assignments. Their approved requirements and dependencies are unchanged; postponement does not turn them into Stage 2 catalog defects or authorize implementation.
 

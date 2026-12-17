@@ -11,6 +11,10 @@
             <p class="hero-description">Открийте какво се готви наблизо. Изберете адрес и район, разгледайте ресторантите и намерете нещо вкусно.</p>
             <a class="action-primary hero-action" asp-controller="RestaurantCatalog" asp-action="Location">Въведи адрес за доставка <span aria-hidden="true">↗</span>
             </a>
+            @if (User.IsInRole("Customer") && !User.IsInRole("Admin"))
+            {
+                <p><a class="text-link" asp-controller="RestaurantCatalog" asp-action="Location" asp-fragment="saved-addresses">Избери запазен адрес</a></p>
+            }
             <p class="hero-note">София · Избирате района сами</p>
         </div>
         <div class="hero-art">

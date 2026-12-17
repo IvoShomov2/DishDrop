@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using DishDrop.Core.DTOs.Accounts;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DishDrop.Web.Models.Catalog
@@ -16,6 +17,10 @@ namespace DishDrop.Web.Models.Catalog
 
         public int DistrictId { get; set; }
 
+
+        public bool CanUseSavedAddresses { get; set; }
+
+        public List<CustomerAddressDto> SavedAddresses { get; set; } = new List<CustomerAddressDto>();
 
         public List<SelectListItem> Districts { get; set; } = new List<SelectListItem>();
     }

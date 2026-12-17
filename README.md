@@ -2,18 +2,20 @@
 
 DishDrop is a high-school diploma project for restaurant food delivery in Sofia, built with ASP.NET Core MVC, ASP.NET Core Identity, EF Core and SQL Server.
 
-## Current implementation through PR #14
+## Current implementation
 
 The Stage 2 demonstration is **Home → select address/district → eligible restaurants → public restaurant menu**, using actual owner-managed records. An empty database does not produce invented catalog data.
 
 Implemented features:
 
 - Public Customer registration, login and POST/antiforgery logout.
+- Profile editing (trimmed 2–50-character names and optional validated phone), read-only email and Identity password change.
+- Owned saved-address CRUD with active districts, confirmed deletion and selection for public browsing.
 - Restaurant applications, correction/resubmission of a rejected application, and Admin approval/rejection with history.
 - Owner restaurant information, weekly schedules, delivery coverage, common delivery fee and acceptance preference, with independent saves and concurrency protection.
 - Category/dish management, activity/availability and protected deletion/deactivation.
 - Address-first Bulgarian home, manual active Sofia district selection, restaurant name search and public restaurant menus.
-- Temporary server-side browsing selection with a 30-minute sliding Session idle timeout. It creates no saved address and currently survives login/logout/account changes in the same browser; changing that behavior is postponed.
+- Temporary server-side browsing selection with a 30-minute sliding Session idle timeout. Manual browsing creates no saved address. Eligible Customers may select an owned saved address instead; current saved data is re-read on catalog requests. Browsing keys clear on logout and successful login/registration, and an account mismatch invalidates the selection. Saved database addresses survive logout.
 
 Public visibility requires approval, administrative activity and active delivery coverage for the selected active district. Physical district is separate from coverage. Closed/voluntarily paused restaurants remain browsable; inactive categories/dishes are excluded and temporarily unavailable active dishes remain visible. Availability uses Europe/Sofia time, opening inclusive and closing exclusive.
 
@@ -144,6 +146,8 @@ In Visual Studio, open the solution, set DishDrop.Web as Startup Project and sel
 | Registration / login | `/Identity/Account/Register` / `/Identity/Account/Login` |
 | Customer restaurant application | `/RestaurantApplications` |
 | Admin application review | `/Admin` |
+| Profile / password | `/Identity/Account/Manage` / `/Identity/Account/Manage/ChangePassword` |
+| Saved addresses | `/CustomerAddresses` |
 | Owner restaurant / menu management | `/MyRestaurant` / `/MyRestaurant/Menu` |
 
 The public menu requires a valid browsing selection. A catalog demonstration needs approved active restaurants, active coverage for the selected district and active categories/dishes. Account memberships/business records live in the local database, not Git; cloning does not copy them. Sign out/in after an explicit role change to refresh role claims.
@@ -181,7 +185,7 @@ CI separates non-database tests from disposable SQL Server 2022 tests and checks
 
 Stage 2 preparation still includes UI consistency, documentation synchronization, demonstration-data preparation, final verification, Chapter 2 in the school format and demonstration/consultant preparation. Prepared Markdown is not evidence of consultant approval.
 
-Postponed work includes extended profiles and profile-name validation improvements, saved customer addresses, changes to browsing Session behavior, automatic reference/new demo seeding and navigation-query optimization. The exposed basic profile page is not a completed profile-management slice. Cart/checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
+Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Cart/checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
 
 | Document | Purpose |
 | --- | --- |
