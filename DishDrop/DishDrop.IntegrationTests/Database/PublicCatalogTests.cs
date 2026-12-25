@@ -32,7 +32,7 @@ namespace DishDrop.IntegrationTests.Database
             using var home = await client.GetAsync("/");
             Assert.Equal(HttpStatusCode.OK, home.StatusCode);
             var homeHtml = WebUtility.HtmlDecode(await home.Content.ReadAsStringAsync());
-            Assert.Contains("Любимата ти храна,", homeHtml); Assert.Contains("Как работи DishDrop", homeHtml); Assert.Contains("Предстои", homeHtml);
+            Assert.Contains("Great food.", homeHtml); Assert.Contains("How DishDrop works", homeHtml); Assert.Contains("Coming soon", homeHtml);
             var address = "Синтетична <script>alert(1)</script> 12";
             using var selected = await SelectAsync(client, address, "1");
             Assert.Equal(HttpStatusCode.Redirect, selected.StatusCode);
@@ -57,8 +57,8 @@ namespace DishDrop.IntegrationTests.Database
             var menuHtml = await menu.Content.ReadAsStringAsync();
             Assert.DoesNotContain("<script>bad()</script>", menuHtml);
             Assert.Contains("Съдържа мляко", WebUtility.HtmlDecode(menuHtml));
-            Assert.Contains("Временно неналично", WebUtility.HtmlDecode(menuHtml));
-            Assert.DoesNotContain("Добави в количката", WebUtility.HtmlDecode(menuHtml));
+            Assert.Contains("Temporarily unavailable", WebUtility.HtmlDecode(menuHtml));
+            Assert.DoesNotContain("Add to cart", WebUtility.HtmlDecode(menuHtml));
             Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", menuHtml);
             await using var read = database.Context();
             Assert.Empty(await read.CustomerAddresses.ToListAsync()); Assert.Empty(await read.Carts.ToListAsync()); Assert.Empty(await read.Orders.ToListAsync());
@@ -101,6 +101,7 @@ namespace DishDrop.IntegrationTests.Database
             using (var missing = await second.GetAsync("/Restaurants/1")) Assert.Equal("/Restaurants/Location", missing.Headers.Location!.ToString());
             using (var selected = await SelectAsync(first, "First synthetic street 12", "1")) Assert.Equal(HttpStatusCode.Redirect, selected.StatusCode);
             using (var isolated = await second.GetAsync("/Restaurants")) Assert.Equal(HttpStatusCode.Redirect, isolated.StatusCode);
+            Assert.DoesNotContain("previous selection", WebUtility.HtmlDecode(await second.GetStringAsync("/Restaurants/Location")));
             using (var selected = await SelectAsync(second, "Second synthetic street 22", "2")) Assert.Equal(HttpStatusCode.Redirect, selected.StatusCode);
             Assert.DoesNotContain("Second synthetic", await first.GetStringAsync("/Restaurants"));
             Assert.DoesNotContain("First synthetic", await second.GetStringAsync("/Restaurants"));
@@ -115,10 +116,14 @@ namespace DishDrop.IntegrationTests.Database
             using (var refreshed = await first.GetAsync("/Restaurants")) Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
             clock.UtcNow += TimeSpan.FromMinutes(31);
             using (var expired = await first.GetAsync("/Restaurants")) Assert.Equal("/Restaurants/Location", expired.Headers.Location!.ToString());
-            Assert.Contains("изтекъл", WebUtility.HtmlDecode(await first.GetStringAsync("/Restaurants/Location")));
+            var expiredPage = WebUtility.HtmlDecode(await first.GetStringAsync("/Restaurants/Location"));
+            Assert.Contains("Choose your delivery address", expiredPage);
+            Assert.DoesNotContain("previous selection", expiredPage);
+            Assert.DoesNotContain("Changed synthetic street 33", expiredPage);
             using (var selected = await SelectAsync(first, "Active synthetic street 44", "1")) Assert.Equal(HttpStatusCode.Redirect, selected.StatusCode);
             await using (var db = database.Context()) { (await db.DeliveryAreas.SingleAsync(area => area.Id == 1)).IsActive = false; await db.SaveChangesAsync(); }
             using (var invalidated = await first.GetAsync("/Restaurants/1")) Assert.Equal("/Restaurants/Location", invalidated.Headers.Location!.ToString());
+            Assert.Contains("Your selected district is no longer active", WebUtility.HtmlDecode(await first.GetStringAsync("/Restaurants/Location")));
             await using var read = database.Context(); Assert.Empty(await read.CustomerAddresses.ToListAsync());
         }
 
@@ -132,9 +137,9 @@ namespace DishDrop.IntegrationTests.Database
             var list = await service.GetRestaurantsAsync(1, null);
             Assert.Equal(new[] { 1, 10, 7, 9, 8 }, list.Select(item => item.Id));
             Assert.Contains(list, item => item.Id == 1); Assert.DoesNotContain(list, item => item.Id == 2);
-            Assert.Equal("Затворено", list.Single(item => item.Id == 7).AvailabilityText);
-            Assert.Equal("Днес: почивен ден", list.Single(item => item.Id == 8).TodayHours);
-            Assert.Equal("Временно не приема поръчки", list.Single(item => item.Id == 9).AvailabilityText);
+            Assert.Equal("Closed", list.Single(item => item.Id == 7).AvailabilityText);
+            Assert.Equal("Today: day off", list.Single(item => item.Id == 8).TodayHours);
+            Assert.Equal("Temporarily paused", list.Single(item => item.Id == 9).AvailabilityText);
             Assert.Empty(await service.GetRestaurantsAsync(3, null)); Assert.Empty(await service.GetRestaurantsAsync(4, null));
             using var client = IdentityRegistrationTests.Client(host);
             using var selected = await SelectAsync(client, "Synthetic street 12", "1");
@@ -168,8 +173,8 @@ namespace DishDrop.IntegrationTests.Database
             await using var host = ClockHost(factory, clock); await using var scope = host.Services.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<IPublicCatalogService>();
             var restaurant = (await service.GetMenuAsync(1, 1))!.Restaurant;
-            Assert.Equal(open, restaurant.IsOpen); Assert.Equal(open ? "Отворено" : "Затворено", restaurant.AvailabilityText);
-            Assert.Equal("Днес: 10:00 – 22:00", restaurant.TodayHours);
+            Assert.Equal(open, restaurant.IsOpen); Assert.Equal(open ? "Open" : "Closed", restaurant.AvailabilityText);
+            Assert.Equal("Today: 10:00 – 22:00", restaurant.TodayHours);
         }
 
         [Fact]
@@ -190,10 +195,10 @@ namespace DishDrop.IntegrationTests.Database
             Assert.DoesNotContain(main.Dishes, dish => dish.Name == "Inactive dish");
             using var client = IdentityRegistrationTests.Client(host); using var selected = await SelectAsync(client, "Search synthetic street 12", "1");
             var escaped = await client.GetStringAsync("/Restaurants?search=" + Uri.EscapeDataString("<script>query()</script>"));
-            Assert.DoesNotContain("<script>query()</script>", escaped); Assert.Contains("Няма съвпадения", WebUtility.HtmlDecode(escaped));
-            var emptyMenu = WebUtility.HtmlDecode(await client.GetStringAsync("/Restaurants/10")); Assert.Contains("Менюто се подготвя", emptyMenu);
+            Assert.DoesNotContain("<script>query()</script>", escaped); Assert.Contains("No matches", WebUtility.HtmlDecode(escaped));
+            var emptyMenu = WebUtility.HtmlDecode(await client.GetStringAsync("/Restaurants/10")); Assert.Contains("Menu coming soon", emptyMenu);
             using var changed = await SelectAsync(client, "Empty synthetic street 12", "4");
-            Assert.Contains("няма ресторанти", WebUtility.HtmlDecode(await client.GetStringAsync("/Restaurants")));
+            Assert.Contains("No restaurants", WebUtility.HtmlDecode(await client.GetStringAsync("/Restaurants")));
         }
 
         [Fact]
@@ -203,7 +208,7 @@ namespace DishDrop.IntegrationTests.Database
             await using var factory = new TestApplicationFactory(database.ConnectionString);
             using var client = IdentityRegistrationTests.Client(factory);
             var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Restaurants/Location"));
-            Assert.Contains("няма достъпни райони", html);
+            Assert.Contains("no available districts", html);
             Assert.DoesNotContain("Средец", html);
             using var rejected = await SelectAsync(client, "Synthetic street 12", "1");
             Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);

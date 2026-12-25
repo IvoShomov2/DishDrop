@@ -5,32 +5,32 @@
 }
 <div class="public-site menu-page">
     <partial name="_Location" model="Model.Location" />
-    <nav class="breadcrumbs" aria-label="Път до страницата">
-        <a asp-action="Index">Ресторанти</a>
+    <nav class="breadcrumbs" aria-label="Breadcrumbs">
+        <a asp-action="Index">Restaurants</a>
         <span aria-hidden="true">/</span>
         <span>@restaurant.Name</span>
     </nav>
     <header class="public-menu-hero">
         <div class="public-menu-info">
-            <p class="eyebrow">@restaurant.District · София</p>
+            <p class="eyebrow">@restaurant.District · Sofia</p>
             <h1>@restaurant.Name</h1>
             <p class="menu-description">@restaurant.Description</p>
             <span class="status-pill @((restaurant.IsOpen && restaurant.IsAcceptingOrders) ? "open" : "neutral")">@restaurant.AvailabilityText</span>
             <dl class="restaurant-facts">
                 <div>
-                    <dt>Доставка</dt>
+                    <dt>Delivery</dt>
                     <dd>@restaurant.DeliveryFee.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG"))&nbsp;EUR</dd>
                 </div>
                 <div>
-                    <dt>Работно време</dt>
+                    <dt>Opening hours</dt>
                     <dd>@restaurant.TodayHours</dd>
                 </div>
                 <div>
-                    <dt>Адрес</dt>
+                    <dt>Address</dt>
                     <dd>@restaurant.Address</dd>
                 </div>
                 <div>
-                    <dt>Телефон</dt>
+                    <dt>Phone</dt>
                     <dd>@restaurant.PhoneNumber</dd>
                 </div>
             </dl>
@@ -43,13 +43,13 @@
         {
             <div class="public-menu-image image-placeholder">
                 <span class="placeholder-dish" aria-hidden="true"></span>
-                <span>Няма снимка на ресторанта</span>
+                <span>No restaurant image</span>
             </div>
         }
     </header>
     @if (Model.Menu.Categories.Count > 0)
     {
-        <nav class="category-navigation" aria-label="Категории в менюто">
+        <nav class="category-navigation" aria-label="Menu categories">
             @foreach (var category in Model.Menu.Categories)
             {
                 <a href="#category-@category.Id">@category.Name</a>
@@ -60,9 +60,9 @@
     {
         <section class="empty-state">
             <div class="empty-symbol" aria-hidden="true">♨</div>
-            <h2>Менюто се подготвя</h2>
-            <p>Все още няма публикувани ястия. Разгледайте и останалите ресторанти за вашия район.</p>
-            <a class="action-secondary" asp-action="Index">Към ресторантите</a>
+            <h2>Menu coming soon</h2>
+            <p>No dishes have been published yet. Browse other restaurants serving your district.</p>
+            <a class="action-secondary" asp-action="Index">All restaurants</a>
         </section>
     }
     @foreach (var category in Model.Menu.Categories)
@@ -70,11 +70,11 @@
         <section class="public-menu-category" aria-labelledby="category-@category.Id">
             <div class="menu-category-title">
                 <h2 id="category-@category.Id">@category.Name</h2>
-                <span>@category.Dishes.Count @(category.Dishes.Count == 1 ? "ястие" : "ястия")</span>
+                <span>@category.Dishes.Count @(category.Dishes.Count == 1 ? "dish" : "dishes")</span>
             </div>
             @if (category.Dishes.Count == 0)
             {
-                <p class="muted">В тази категория още няма публикувани ястия.</p>
+                <p class="muted">No published dishes in this category yet.</p>
             }
             <div class="public-dish-grid">
                 @foreach (var dish in category.Dishes)
@@ -88,7 +88,7 @@
                         {
                             <div class="public-dish-image image-placeholder">
                                 <span class="placeholder-dish" aria-hidden="true"></span>
-                                <span>Няма снимка</span>
+                                <span>No image</span>
                             </div>
                         }
                         <div class="public-dish-copy">
@@ -97,7 +97,7 @@
                             <span class="portion">@dish.PortionText</span>
                             <div class="dish-bottom">
                                 <strong>@dish.Price.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG"))&nbsp;EUR</strong>
-                                <span class="status-pill @(dish.IsAvailable ? "open" : "neutral")">@(dish.IsAvailable ? "Налично" : "Временно неналично")</span>
+                                <span class="status-pill @(dish.IsAvailable ? "open" : "neutral")">@(dish.IsAvailable ? "Available" : "Temporarily unavailable")</span>
                             </div>
                         </div>
                     </article>

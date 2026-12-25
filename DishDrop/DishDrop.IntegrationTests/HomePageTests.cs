@@ -1,4 +1,7 @@
 using DishDrop.Data;
+using DishDrop.Core.Services.Catalog;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +20,12 @@ public class HomePageTests
     public async Task HomePage_ReturnsAddressFirstJourney_WithoutDatabaseAccess()
     {
         await using var factory = new TestApplicationFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        await using var homeFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IPublicCatalogService>();
+            services.AddScoped<IPublicCatalogService, HomeDistrictCatalog>();
+        }));
+        using var client = homeFactory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
@@ -29,9 +37,12 @@ public class HomePageTests
         var html = await response.Content.ReadAsStringAsync();
         var heading = System.Text.RegularExpressions.Regex.Match(html, "<h1[^>]*>(.*?)</h1>", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
         var headingText = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(heading, "<[^>]+>", " "));
-        Assert.Equal("Любимата ти храна, доставена до теб в София.", System.Text.RegularExpressions.Regex.Replace(headingText, @"\s+", " ").Trim());
-        Assert.Contains("Въведи адрес за доставка", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Equal("Great food. Delivered.", System.Text.RegularExpressions.Regex.Replace(headingText, @"\s+", " ").Trim());
+        Assert.Contains("Find food", System.Net.WebUtility.HtmlDecode(html));
         Assert.Contains("/Restaurants/Location", html);
+        Assert.Contains("Synthetic district", html);
+        Assert.Contains("name=\"StreetAddress\"", html);
+        Assert.Contains("name=\"DistrictId\"", html);
         Assert.DoesNotContain("Welcome", html);
     }
 

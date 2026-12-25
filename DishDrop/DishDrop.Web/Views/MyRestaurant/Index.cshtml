@@ -1,29 +1,44 @@
 @model DishDrop.Web.Models.Restaurants.RestaurantManagementViewModel
 @{
-    ViewData["Title"] = "Моят ресторант";
+    ViewData["Title"] = "My restaurant";
+    var section = ViewContext.RouteData.Values["action"]?.ToString();
 }
 @section Styles { <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" /> }
-<div class="restaurant-workspace" lang="bg">
+<div class="restaurant-workspace" lang="en">
+    <partial name="_OwnerNavigation" />
     <header class="workspace-heading">
-        <p class="workspace-eyebrow">Вашето място в DishDrop</p>
-        <h1>Моят ресторант</h1>
-        <p>Информацията, работното време и районите за доставка — на едно място.</p>
+        <p class="workspace-eyebrow">My account</p>
+        <h1>My restaurant</h1>
+        <p>Manage your restaurant details, opening hours and delivery coverage.</p>
     </header>
     @if (TempData["RestaurantSuccess"] is string success)
     {
         <p role="status" class="workspace-success">@success</p>
     }
     <div asp-validation-summary="All" class="workspace-errors" role="alert" tabindex="-1"></div>
-    <partial name="_Overview" model="Model" />
-    <nav class="workspace-sections" aria-label="Раздели на ресторанта">
-        <a asp-controller="RestaurantMenu" asp-action="Index">Меню</a><a href="#information">Информация</a><a href="#schedule">Работно време</a><a href="#coverage">Райони за доставка</a><a href="#acceptance">Нови поръчки</a>
-    </nav>
-    <partial name="_Information" model="Model" />
+    @if (section != "Index" && !Model.Details.IsAdministrativelyActive)
+    {
+        <aside class="workspace-warning" role="note">The restaurant is administratively suspended. Details are read-only and acceptance settings are restricted. Only administration can lift the suspension.</aside>
+    }
 
-    <partial name="_Schedule" model="Model" />
-
-    <partial name="_Coverage" model="Model" />
-
-    <partial name="_Acceptance" model="Model" />
-
+    @if (section == "Information")
+    {
+        <partial name="_Information" model="Model" />
+    }
+    else if (section == "Schedule")
+    {
+        <partial name="_Schedule" model="Model" />
+    }
+    else if (section == "Coverage")
+    {
+        <partial name="_Coverage" model="Model" />
+    }
+    else if (section == "Acceptance")
+    {
+        <partial name="_Acceptance" model="Model" />
+    }
+    else
+    {
+        <partial name="_Overview" model="Model" />
+    }
 </div>

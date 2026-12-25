@@ -6,21 +6,21 @@
 }
 <section id="acceptance" class="workspace-card" aria-labelledby="acceptance-title">
     <div class="section-heading">
-        <p class="workspace-eyebrow">04 / Вашият избор</p>
-        <h2 id="acceptance-title">Приемане на нови поръчки</h2>
-        <p>Това е Вашето предпочитание за временно спиране или включване на нови поръчки. То не променя административната активност или одобрението.</p>
+        <p class="workspace-eyebrow">Order acceptance</p>
+        <h2 id="acceptance-title">Accepting new orders</h2>
+        <p>Pause or resume accepting new orders. Administrative approval and activity are unaffected.</p>
     </div>
-    <p class="workspace-note">Работно време: @openDays дни с интервал. Активни райони за доставка: @activeCoverage. Реалното приемане зависи и от работното време, избрания от клиента район и валидността на поръчката. Включването на предпочитанието само по себе си не гарантира възможност за поръчване.</p>
+    <p class="workspace-note">Opening hours: @openDays working days. Active delivery areas: @activeCoverage. Ordering also depends on opening hours, customer district and order validity.</p>
     <form asp-action="Acceptance" method="post">
         <input asp-for="Acceptance.RestaurantId" type="hidden" />
         <input asp-for="Acceptance.RowVersion" type="hidden" />
         <fieldset disabled="@(!canEdit)">
-            <legend class="visually-hidden">Предпочитание за приемане на нови поръчки</legend>
+            <legend class="visually-hidden">Order acceptance preference</legend>
             <label class="workspace-check">
                 <input asp-for="Acceptance.IsAcceptingOrders" />
-                <span>Желая ресторантът да приема нови поръчки</span>
+                <span>Accept new orders</span>
             </label>
-            <button class="workspace-primary" type="submit">Запази предпочитанието</button>
+            <button class="workspace-primary" type="submit">Save preference</button>
         </fieldset>
     </form>
 </section>

@@ -1,20 +1,20 @@
 @model DishDrop.Core.DTOs.Accounts.CustomerAddressDto
-<p class="address-district"><span aria-hidden="true">⌖</span> София, @Model.DistrictName</p>
+<p class="address-district"><span aria-hidden="true">⌖</span> Sofia, @Model.DistrictName</p>
 <h2 class="address-street">@Model.StreetAddress</h2>
 @if (!string.IsNullOrEmpty(Model.Entrance) || !string.IsNullOrEmpty(Model.Floor) || !string.IsNullOrEmpty(Model.Apartment))
 {
     <dl class="address-details">
         @if (!string.IsNullOrEmpty(Model.Entrance))
         {
-            <div><dt>Вход</dt><dd>@Model.Entrance</dd></div>
+            <div><dt>Entrance</dt><dd>@Model.Entrance</dd></div>
         }
         @if (!string.IsNullOrEmpty(Model.Floor))
         {
-            <div><dt>Етаж</dt><dd>@Model.Floor</dd></div>
+            <div><dt>Floor</dt><dd>@Model.Floor</dd></div>
         }
         @if (!string.IsNullOrEmpty(Model.Apartment))
         {
-            <div><dt>Апартамент</dt><dd>@Model.Apartment</dd></div>
+            <div><dt>Apartment</dt><dd>@Model.Apartment</dd></div>
         }
     </dl>
 }
@@ -24,5 +24,5 @@
 }
 @if (!Model.IsDistrictActive)
 {
-    <p class="account-warning">Районът вече не е активен. Редактирайте адреса, за да го използвате.</p>
+    <p class="account-warning">This district is inactive. Edit the address before using it.</p>
 }

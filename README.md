@@ -14,7 +14,7 @@ Implemented features:
 - Restaurant applications, correction/resubmission of a rejected application, and Admin approval/rejection with history.
 - Owner restaurant information, weekly schedules, delivery coverage, common delivery fee and acceptance preference, with independent saves and concurrency protection.
 - Category/dish management, activity/availability and protected deletion/deactivation.
-- Address-first Bulgarian home, manual active Sofia district selection, restaurant name search and public restaurant menus.
+- Address-first English home, manual active Sofia district selection, restaurant name search and public restaurant menus.
 - Temporary server-side browsing selection with a 30-minute sliding Session idle timeout. Manual browsing creates no saved address. Eligible Customers may select an owned saved address instead; current saved data is re-read on catalog requests. Browsing keys clear on logout and successful login/registration, and an account mismatch invalidates the selection. Saved database addresses survive logout.
 
 Public visibility requires approval, administrative activity and active delivery coverage for the selected active district. Physical district is separate from coverage. Closed/voluntarily paused restaurants remain browsable; inactive categories/dishes are excluded and temporarily unavailable active dishes remain visible. Availability uses Europe/Sofia time, opening inclusive and closing exclusive.
@@ -148,7 +148,8 @@ In Visual Studio, open the solution, set DishDrop.Web as Startup Project and sel
 | Admin application review | `/Admin` |
 | Profile / password | `/Identity/Account/Manage` / `/Identity/Account/Manage/ChangePassword` |
 | Saved addresses | `/CustomerAddresses` |
-| Owner restaurant / menu management | `/MyRestaurant` / `/MyRestaurant/Menu` |
+| Owner restaurant management | `/MyRestaurant`, `/MyRestaurant/Information`, `/MyRestaurant/Schedule`, `/MyRestaurant/Coverage`, `/MyRestaurant/Acceptance` |
+| Owner menu management | `/MyRestaurant/Menu` |
 
 The public menu requires a valid browsing selection. A catalog demonstration needs approved active restaurants, active coverage for the selected district and active categories/dishes. Account memberships/business records live in the local database, not Git; cloning does not copy them. Sign out/in after an explicit role change to refresh role claims.
 

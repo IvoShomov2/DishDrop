@@ -1,14 +1,14 @@
 @model DishDrop.Web.Models.Catalog.BrowsingLocationViewModel
 @{
-    ViewData["Title"] = "Ресторантът не е достъпен";
+    ViewData["Title"] = "Restaurant unavailable";
 }
 <div class="public-site catalog-page">
     <partial name="_Location" model="Model" />
     <section class="empty-state">
         <div class="empty-symbol" aria-hidden="true">⌕</div>
-        <h1>Този ресторант не е достъпен за избрания район</h1>
-        <p>Можете да разгледате останалите ресторанти или да промените адреса.</p>
-        <a class="action-primary" asp-action="Index">Към ресторантите</a>
-        <a class="text-link" asp-action="Location">Промени адреса</a>
+        <h1>This restaurant is unavailable for your selected district</h1>
+        <p>Browse other restaurants or change your address.</p>
+        <a class="action-primary" asp-action="Index">All restaurants</a>
+        <a class="text-link" asp-action="Location">Change address</a>
     </section>
 </div>

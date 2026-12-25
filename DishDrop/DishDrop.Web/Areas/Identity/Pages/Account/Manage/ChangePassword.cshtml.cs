@@ -68,11 +68,11 @@ namespace DishDrop.Web.Areas.Identity.Pages.Account.Manage
             var result = await users.ChangePasswordAsync(user, Input.OldPassword, Input.NewPassword);
             if (!result.Succeeded)
             {
-                ModelState.AddModelError("", "Паролата не е променена. Проверете текущата парола и изискванията за новата.");
+                ModelState.AddModelError("", "Password was not changed. Check your current password and the new password requirements.");
                 return Page();
             }
             await signIn.RefreshSignInAsync(user);
-            TempData["StatusMessage"] = "Паролата е променена успешно.";
+            TempData["StatusMessage"] = "Password changed successfully.";
             return RedirectToPage("./Index");
         }
     }

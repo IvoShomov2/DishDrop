@@ -5,15 +5,15 @@ namespace DishDrop.Web.Models.Restaurants
 {
     public class MenuCategoryFormModel
     {
-        [Required(ErrorMessage = "Въведете име на категорията.")]
-        [StringLength(DataConstants.MenuCategory.NameMaxLength, MinimumLength = 2, ErrorMessage = "Името трябва да е от 2 до 50 знака.")]
-        [Display(Name = "Име на категорията")]
+        [Required(ErrorMessage = "Enter a category name.")]
+        [StringLength(DataConstants.MenuCategory.NameMaxLength, MinimumLength = 2, ErrorMessage = "Name must be 2 to 50 characters.")]
+        [Display(Name = "Category name")]
         public string Name { get; set; } = "";
 
-        [Display(Name = "Ред на показване")]
+        [Display(Name = "Display order")]
         public int DisplayOrder { get; set; }
 
-        [Display(Name = "Активна категория")]
+        [Display(Name = "Active category")]
         public bool IsActive { get; set; } = true;
     }
 }

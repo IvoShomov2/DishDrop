@@ -69,16 +69,16 @@ namespace DishDrop.Core.Services.Accounts
             var errors = new List<string>();
             if (firstName.Length < 2 || firstName.Length > DataConstants.ApplicationUser.FirstNameMaxLength)
             {
-                errors.Add("Името трябва да е между 2 и 50 знака.");
+                errors.Add("First name must be between 2 and 50 characters.");
             }
             if (lastName.Length < 2 || lastName.Length > DataConstants.ApplicationUser.LastNameMaxLength)
             {
-                errors.Add("Фамилията трябва да е между 2 и 50 знака.");
+                errors.Add("Last name must be between 2 and 50 characters.");
             }
             if (phoneNumber != null && (phoneNumber.Length > 30
                 || !Regex.IsMatch(phoneNumber, @"^\+?(?:[ -]*[0-9]){7,15}[ -]*$")))
             {
-                errors.Add("Телефонът трябва да съдържа 7–15 цифри, с незадължителен плюс, интервали и тирета.");
+                errors.Add("Phone must contain 7–15 digits with an optional plus, spaces and hyphens.");
             }
             if (errors.Count > 0)
             {
@@ -87,7 +87,7 @@ namespace DishDrop.Core.Services.Accounts
             var user = await users.FindByIdAsync(userId);
             if (user == null || !user.IsActive || user.IsBlockPending)
             {
-                errors.Add("Профилът не е достъпен за промени.");
+                errors.Add("Profile is unavailable for editing.");
                 return errors;
             }
             user.FirstName = firstName;
@@ -102,12 +102,12 @@ namespace DishDrop.Core.Services.Accounts
                 var result = await users.UpdateAsync(user);
                 if (!result.Succeeded)
                 {
-                    errors.Add("Промените не са запазени. Презаредете профила и опитайте отново.");
+                    errors.Add("Changes were not saved. Reload your profile and try again.");
                 }
             }
             catch (DbUpdateException)
             {
-                errors.Add("Промените не са запазени. Презаредете профила и опитайте отново.");
+                errors.Add("Changes were not saved. Reload your profile and try again.");
             }
             return errors;
         }
@@ -124,11 +124,11 @@ namespace DishDrop.Core.Services.Accounts
                 && lastName.Length <= DataConstants.ApplicationUser.LastNameMaxLength;
             if (!validFirstName || !validLastName)
             {
-                errors.Add("Името и фамилията трябва да са между 2 и 50 знака.");
+                errors.Add("First and last names must be between 2 and 50 characters.");
             }
             if (email.Length == 0 || email.Length > 254 || !new EmailAddressAttribute().IsValid(email))
             {
-                errors.Add("Въведете валиден имейл адрес до 254 знака.");
+                errors.Add("Enter a valid email address up to 254 characters.");
             }
             var hasUppercase = false;
             var hasLowercase = false;
@@ -154,7 +154,7 @@ namespace DishDrop.Core.Services.Accounts
             if (password == null || password.Length < 8 || password.Length > 100
                 || !hasUppercase || !hasLowercase || !hasDigit)
             {
-                errors.Add("Паролата трябва да е между 8 и 100 знака и да съдържа главна буква, малка буква и цифра.");
+                errors.Add("Password must be 8–100 characters and contain an uppercase letter, a lowercase letter and a digit.");
             }
             if (errors.Count != 0)
             {
@@ -162,7 +162,7 @@ namespace DishDrop.Core.Services.Accounts
             }
             if (!await roles.RoleExistsAsync(RoleNames.Customer))
             {
-                return new AccountRegistrationResultDto(null, new[] { "Регистрацията временно не е достъпна. Моля, опитайте по-късно." });
+                return new AccountRegistrationResultDto(null, new[] { "Registration is temporarily unavailable. Please try again later." });
             }
 
             try
@@ -192,7 +192,7 @@ namespace DishDrop.Core.Services.Accounts
                     {
                         if (error.Code == "DuplicateEmail" || error.Code == "DuplicateUserName")
                         {
-                            registrationErrors.Add("Този имейл адрес вече е регистриран.");
+                            registrationErrors.Add("This email address is already registered.");
                         }
                         else
                         {
@@ -206,7 +206,7 @@ namespace DishDrop.Core.Services.Accounts
             }
             catch (DbUpdateException)
             {
-                return new AccountRegistrationResultDto(null, new[] { "Регистрацията не е запазена. Проверете данните и опитайте отново." });
+                return new AccountRegistrationResultDto(null, new[] { "Registration was not saved. Check your details and try again." });
             }
         }
     }

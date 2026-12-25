@@ -85,7 +85,7 @@ namespace DishDrop.Web.Areas.Identity.Pages.Account.Manage
                 }
                 return Page();
             }
-            StatusMessage = "Промените в профила са запазени.";
+            StatusMessage = "Profile changes saved.";
             return RedirectToPage();
         }
     }

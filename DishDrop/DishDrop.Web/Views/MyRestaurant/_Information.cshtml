@@ -4,30 +4,30 @@
 }
 <section id="information" class="workspace-card" aria-labelledby="information-title">
     <div class="section-heading">
-        <p class="workspace-eyebrow">01 / Представяне</p>
-        <h2 id="information-title">Информация за ресторанта</h2>
-        <p>Физическият район е мястото на ресторанта. Районите, до които доставяте, се избират отделно.</p>
+        <p class="workspace-eyebrow">Restaurant details</p>
+        <h2 id="information-title">Restaurant details</h2>
+        <p>The physical district is the restaurant location. Choose delivery areas separately.</p>
     </div>
     <form asp-action="Information" method="post">
         <input asp-for="Information.RestaurantId" type="hidden" />
         <input asp-for="Information.RowVersion" type="hidden" />
         <fieldset disabled="@(!canEdit)">
-            <legend class="visually-hidden">Информация за ресторанта</legend>
+            <legend class="visually-hidden">Restaurant details</legend>
             <div class="workspace-fields">
                 <div class="field field-wide">
                     <label asp-for="Information.Name"></label>
-                    <input asp-for="Information.Name" required minlength="2" maxlength="100" data-msg-minlength="Името трябва да е от 2 до 100 знака." data-msg-maxlength="Името трябва да е от 2 до 100 знака." aria-describedby="info-name-error" />
+                    <input asp-for="Information.Name" required minlength="2" maxlength="100" data-msg-minlength="Name must be 2 to 100 characters." data-msg-maxlength="Name must be 2 to 100 characters." aria-describedby="info-name-error" />
                     <span id="info-name-error" asp-validation-for="Information.Name"></span>
                 </div>
                 <div class="field field-wide">
                     <label asp-for="Information.Description"></label>
-                    <textarea asp-for="Information.Description" required minlength="10" maxlength="1000" data-msg-minlength="Описанието трябва да е от 10 до 1000 знака." data-msg-maxlength="Описанието трябва да е от 10 до 1000 знака." aria-describedby="info-description-error"></textarea>
+                    <textarea asp-for="Information.Description" required minlength="10" maxlength="1000" data-msg-minlength="Description must be 10 to 1000 characters." data-msg-maxlength="Description must be 10 to 1000 characters." aria-describedby="info-description-error"></textarea>
                     <span id="info-description-error" asp-validation-for="Information.Description"></span>
                 </div>
                 <div class="field">
                     <label asp-for="Information.DeliveryAreaId"></label>
                     <select asp-for="Information.DeliveryAreaId" aria-describedby="info-district-error" required>
-                        <option value="">Изберете район</option>
+                        <option value="">Select district</option>
                         @foreach (var district in Model.Details.Districts.Where(d => d.IsActive))
                         {
                             <option value="@district.Id">@district.Name</option>
@@ -38,7 +38,7 @@
                 <div class="field">
                     <label asp-for="Information.PhoneNumber"></label>
                     <input asp-for="Information.PhoneNumber" type="tel" required aria-describedby="info-phone-help info-phone-error" />
-                    <small id="info-phone-help">7–15 цифри; начален плюс, интервали и тирета са позволени.</small>
+                    <small id="info-phone-help">7–15 digits; a leading plus, spaces and hyphens are allowed.</small>
                     <span id="info-phone-error" asp-validation-for="Information.PhoneNumber"></span>
                 </div>
                 <div class="field field-wide">
@@ -48,18 +48,18 @@
                 </div>
                 <div class="field">
                     <label asp-for="Information.DeliveryFee"></label>
-                    <input asp-for="Information.DeliveryFee" type="number" min="0" max="99.99" step="0.01" data-msg-min="Таксата трябва да е от 0 до 99.99 EUR." data-msg-max="Таксата трябва да е от 0 до 99.99 EUR." data-msg-step="Таксата допуска до два десетични знака." data-msg-number="Въведете валидна такса." required aria-describedby="info-fee-help info-fee-error" />
-                    <small id="info-fee-help">Една такса за всички райони: 0–99.99 EUR.</small>
+                    <input asp-for="Information.DeliveryFee" type="number" min="0" max="99.99" step="0.01" data-msg-min="Fee must be 0 to 99.99 EUR." data-msg-max="Fee must be 0 to 99.99 EUR." data-msg-step="Fee allows up to two decimal places." data-msg-number="Enter a valid fee." required aria-describedby="info-fee-help info-fee-error" />
+                    <small id="info-fee-help">One fee for all areas: 0–99.99 EUR.</small>
                     <span id="info-fee-error" asp-validation-for="Information.DeliveryFee"></span>
                 </div>
                 <div class="field">
                     <label asp-for="Information.ImageUrl"></label>
-                    <input asp-for="Information.ImageUrl" type="url" maxlength="500" data-msg-url="Въведете валиден HTTP или HTTPS адрес на снимката." data-msg-maxlength="Адресът на снимката може да е до 500 знака." aria-describedby="info-image-help info-image-error" />
-                    <small id="info-image-help">HTTP или HTTPS адрес до 500 знака. Без качване на файл.</small>
+                    <input asp-for="Information.ImageUrl" type="url" maxlength="500" data-msg-url="Enter a valid HTTP or HTTPS image URL." data-msg-maxlength="Image URL must be at most 500 characters." aria-describedby="info-image-help info-image-error" />
+                    <small id="info-image-help">HTTP or HTTPS URL up to 500 characters. File uploads are unavailable.</small>
                     <span id="info-image-error" asp-validation-for="Information.ImageUrl"></span>
                 </div>
             </div>
-            <button class="workspace-primary" type="submit">Запази информацията</button>
+            <button class="workspace-primary" type="submit">Save details</button>
         </fieldset>
     </form>
 </section>

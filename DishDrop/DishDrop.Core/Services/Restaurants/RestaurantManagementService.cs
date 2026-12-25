@@ -10,7 +10,7 @@ namespace DishDrop.Core.Services.Restaurants
 {
     public class RestaurantManagementService : IRestaurantManagementService
     {
-        private const string Conflict = "Данните са променени. Презаредете страницата и проверете текущото състояние.";
+        private const string Conflict = "The data has changed. Reload the page and check the current status.";
         private readonly ApplicationDbContext db;
         private readonly UserManager<ApplicationUser> users;
 
@@ -103,7 +103,7 @@ namespace DishDrop.Core.Services.Restaurants
             data.PhoneNumber = data.PhoneNumber?.Trim() ?? "";
             data.ImageUrl = string.IsNullOrWhiteSpace(data.ImageUrl) ? null : data.ImageUrl.Trim();
 
-            const string validationError = "Проверете полетата, телефона, адреса на снимката и таксата с до два десетични знака.";
+            const string validationError = "Check the fields, phone number, image URL and fee with up to two decimal places.";
             if (data.Name.Length < 2 || data.Name.Length > DataConstants.Restaurant.NameMaxLength)
             {
                 return new RestaurantOperationResultDto(false, validationError);
@@ -151,18 +151,18 @@ namespace DishDrop.Core.Services.Restaurants
                 var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
-                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
+                    return new RestaurantOperationResultDto(false, "This account cannot manage a restaurant at present.");
                 }
 
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
-                    return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
+                    return new RestaurantOperationResultDto(false, "The restaurant is unavailable to this account.");
                 }
 
                 if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
                 {
-                    return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
+                    return new RestaurantOperationResultDto(false, "Editing is restricted: the restaurant must be approved and administratively active.");
                 }
 
                 if (string.IsNullOrWhiteSpace(rowVersion))
@@ -178,7 +178,7 @@ namespace DishDrop.Core.Services.Restaurants
 
                 if (!await db.DeliveryAreas.AnyAsync(area => area.Id == data.DeliveryAreaId && area.IsActive))
                 {
-                    return new RestaurantOperationResultDto(false, "Изберете активен физически район от списъка.");
+                    return new RestaurantOperationResultDto(false, "Choose an active physical district from the list.");
                 }
 
                 restaurant.Name = data.Name;
@@ -203,13 +203,13 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
         public async Task<RestaurantOperationResultDto> SaveWeeklyScheduleAsync(string ownerId, int restaurantId, IReadOnlyList<RestaurantWorkingDayDto> days)
         {
-            const string scheduleError = "Въведете седем различни дни с един интервал в рамките на деня или отбележете почивен ден. Отварянето трябва да е преди затварянето.";
+            const string scheduleError = "Enter seven different days with one interval per day or mark the day off. Opening must precede closing.";
             if (days == null || days.Count != 7)
             {
                 return new RestaurantOperationResultDto(false, scheduleError);
@@ -249,18 +249,18 @@ namespace DishDrop.Core.Services.Restaurants
                 var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
-                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
+                    return new RestaurantOperationResultDto(false, "This account cannot manage a restaurant at present.");
                 }
 
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
-                    return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
+                    return new RestaurantOperationResultDto(false, "The restaurant is unavailable to this account.");
                 }
 
                 if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
                 {
-                    return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
+                    return new RestaurantOperationResultDto(false, "Editing is restricted: the restaurant must be approved and administratively active.");
                 }
 
                 var periods = await db.RestaurantWorkingPeriods.Where(period => period.RestaurantId == restaurant.Id).ToListAsync();
@@ -301,7 +301,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -309,7 +309,7 @@ namespace DishDrop.Core.Services.Restaurants
         {
             if (districts == null || districts.Count == 0 || districts.Distinct().Count() != districts.Count)
             {
-                return new RestaurantOperationResultDto(false, "Изберете поне един активен район за доставка без повторения.");
+                return new RestaurantOperationResultDto(false, "Choose at least one active delivery district without duplicates.");
             }
 
             try
@@ -317,24 +317,24 @@ namespace DishDrop.Core.Services.Restaurants
                 var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
-                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
+                    return new RestaurantOperationResultDto(false, "This account cannot manage a restaurant at present.");
                 }
 
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
-                    return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
+                    return new RestaurantOperationResultDto(false, "The restaurant is unavailable to this account.");
                 }
 
                 if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
                 {
-                    return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
+                    return new RestaurantOperationResultDto(false, "Editing is restricted: the restaurant must be approved and administratively active.");
                 }
 
                 var activeDistrictCount = await db.DeliveryAreas.CountAsync(area => districts.Contains(area.Id) && area.IsActive);
                 if (activeDistrictCount != districts.Count)
                 {
-                    return new RestaurantOperationResultDto(false, "Изберете само активни райони от списъка.");
+                    return new RestaurantOperationResultDto(false, "Choose only active districts from the list.");
                 }
 
                 var links = await db.RestaurantDeliveryAreas.Where(link => link.RestaurantId == restaurant.Id).ToListAsync();
@@ -366,7 +366,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -377,18 +377,18 @@ namespace DishDrop.Core.Services.Restaurants
                 var user = await db.Users.SingleOrDefaultAsync(user => user.Id == ownerId);
                 if (user == null || !await IsEligibleOwnerAsync(user))
                 {
-                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да управлява ресторант в момента.");
+                    return new RestaurantOperationResultDto(false, "This account cannot manage a restaurant at present.");
                 }
 
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.OwnerId == ownerId);
                 if (restaurant == null || restaurant.Id != restaurantId)
                 {
-                    return new RestaurantOperationResultDto(false, "Ресторантът не е достъпен за този акаунт.");
+                    return new RestaurantOperationResultDto(false, "The restaurant is unavailable to this account.");
                 }
 
                 if (restaurant.ApprovalStatus != ApprovalStatus.Approved || !restaurant.IsActive)
                 {
-                    return new RestaurantOperationResultDto(false, "Редакциите са ограничени: ресторантът трябва да е одобрен и административно активен.");
+                    return new RestaurantOperationResultDto(false, "Editing is restricted: the restaurant must be approved and administratively active.");
                 }
 
                 if (string.IsNullOrWhiteSpace(rowVersion))
@@ -419,7 +419,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 

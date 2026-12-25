@@ -3,7 +3,7 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = "/Views/Shared/_Layout.cshtml";
-    ViewData["Title"] = "Моят профил";
+    ViewData["Title"] = "My profile";
 }
 @section Styles
 {
@@ -11,17 +11,18 @@
 }
 <div class="account-workspace">
     <header class="account-heading">
-        <p class="eyebrow">Вашето място в DishDrop</p>
-        <h1>Моят профил</h1>
-        <p>Личните ви данни, подредени на едно място.</p>
+        <p class="eyebrow">My account</p>
+        <h1>My profile</h1>
+        <p>Manage your personal information.</p>
     </header>
-    <nav class="account-tabs" aria-label="Управление на профила">
-        <a asp-page="./Index" aria-current="page">Лични данни</a>
+    <nav class="account-tabs" aria-label="Account navigation">
+        <strong>My account</strong>
+        <a asp-page="./Index" aria-current="page">Personal information</a>
         @if (Model.CanManageAddresses)
         {
-            <a asp-area="" asp-controller="CustomerAddresses" asp-action="Index">Моите адреси</a>
+            <a asp-area="" asp-controller="CustomerAddresses" asp-action="Index">Saved addresses</a>
         }
-        <a asp-page="./ChangePassword">Смяна на парола</a>
+        <a asp-page="./ChangePassword">Change password</a>
     </nav>
     @if (!string.IsNullOrEmpty(Model.StatusMessage))
     {
@@ -31,7 +32,7 @@
         <section class="account-panel" aria-labelledby="personal-title">
             <div class="account-section-heading">
                 <span class="account-icon" aria-hidden="true">☺</span>
-                <div><h2 id="personal-title">Лични данни</h2><p>Как да се обръщаме към вас?</p></div>
+                <div><h2 id="personal-title">Personal information</h2><p>Your account details</p></div>
             </div>
             <form method="post">
                 <div asp-validation-summary="All" class="form-errors" role="alert"></div>
@@ -48,34 +49,18 @@
                     </div>
                 </div>
                 <div class="public-field">
-                    <label for="profile-email">Имейл</label>
+                    <label for="profile-email">Email</label>
                     <input id="profile-email" type="email" value="@Model.Email" readonly aria-describedby="email-help" />
-                    <small id="email-help">Имейлът за вход остава непроменен.</small>
+                    <small id="email-help">Email is read-only.</small>
                 </div>
                 <div class="public-field">
                     <label asp-for="Input.PhoneNumber"></label>
                     <input asp-for="Input.PhoneNumber" type="tel" autocomplete="tel" maxlength="30" aria-describedby="phone-help" />
-                    <small id="phone-help">7–15 цифри. Допускат се начален плюс, интервали и тирета.</small>
+                    <small id="phone-help">7–15 digits. A leading plus, spaces and hyphens are allowed.</small>
                     <span asp-validation-for="Input.PhoneNumber"></span>
                 </div>
-                <button class="action-primary" type="submit">Запази промените</button>
+                <button class="action-primary" type="submit">Save changes</button>
             </form>
         </section>
-        <aside class="account-aside">
-            @if (Model.CanManageAddresses)
-            {
-                <section class="account-panel account-tip">
-                    <span class="account-icon" aria-hidden="true">⌖</span>
-                    <h2>Вашите адреси</h2>
-                    <p>Запазете адресите си и избирайте лесно къде да разгледате ресторанти.</p>
-                    <a class="action-secondary" asp-area="" asp-controller="CustomerAddresses" asp-action="Index">Към моите адреси</a>
-                </section>
-            }
-            <section class="account-panel account-tip">
-                <h2>Сигурност на профила</h2>
-                <p>Поддържайте паролата си лична и я сменяйте, когато е необходимо.</p>
-                <a class="text-link" asp-page="./ChangePassword">Смени паролата</a>
-            </section>
-        </aside>
     </div>
 </div>

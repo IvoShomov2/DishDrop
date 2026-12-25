@@ -70,7 +70,7 @@ namespace DishDrop.Web.Controllers
             var result = await applications.SubmitApplicationAsync(userId, application);
             if (result.Succeeded)
             {
-                TempData["ApplicationSuccess"] = "Кандидатурата е изпратена за преглед.";
+                TempData["ApplicationSuccess"] = "Application submitted for review.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -120,7 +120,7 @@ namespace DishDrop.Web.Controllers
             var result = await applications.ResubmitApplicationAsync(userId, id, rowVersion, application);
             if (result.Succeeded)
             {
-                TempData["ApplicationSuccess"] = "Кандидатурата е изпратена за преглед.";
+                TempData["ApplicationSuccess"] = "Application submitted for review.";
                 return RedirectToAction(nameof(Index));
             }
 

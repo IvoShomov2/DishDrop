@@ -1,24 +1,25 @@
 @model DishDrop.Web.Models.Restaurants.DishFormModel
 @{
     var editing = ViewContext.RouteData.Values["action"]?.ToString() == "EditDish";
-    ViewData["Title"] = editing ? "Редакция на ястие" : "Ново ястие";
+    ViewData["Title"] = editing ? "Edit dish" : "Add dish";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/restaurant-menu.css" asp-append-version="true" />
 }
-<div class="restaurant-workspace menu-workspace menu-form" lang="bg">
-    <nav class="menu-actions" aria-label="Навигация на ресторанта">
-        <a asp-action="Index">Към менюто</a>
-        <a asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a>
+<div class="restaurant-workspace menu-workspace menu-form" lang="en">
+    <partial name="_OwnerNavigation" />
+    <nav class="menu-actions" aria-label="Restaurant navigation">
+        <a asp-action="Index">Back to menu</a>
+        <a asp-controller="MyRestaurant" asp-action="Index">My restaurant</a>
     </nav>
     <header class="workspace-heading">
         <h1>@ViewData["Title"]</h1>
-        <p>Една порция, една цена. Посочете алергените в описанието.</p>
+        <p>One portion, one price. Include allergens in the description.</p>
     </header>
     @if (Model.Categories.Count == 0)
     {
-        <p class="workspace-notice">Първо <a asp-action="CreateCategory">добавете категория</a>.</p>
+        <p class="workspace-notice">First <a asp-action="CreateCategory">add a category</a>.</p>
     }
     <form method="post" class="workspace-card" asp-action="@(editing ? "EditDish" : "CreateDish")" asp-route-id="@ViewContext.RouteData.Values["id"]">
         <div asp-validation-summary="All" class="workspace-errors" role="alert" tabindex="-1"></div>
@@ -29,7 +30,7 @@
         <div class="field">
             <label asp-for="MenuCategoryId"></label>
             <select asp-for="MenuCategoryId" asp-items="Model.Categories" required>
-                <option value="">Изберете категория</option>
+                <option value="">Select category</option>
             </select>
             <span asp-validation-for="MenuCategoryId"></span>
         </div>
@@ -41,7 +42,7 @@
         <div class="field">
             <label asp-for="Description"></label>
             <textarea asp-for="Description" required minlength="5" maxlength="1000" aria-describedby="allergen-help"></textarea>
-            <small id="allergen-help">Включете съставките и информацията за алергени като обикновен текст.</small>
+            <small id="allergen-help">Include ingredients and allergen information as plain text.</small>
             <span asp-validation-for="Description"></span>
         </div>
         <div class="workspace-fields">
@@ -59,7 +60,7 @@
         <div class="field">
             <label asp-for="ImageUrl"></label>
             <input asp-for="ImageUrl" type="url" maxlength="2048" aria-describedby="image-help" />
-            <small id="image-help">Без снимка се показва заместител. Недостъпен външен адрес не се заменя автоматично.</small>
+            <small id="image-help">A placeholder appears without an image. Unreachable external URLs may fail to load.</small>
             <span asp-validation-for="ImageUrl"></span>
         </div>
         <div class="field">
@@ -69,14 +70,14 @@
         </div>
         <div class="menu-checks">
             <label class="workspace-check">
-                <input asp-for="IsActive" /> Активно ястие</label>
+                <input asp-for="IsActive" /> Active dish</label>
             <label class="workspace-check">
-                <input asp-for="IsAvailable" /> Налично в момента</label>
+                <input asp-for="IsAvailable" /> Currently available</label>
         </div>
-        <p class="menu-muted">Деактивирането и временната неналичност са отделни настройки.</p>
+        <p class="menu-muted">Activity and temporary availability are separate settings.</p>
         <div class="menu-actions">
-            <button class="workspace-primary" type="submit">Запази ястието</button>
-            <a asp-action="Index">Отказ</a>
+            <button class="workspace-primary" type="submit">Save dish</button>
+            <a asp-action="Index">Cancel</a>
         </div>
     </form>
 </div>

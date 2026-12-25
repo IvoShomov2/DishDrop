@@ -1,9 +1,9 @@
 @model DishDrop.Web.Models.Restaurants.RestaurantApplicationViewModel
 @using DishDrop.Data.Enums
-@{ ViewData["Title"] = "Кандидатура за ресторант"; }
+@{ ViewData["Title"] = "Restaurant application"; }
 @section Styles { <link rel="stylesheet" href="~/css/restaurant-applications.css" asp-append-version="true" /> }
-<section class="application-panel" lang="bg">
-    <h1>Кандидатура за ресторант</h1>
+<section class="application-panel" lang="en">
+    <h1>Restaurant application</h1>
     @if (TempData["ApplicationSuccess"] is string success)
     {
         <p role="status" class="application-success">@success</p>
@@ -11,71 +11,83 @@
     <div asp-validation-summary="All" class="application-error" role="alert" tabindex="-1"></div>
     @if (Model.Details != null)
     {
-        var statusText = "Отхвърлена";
+        var statusText = "Rejected";
         if (Model.Details.Status == ApprovalStatus.Pending)
         {
-            statusText = "В процес на преглед";
+            statusText = "Pending";
         }
         else if (Model.Details.Status == ApprovalStatus.Approved)
         {
-            statusText = "Одобрена";
+            statusText = "Approved";
         }
-        <p class="application-status">Статус: @statusText</p>
+        <p class="application-status @(Model.Details.Status == ApprovalStatus.Approved ? "status-approved" : Model.Details.Status == ApprovalStatus.Pending ? "status-warning" : "status-rejected")">Status: @statusText</p>
         @if (Model.Details.RejectionReason != null)
         {
-            <p class="application-error">Причина: @Model.Details.RejectionReason</p>
+            <p class="application-error">Reason: @Model.Details.RejectionReason</p>
         }
     }
     @if (Model.Details == null || Model.Details.Status == ApprovalStatus.Rejected)
     {
-        <p>Всички полета са задължителни. Подаването не предоставя права за управление.</p>
-        <form method="post" asp-action="@(Model.Details == null ? "Create" : "Resubmit")" asp-route-id="@Model.Details?.Id">
+        <p>All fields are required. Submission does not grant management access.</p>
+        <form class="application-form-grid" method="post" asp-action="@(Model.Details == null ? "Create" : "Resubmit")" asp-route-id="@Model.Details?.Id">
             @if (Model.Details != null)
             {
                 <input type="hidden" name="rowVersion" value="@Model.Details.RowVersion" />
             }
-            <label asp-for="Form.Name"></label>
-            <input asp-for="Form.Name" required minlength="2" maxlength="100" aria-describedby="name-error" />
-            <span id="name-error" asp-validation-for="Form.Name" class="application-error"></span>
-            <label asp-for="Form.Description"></label>
-            <textarea asp-for="Form.Description" required minlength="10" maxlength="1000" aria-describedby="description-error"></textarea>
-            <span id="description-error" asp-validation-for="Form.Description" class="application-error"></span>
-            <label asp-for="Form.DeliveryAreaId"></label>
-            <select asp-for="Form.DeliveryAreaId" required aria-describedby="district-error">
-                <option value="">Изберете район</option>
-                @foreach (var district in Model.Districts)
-                {
-                    <option value="@district.Id">@district.Name</option>
-                }
-            </select>
-            <span id="district-error" asp-validation-for="Form.DeliveryAreaId" class="application-error"></span>
-            <label asp-for="Form.Address"></label>
-            <input asp-for="Form.Address" required maxlength="300" aria-describedby="address-error" />
-            <span id="address-error" asp-validation-for="Form.Address" class="application-error"></span>
-            <label asp-for="Form.PhoneNumber"></label>
-            <input asp-for="Form.PhoneNumber" type="tel" required aria-describedby="phone-help phone-error" />
-            <p id="phone-help">7–15 цифри. Допускат се начален плюс, интервали и тирета.</p>
-            <span id="phone-error" asp-validation-for="Form.PhoneNumber" class="application-error"></span>
-            <label asp-for="Form.DeliveryFee"></label>
-            <input asp-for="Form.DeliveryFee" type="number" min="0" max="99.99" step="0.01" required aria-describedby="fee-help fee-error" />
-            <p id="fee-help">Обща такса от 0 до 99.99 EUR, до два знака след десетичната запетая.</p>
-            <span id="fee-error" asp-validation-for="Form.DeliveryFee" class="application-error"></span>
-            <button type="submit">@(Model.Details == null ? "Изпрати кандидатура" : "Коригирай и изпрати отново")</button>
+            <div class="application-field application-field-wide">
+                <label asp-for="Form.Name"></label>
+                <input asp-for="Form.Name" required minlength="2" maxlength="100" aria-describedby="name-error" />
+                <span id="name-error" asp-validation-for="Form.Name" class="application-error"></span>
+            </div>
+            <div class="application-field application-field-wide">
+                <label asp-for="Form.Description"></label>
+                <textarea asp-for="Form.Description" required minlength="10" maxlength="1000" aria-describedby="description-error"></textarea>
+                <span id="description-error" asp-validation-for="Form.Description" class="application-error"></span>
+            </div>
+            <div class="application-field">
+                <label asp-for="Form.DeliveryAreaId"></label>
+                <select asp-for="Form.DeliveryAreaId" required aria-describedby="district-error">
+                    <option value="">Select district</option>
+                    @foreach (var district in Model.Districts)
+                    {
+                        <option value="@district.Id">@district.Name</option>
+                    }
+                </select>
+                <span id="district-error" asp-validation-for="Form.DeliveryAreaId" class="application-error"></span>
+            </div>
+            <div class="application-field">
+                <label asp-for="Form.Address"></label>
+                <input asp-for="Form.Address" required maxlength="300" aria-describedby="address-error" />
+                <span id="address-error" asp-validation-for="Form.Address" class="application-error"></span>
+            </div>
+            <div class="application-field">
+                <label asp-for="Form.PhoneNumber"></label>
+                <input asp-for="Form.PhoneNumber" type="tel" required aria-describedby="phone-help phone-error" />
+                <p id="phone-help">7–15 digits. A leading plus, spaces and hyphens are allowed.</p>
+                <span id="phone-error" asp-validation-for="Form.PhoneNumber" class="application-error"></span>
+            </div>
+            <div class="application-field">
+                <label asp-for="Form.DeliveryFee"></label>
+                <input asp-for="Form.DeliveryFee" type="number" min="0" max="99.99" step="0.01" required aria-describedby="fee-help fee-error" />
+                <p id="fee-help">Common fee from 0 to 99.99 EUR, with up to two decimal places.</p>
+                <span id="fee-error" asp-validation-for="Form.DeliveryFee" class="application-error"></span>
+            </div>
+            <button type="submit">@(Model.Details == null ? "Submit application" : "Correct and resubmit")</button>
         </form>
         @if (Model.Districts.Count == 0)
         {
-            <p class="application-error">Няма налични активни райони. Свържете се с администратора.</p>
+            <p class="application-error">No active districts are available. Contact the administrator.</p>
         }
     }
     else
     {
         <dl>
-            <dt>Ресторант</dt><dd>@Model.Details.Name</dd>
-            <dt>Описание</dt><dd>@Model.Details.Description</dd>
-            <dt>Район</dt><dd>@Model.Details.District</dd>
-            <dt>Адрес</dt><dd>@Model.Details.Address</dd>
-            <dt>Телефон</dt><dd>@Model.Details.PhoneNumber</dd>
-            <dt>Такса за доставка</dt><dd>@Model.Details.DeliveryFee?.ToString("F2") EUR</dd>
+            <dt>Restaurant</dt><dd>@Model.Details.Name</dd>
+            <dt>Description</dt><dd>@Model.Details.Description</dd>
+            <dt>District</dt><dd>@Model.Details.District</dd>
+            <dt>Address</dt><dd>@Model.Details.Address</dd>
+            <dt>Phone</dt><dd>@Model.Details.PhoneNumber</dd>
+            <dt>Delivery fee</dt><dd>@Model.Details.DeliveryFee?.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) EUR</dd>
         </dl>
     }
 </section>

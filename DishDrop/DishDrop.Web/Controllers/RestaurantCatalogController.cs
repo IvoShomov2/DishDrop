@@ -37,6 +37,7 @@ namespace DishDrop.Web.Controllers
             {
                 form.StreetAddress = location.StreetAddress;
                 form.DistrictId = location.DistrictId;
+                form.SelectedSavedAddressId = HttpContext.Session.GetInt32(SavedAddressKey);
             }
             await PopulateDistrictsAsync(form);
             return View(form);
@@ -52,7 +53,7 @@ namespace DishDrop.Web.Controllers
             var district = await catalog.GetActiveDistrictAsync(form.DistrictId);
             if (district == null)
             {
-                ModelState.AddModelError(nameof(form.DistrictId), "Изберете действащ район на София от списъка.");
+                ModelState.AddModelError(nameof(form.DistrictId), "Choose an active Sofia district from the list.");
             }
             if (!ModelState.IsValid)
             {
@@ -102,7 +103,6 @@ namespace DishDrop.Web.Controllers
             var location = await GetBrowsingLocationAsync();
             if (location == null)
             {
-                TempData["LocationMessage"] = "Изберете адрес и район. Предишният избор може да е изтекъл или районът вече да не е активен.";
                 return RedirectToAction(nameof(Location));
             }
             var restaurants = await catalog.GetRestaurantsAsync(location.DistrictId, search);
@@ -120,7 +120,6 @@ namespace DishDrop.Web.Controllers
             var location = await GetBrowsingLocationAsync();
             if (location == null)
             {
-                TempData["LocationMessage"] = "Изберете адрес и район, за да разгледате ресторантите, които доставят до вас.";
                 return RedirectToAction(nameof(Location));
             }
             var menu = await catalog.GetMenuAsync(id, location.DistrictId);
@@ -148,6 +147,7 @@ namespace DishDrop.Web.Controllers
                 var saved = userId == null ? null : await addresses.GetAddressAsync(userId, savedId.Value);
                 if (saved == null || !saved.IsDistrictActive)
                 {
+                    TempData["LocationMessage"] = "Your saved delivery address is no longer available. Choose another address.";
                     ClearBrowsingLocation();
                     return null;
                 }
@@ -165,6 +165,7 @@ namespace DishDrop.Web.Controllers
             var district = await catalog.GetActiveDistrictAsync(districtId.Value);
             if (district == null)
             {
+                TempData["LocationMessage"] = "Your selected district is no longer active. Choose another district.";
                 ClearBrowsingLocation();
                 return null;
             }
