@@ -82,7 +82,7 @@ namespace DishDrop.Web.Controllers
                 var result = await menuService.CreateCategoryAsync(ownerId, input);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Категорията е запазена.";
+                    TempData["MenuSuccess"] = "Category saved.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -151,7 +151,7 @@ namespace DishDrop.Web.Controllers
                 var result = await menuService.EditCategoryAsync(ownerId, id, input);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Категорията е запазена.";
+                    TempData["MenuSuccess"] = "Category saved.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -223,17 +223,17 @@ namespace DishDrop.Web.Controllers
             TryValidateModel(form);
             if (form.Price.HasValue && decimal.Round(form.Price.Value, 2) != form.Price.Value)
             {
-                ModelState.AddModelError(nameof(form.Price), "Цената може да има най-много два знака след десетичната запетая.");
+                ModelState.AddModelError(nameof(form.Price), "Price may have at most two decimal places.");
             }
             if (!string.IsNullOrWhiteSpace(form.ImageUrl)
                 && (!Uri.TryCreate(form.ImageUrl, UriKind.Absolute, out var image)
                     || (image.Scheme != Uri.UriSchemeHttps && image.Scheme != Uri.UriSchemeHttp)))
             {
-                ModelState.AddModelError(nameof(form.ImageUrl), "Въведете валиден HTTP/HTTPS адрес.");
+                ModelState.AddModelError(nameof(form.ImageUrl), "Enter a valid HTTP/HTTPS URL.");
             }
             if (!menu.Categories.Any(category => category.Id == form.MenuCategoryId))
             {
-                ModelState.AddModelError(nameof(form.MenuCategoryId), "Изберете категория от своя ресторант.");
+                ModelState.AddModelError(nameof(form.MenuCategoryId), "Choose a category from your restaurant.");
             }
             if (ModelState.IsValid)
             {
@@ -252,7 +252,7 @@ namespace DishDrop.Web.Controllers
                 var result = await menuService.CreateDishAsync(ownerId, input);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Ястието е запазено.";
+                    TempData["MenuSuccess"] = "Dish saved.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -326,17 +326,17 @@ namespace DishDrop.Web.Controllers
             TryValidateModel(form);
             if (form.Price.HasValue && decimal.Round(form.Price.Value, 2) != form.Price.Value)
             {
-                ModelState.AddModelError(nameof(form.Price), "Цената може да има най-много два знака след десетичната запетая.");
+                ModelState.AddModelError(nameof(form.Price), "Price may have at most two decimal places.");
             }
             if (!string.IsNullOrWhiteSpace(form.ImageUrl)
                 && (!Uri.TryCreate(form.ImageUrl, UriKind.Absolute, out var image)
                     || (image.Scheme != Uri.UriSchemeHttps && image.Scheme != Uri.UriSchemeHttp)))
             {
-                ModelState.AddModelError(nameof(form.ImageUrl), "Въведете валиден HTTP/HTTPS адрес.");
+                ModelState.AddModelError(nameof(form.ImageUrl), "Enter a valid HTTP/HTTPS URL.");
             }
             if (!menu.Categories.Any(category => category.Id == form.MenuCategoryId))
             {
-                ModelState.AddModelError(nameof(form.MenuCategoryId), "Изберете категория от своя ресторант.");
+                ModelState.AddModelError(nameof(form.MenuCategoryId), "Choose a category from your restaurant.");
             }
             if (ModelState.IsValid)
             {
@@ -355,7 +355,7 @@ namespace DishDrop.Web.Controllers
                 var result = await menuService.EditDishAsync(ownerId, id, form.RowVersion ?? "", input);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Ястието е запазено.";
+                    TempData["MenuSuccess"] = "Dish saved.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -415,7 +415,7 @@ namespace DishDrop.Web.Controllers
                 var result = await menuService.DeleteCategoryAsync(ownerId, id);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Категорията е изтрита.";
+                    TempData["MenuSuccess"] = "Category deleted.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -475,14 +475,14 @@ namespace DishDrop.Web.Controllers
             }
             if (string.IsNullOrEmpty(rowVersion))
             {
-                ModelState.AddModelError("", "Презаредете страницата и опитайте отново.");
+                ModelState.AddModelError("", "Reload the page and try again.");
             }
             if (ModelState.IsValid)
             {
                 var result = await menuService.DeleteDishAsync(ownerId, id, rowVersion);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Действието е изпълнено. Поръчваните ястия се деактивират, а свободните от връзки се изтриват.";
+                    TempData["MenuSuccess"] = "Action completed. Ordered dishes are deactivated and unreferenced dishes are deleted.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -542,14 +542,14 @@ namespace DishDrop.Web.Controllers
             }
             if (string.IsNullOrEmpty(rowVersion))
             {
-                ModelState.AddModelError("", "Презаредете страницата и опитайте отново.");
+                ModelState.AddModelError("", "Reload the page and try again.");
             }
             if (ModelState.IsValid)
             {
                 var result = await menuService.DeactivateDishAsync(ownerId, id, rowVersion);
                 if (result.Succeeded)
                 {
-                    TempData["MenuSuccess"] = "Ястието е деактивирано.";
+                    TempData["MenuSuccess"] = "Dish deactivated.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -585,7 +585,7 @@ namespace DishDrop.Web.Controllers
                 var name = category.Name;
                 if (!category.IsActive)
                 {
-                    name += " (неактивна)";
+                    name += " (inactive)";
                 }
 
                 form.Categories.Add(new SelectListItem(name, category.Id.ToString()));

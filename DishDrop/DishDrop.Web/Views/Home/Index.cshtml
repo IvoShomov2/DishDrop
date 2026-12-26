@@ -1,73 +1,69 @@
 @model HomeViewModel
 @{
-    ViewData["Title"] = "Храна от ресторанти в София";
+    ViewData["Title"] = "Food delivery in Sofia";
+    var cuisines = new[] { "Pizza", "Burgers", "Sushi", "Asian", "Healthy", "Desserts" };
 }
-<div class="public-site">
+<div class="public-site home-page">
     <section class="home-hero" aria-labelledby="home-title">
         <div class="hero-copy">
-            <p class="eyebrow">
-                <span class="tiny-dot"></span> От ресторантите на София до вас</p>
-            <h1 id="home-title">Любимата ти храна,<br class="hero-break" /> доставена до теб в София.</h1>
-            <p class="hero-description">Открийте какво се готви наблизо. Изберете адрес и район, разгледайте ресторантите и намерете нещо вкусно.</p>
-            <a class="action-primary hero-action" asp-controller="RestaurantCatalog" asp-action="Location">Въведи адрес за доставка <span aria-hidden="true">↗</span>
-            </a>
-            @if (User.IsInRole("Customer") && !User.IsInRole("Admin"))
+            <h1 id="home-title">Great food.<br /><span class="hero-accent">Delivered.</span></h1>
+            <p class="hero-description">Discover restaurants that deliver to your door in Sofia.</p>
+            <form class="hero-location-form" asp-controller="RestaurantCatalog" asp-action="Location" method="post">
+                <div class="public-field">
+                    <label for="hero-street">Street and number</label>
+                    <input id="hero-street" name="StreetAddress" required minlength="5" maxlength="200" autocomplete="off" placeholder="e.g. 12 Oborishte Street" />
+                </div>
+                <div class="public-field">
+                    <label for="hero-district">Sofia district</label>
+                    <select id="hero-district" name="DistrictId" asp-items="Model.Location.Districts" required>
+                        <option value="">Select district</option>
+                    </select>
+                </div>
+                <button class="action-primary" type="submit">Find food <span aria-hidden="true">→</span></button>
+            </form>
+            @if (Model.Location.Districts.Count == 0)
             {
-                <p><a class="text-link" asp-controller="RestaurantCatalog" asp-action="Location" asp-fragment="saved-addresses">Избери запазен адрес</a></p>
+                <p class="notice">There are no available districts. Please try again later.</p>
             }
-            <p class="hero-note">София · Избирате района сами</p>
+            @if (Model.Location.CanUseSavedAddresses)
+            {
+                <a class="action-secondary saved-entry" asp-controller="RestaurantCatalog" asp-action="Location" asp-fragment="saved-addresses">Choose a saved address</a>
+            }
         </div>
         <div class="hero-art">
-            <img src="~/images/food-bowl.svg" alt="" width="720" height="640" />
-            <span class="hero-caption">Добрата храна започва с избор.</span>
+            <img src="~/images/editorial/home-hero.jpg" alt="" />
         </div>
     </section>
+    <section class="food-inspiration" aria-labelledby="inspiration-heading">
+        <h2 id="inspiration-heading">What are you craving?</h2>
+        <ul class="cuisine-list">
+            @foreach (var cuisine in cuisines)
+            {
+                <li><img src="~/images/editorial/categories/@(cuisine.ToLowerInvariant()).jpg" alt="" loading="lazy" /><span>@cuisine</span></li>
+            }
+        </ul>
+    </section>
     <section class="how-section" id="how-it-works" aria-labelledby="how-title">
-        <div class="section-heading">
-            <p class="eyebrow">Лесно е да започнете</p>
-            <h2 id="how-title">Как работи DishDrop</h2>
-            <p>Малко вдъхновение за следващото ви хапване.</p>
-        </div>
+        <h2 id="how-title">How DishDrop works</h2>
         <div class="how-grid">
-            <article>
-                <span class="step-number">01</span>
-                <h3>Посочете адрес</h3>
-                <p>Въведете улица и номер и изберете своя район в София.</p>
-            </article>
-            <article>
-                <span class="step-number">02</span>
-                <h3>Открийте ресторант</h3>
-                <p>Разгледайте ресторантите, които доставят до избрания район.</p>
-            </article>
-            <article>
-                <span class="step-number">03</span>
-                <h3>Разгледайте менюто</h3>
-                <p>Вижте ястията, порциите и цените и намерете своя следващ вкус.</p>
-            </article>
+            <article><h3>Choose an address</h3><p>Enter your street and select your Sofia district.</p></article>
+            <article><h3>Discover restaurants</h3><p>Find restaurants serving your district.</p></article>
+            <article><h3>Browse the menu</h3><p>Explore dishes, portions and prices.</p></article>
         </div>
     </section>
     <section class="partner-section" aria-labelledby="partner-title">
-        <div class="section-heading">
-            <p class="eyebrow">Да създаваме заедно</p>
-            <h2 id="partner-title">Имате място в DishDrop</h2>
-        </div>
-        <div class="partner-grid">
-            <article class="partner-card restaurant-partner">
-                <span class="partner-symbol" aria-hidden="true">♨</span>
-                <h3>Вашата кухня. Нови гости.</h3>
-                <p>Имате ресторант в София? Представете го с кандидатура за партньорство.</p>
+        <h2 id="partner-title" class="visually-hidden">Partner with us</h2>
+        <article class="partner-banner">
+            <div>
+                <h2>Own a restaurant?</h2>
+                <p>Reach more customers in Sofia with DishDrop.</p>
                 @if (Model.ShowRestaurantApplication)
                 {
-                    <a class="action-secondary" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант <span aria-hidden="true">→</span>
-                    </a>
+                    <a class="action-secondary" asp-controller="RestaurantApplications" asp-action="Index">Restaurant application <span aria-hidden="true">→</span></a>
                 }
-            </article>
-            <article class="partner-card courier-partner">
-                <span class="partner-symbol" aria-hidden="true">↗</span>
-                <span class="status-pill neutral">Предстои</span>
-                <h3>Следващата спирка: партньорство.</h3>
-                <p>Кандидатурите за доставчици все още не са отворени. Ще намерите тази възможност тук, когато е готова.</p>
-            </article>
-        </div>
+            </div>
+            <img src="~/images/editorial/restaurant-partner.jpg" alt="" loading="lazy" />
+        </article>
+        <p class="courier-note"><strong>Courier partnerships</strong> · Coming soon. Applications are not open yet.</p>
     </section>
 </div>

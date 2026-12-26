@@ -1,3 +1,31 @@
+/* Midnight Orange design tokens and shared controls. */
+:root {
+    color-scheme: dark;
+    --dd-bg: #181B20;
+    --dd-surface: #292E36;
+    --dd-primary: #FF8845;
+    --dd-text: #F4F1EB;
+    --dd-muted: #9CA3AF;
+    --dd-divider: #363C46;
+    --dd-border: #727C8A;
+    --dd-focus: #FFB27F;
+    --dd-accent-bg: #453024;
+    --dd-success: #86EFAC;
+    --dd-success-bg: #19432B;
+    --dd-warning: #FCD34D;
+    --dd-warning-bg: #493715;
+    --dd-danger: #FCA5A5;
+    --dd-danger-bg: #502525;
+    --dd-info: #93C5FD;
+    --dd-info-bg: #173452;
+    --dd-neutral: #D1D5DB;
+    --dd-neutral-bg: #343B45;
+    --bs-body-bg: var(--dd-bg);
+    --bs-body-color: var(--dd-text);
+    --bs-border-color: var(--dd-border);
+    --bs-secondary-color: var(--dd-muted);
+}
+
 html {
   font-size: 14px;
 }
@@ -9,7 +37,7 @@ html {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+  box-shadow: 0 0 0 0.1rem var(--dd-bg), 0 0 0 0.25rem var(--dd-focus);
 }
 
 html {

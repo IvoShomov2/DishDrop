@@ -85,7 +85,7 @@ namespace DishDrop.Web.Controllers
                 var error = await addresses.AddAddressAsync(userId, input);
                 if (error == null)
                 {
-                    TempData["AddressSuccess"] = "Адресът е добавен.";
+                    TempData["AddressSuccess"] = "Address added.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", error);
@@ -158,7 +158,7 @@ namespace DishDrop.Web.Controllers
                 var error = await addresses.EditAddressAsync(userId, id, input);
                 if (error == null)
                 {
-                    TempData["AddressSuccess"] = "Промените в адреса са запазени.";
+                    TempData["AddressSuccess"] = "Address changes saved.";
                     return RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", error);
@@ -212,7 +212,7 @@ namespace DishDrop.Web.Controllers
                 ModelState.AddModelError("", error);
                 return View("Delete", address);
             }
-            TempData["AddressSuccess"] = "Адресът е изтрит.";
+            TempData["AddressSuccess"] = "Address deleted.";
             return RedirectToAction(nameof(Index));
         }
 

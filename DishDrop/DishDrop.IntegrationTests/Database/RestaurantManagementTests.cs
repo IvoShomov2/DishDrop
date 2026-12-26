@@ -23,16 +23,27 @@ namespace DishDrop.IntegrationTests.Database
             await SetupAsync(database, factory);
             using var client = await LoginAsync(factory, "owner");
             var html = await client.GetStringAsync("/MyRestaurant");
-            Assert.Contains("Моят ресторант", html);
+            Assert.Contains("My restaurant", html);
             Assert.Contains("/MyRestaurant/Information", html);
             Assert.DoesNotContain("restaurant-management.js", html);
             Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", html);
-            Assert.Contains("novalidate", html);
-            Assert.DoesNotContain("Schedule.RowVersion", html);
-            Assert.DoesNotContain("Coverage.RowVersion", html);
-            Assert.Contains("Information.RowVersion", html);
-            Assert.Contains("Acceptance.RowVersion", html);
-            Assert.Contains("aria-controls=\"week-times-0\"", html);
+            Assert.DoesNotContain("Information.RowVersion", html);
+            Assert.DoesNotContain("Acceptance.RowVersion", html);
+            var informationHtml = await client.GetStringAsync("/MyRestaurant/Information");
+            Assert.Contains("Information.RowVersion", informationHtml);
+            Assert.DoesNotContain("Acceptance.RowVersion", informationHtml);
+            var scheduleHtml = await client.GetStringAsync("/MyRestaurant/Schedule");
+            Assert.Contains("novalidate", scheduleHtml);
+            Assert.DoesNotContain("Schedule.RowVersion", scheduleHtml);
+            Assert.Contains("aria-controls=\"week-times-0\"", scheduleHtml);
+            Assert.DoesNotContain("Information.RowVersion", scheduleHtml);
+            var coverageHtml = await client.GetStringAsync("/MyRestaurant/Coverage");
+            Assert.Contains("Coverage.RestaurantId", coverageHtml);
+            Assert.DoesNotContain("Coverage.RowVersion", coverageHtml);
+            Assert.DoesNotContain("Schedule.Days", coverageHtml);
+            var acceptanceHtml = await client.GetStringAsync("/MyRestaurant/Acceptance");
+            Assert.Contains("Acceptance.RowVersion", acceptanceHtml);
+            Assert.DoesNotContain("Information.RowVersion", acceptanceHtml);
             Assert.DoesNotContain("Other synthetic restaurant", html);
             using (var foreign = await client.GetAsync("/MyRestaurant/Index/2"))
             {
@@ -41,8 +52,8 @@ namespace DishDrop.IntegrationTests.Database
             foreach (var action in new[] { "Information", "Schedule", "Coverage", "Acceptance" })
             {
                 using var get = await client.GetAsync("/MyRestaurant/" + action);
-                // MVC exposes no GET action here; verify rejection, then verify CSRF on the actual POST route.
-                Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+                // GET renders only its section; mutations still require a valid antiforgery token.
+                Assert.Equal(HttpStatusCode.OK, get.StatusCode);
                 using var csrf = await client.PostAsync("/MyRestaurant/" + action, new FormUrlEncodedContent(new Dictionary<string, string>()));
                 Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
             }
@@ -97,6 +108,12 @@ namespace DishDrop.IntegrationTests.Database
                 using var denied = await client.GetAsync("/MyRestaurant");
                 Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
                 Assert.Contains("AccessDenied", denied.Headers.Location!.ToString());
+                foreach (var section in new[] { "Information", "Schedule", "Coverage", "Acceptance" })
+                {
+                    using var sectionDenied = await client.GetAsync("/MyRestaurant/" + section);
+                    Assert.Equal(HttpStatusCode.Redirect, sectionDenied.StatusCode);
+                    Assert.Contains("AccessDenied", sectionDenied.Headers.Location!.ToString());
+                }
                 Assert.Null(await GetAsync(factory, id));
             }
         }
@@ -146,8 +163,12 @@ namespace DishDrop.IntegrationTests.Database
             {
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
-                Assert.Contains("Професионалната дейност е спряна", html);
-                Assert.Contains("disabled", html);
+                Assert.Contains("Professional activity suspended", html);
+                foreach (var section in new[] { "Information", "Schedule", "Coverage", "Acceptance" })
+                {
+                    var sectionHtml = await client.GetStringAsync("/MyRestaurant/" + section);
+                    Assert.Contains("disabled", sectionHtml);
+                }
             }
             else { Assert.Equal(HttpStatusCode.Redirect, response.StatusCode); }
             await using var read = database.Context();

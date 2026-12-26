@@ -1,25 +1,25 @@
 @model DishDrop.Web.Models.Restaurants.RestaurantManagementViewModel
 @{
     var canEdit = Model.Details.IsAdministrativelyActive;
-    var dayNames = new[] { "Неделя", "Понеделник", "Вторник", "Сряда", "Четвъртък", "Петък", "Събота" };
+    var dayNames = new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 }
 <section id="schedule" class="workspace-card" aria-labelledby="schedule-title">
     <div class="section-heading">
-        <p class="workspace-eyebrow">02 / Седмичен ритъм</p>
-        <h2 id="schedule-title">Работно време</h2>
-        <p id="schedule-help">Часовете са местно време за София. Един интервал в рамките на деня; без работа след полунощ. Отбелязаният почивен ден няма работно време.</p>
+        <p class="workspace-eyebrow">Weekly schedule</p>
+        <h2 id="schedule-title">Opening hours</h2>
+        <p id="schedule-help">Times use Sofia local time. One same-day interval; no overnight hours. Days off have no opening hours.</p>
     </div>
     <!-- Hidden day-off times must not block submission; working-day rules are checked on the server. -->
     <form asp-action="Schedule" method="post" novalidate>
         <input asp-for="Schedule.RestaurantId" type="hidden" />
         <fieldset disabled="@(!canEdit)" aria-describedby="schedule-help">
-            <legend class="visually-hidden">Седмично работно време</legend>
+            <legend class="visually-hidden">Weekly opening hours</legend>
             <div class="week-grid">
                 @for (var i = 0; i < Model.Schedule.Days.Count; i++)
                 {
                     var day = Model.Schedule.Days[i];
-                    var dayHeading = "Невалиден ден";
-                    var accessibleDayName = "Ден";
+                    var dayHeading = "Invalid day";
+                    var accessibleDayName = "Day";
                     if (day.Day >= 0 && day.Day < dayNames.Length)
                     {
                         dayHeading = dayNames[day.Day];
@@ -29,25 +29,25 @@
                         <input asp-for="Schedule.Days[i].Day" type="hidden" />
                         <h3>@dayHeading</h3>
                         <label class="workspace-check">
-                            <input asp-for="Schedule.Days[i].DayOff" aria-label="@($"{accessibleDayName} — почивен ден")" aria-controls="week-times-@i" />
-                            <span>Почивен ден</span>
+                            <input asp-for="Schedule.Days[i].DayOff" aria-label="@($"{accessibleDayName} — day off")" aria-controls="week-times-@i" />
+                            <span>Day off</span>
                         </label>
                         <div class="week-times" id="week-times-@i">
                             <div>
-                                <label for="Schedule_Days_@(i)__OpensAt">Отваря</label>
-                                <input asp-for="Schedule.Days[i].OpensAt" type="time" step="60" aria-label="@($"{accessibleDayName} — отваря")" aria-describedby="schedule-open-error-@i" />
+                                <label for="Schedule_Days_@(i)__OpensAt">Opens</label>
+                                <input asp-for="Schedule.Days[i].OpensAt" type="time" step="60" aria-label="@($"{accessibleDayName} — opens")" aria-describedby="schedule-open-error-@i" />
                                 <span asp-validation-for="Schedule.Days[i].OpensAt" id="schedule-open-error-@i"></span>
                             </div>
                             <div>
-                                <label for="Schedule_Days_@(i)__ClosesAt">Затваря</label>
-                                <input asp-for="Schedule.Days[i].ClosesAt" type="time" step="60" aria-label="@($"{accessibleDayName} — затваря")" aria-describedby="schedule-close-error-@i" />
+                                <label for="Schedule_Days_@(i)__ClosesAt">Closes</label>
+                                <input asp-for="Schedule.Days[i].ClosesAt" type="time" step="60" aria-label="@($"{accessibleDayName} — closes")" aria-describedby="schedule-close-error-@i" />
                                 <span asp-validation-for="Schedule.Days[i].ClosesAt" id="schedule-close-error-@i"></span>
                             </div>
                         </div>
                     </div>
                 }
             </div>
-            <button class="workspace-primary" type="submit">Запази работното време</button>
+            <button class="workspace-primary" type="submit">Save opening hours</button>
         </fieldset>
     </form>
 </section>

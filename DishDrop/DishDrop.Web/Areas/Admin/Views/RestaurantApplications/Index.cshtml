@@ -1,42 +1,44 @@
 @model DishDrop.Web.Models.Restaurants.RestaurantApplicationListViewModel
 @using DishDrop.Data.Enums
-@{ ViewData["Title"] = "Кандидатури за ресторанти"; }
+@{ ViewData["Title"] = "Restaurant applications"; }
 @section Styles { <link rel="stylesheet" href="~/css/restaurant-applications.css" asp-append-version="true" /> }
-<section class="application-panel" lang="bg">
-<h1>Кандидатури за ресторанти</h1>
+<div class="admin-workspace">
+<partial name="_AdminNavigation" />
+<section class="application-panel admin-review-panel" lang="en">
+<h1>Restaurant applications</h1>
 @if (Model.Applications.Count == 0)
 {
-    <p>Няма кандидатури.</p>
+    <p>No applications.</p>
 }
 else
 {
-    <div class="application-table" role="region" aria-label="Кандидатури" tabindex="0">
+    <div class="application-table" role="region" aria-label="Applications" tabindex="0">
     <table>
         <thead>
             <tr>
-                <th scope="col">Ресторант</th>
-                <th scope="col">Район</th>
-                <th scope="col">Статус</th>
-                <th scope="col">Преглед</th>
+                <th scope="col">Restaurant</th>
+                <th scope="col">District</th>
+                <th scope="col">Status</th>
+                <th scope="col">Review</th>
             </tr>
         </thead>
         <tbody>
     @foreach (var application in Model.Applications)
     {
-        var statusText = "Отхвърлена";
+        var statusText = "Rejected";
         if (application.Status == ApprovalStatus.Pending)
         {
-            statusText = "В процес на преглед";
+            statusText = "Pending";
         }
         else if (application.Status == ApprovalStatus.Approved)
         {
-            statusText = "Одобрена";
+            statusText = "Approved";
         }
         <tr>
-            <td>@application.Name</td>
-            <td>@application.District</td>
-            <td>@statusText</td>
-            <td><a asp-action="Details" asp-route-id="@application.Id">Преглед на @application.Name</a></td>
+            <td data-label="Restaurant">@application.Name</td>
+            <td data-label="District">@application.District</td>
+            <td data-label="Status"><span class="status-pill @(application.Status == ApprovalStatus.Approved ? "open" : application.Status == ApprovalStatus.Pending ? "warning" : "rejected")">@statusText</span></td>
+            <td data-label="Review"><a class="action-secondary action-compact" asp-action="Details" asp-route-id="@application.Id" aria-label="Review @application.Name">Review</a></td>
         </tr>
     }
         </tbody>
@@ -44,3 +46,4 @@ else
     </div>
 }
 </section>
+</div>

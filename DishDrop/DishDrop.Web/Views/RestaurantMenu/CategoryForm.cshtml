@@ -1,20 +1,21 @@
 @model DishDrop.Web.Models.Restaurants.MenuCategoryFormModel
 @{
     var editing = ViewContext.RouteData.Values["action"]?.ToString() == "EditCategory";
-    ViewData["Title"] = editing ? "Редакция на категория" : "Нова категория";
+    ViewData["Title"] = editing ? "Edit category" : "Add category";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/restaurant-menu.css" asp-append-version="true" />
 }
-<div class="restaurant-workspace menu-workspace menu-form" lang="bg">
-    <nav class="menu-actions" aria-label="Навигация на ресторанта">
-        <a asp-action="Index">Към менюто</a>
-        <a asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a>
+<div class="restaurant-workspace menu-workspace menu-form" lang="en">
+    <partial name="_OwnerNavigation" />
+    <nav class="menu-actions" aria-label="Restaurant navigation">
+        <a asp-action="Index">Back to menu</a>
+        <a asp-controller="MyRestaurant" asp-action="Index">My restaurant</a>
     </nav>
     <header class="workspace-heading">
         <h1>@ViewData["Title"]</h1>
-        <p>Името е уникално в рамките на вашия ресторант.</p>
+        <p>Category names must be unique within your restaurant.</p>
     </header>
     <form method="post" class="workspace-card" asp-action="@(editing ? "EditCategory" : "CreateCategory")" asp-route-id="@ViewContext.RouteData.Values["id"]">
         <div asp-validation-summary="All" class="workspace-errors" role="alert" tabindex="-1"></div>
@@ -27,13 +28,13 @@
             <label asp-for="DisplayOrder"></label>
             <input asp-for="DisplayOrder" type="number" step="1" required />
             <span asp-validation-for="DisplayOrder"></span>
-            <small>По-малките числа се показват първи.</small>
+            <small>Lower numbers appear first.</small>
         </div>
         <label class="workspace-check">
-            <input asp-for="IsActive" /> Активна категория</label>
+            <input asp-for="IsActive" /> Active category</label>
         <div class="menu-actions">
-            <button class="workspace-primary" type="submit">Запази категорията</button>
-            <a asp-action="Index">Отказ</a>
+            <button class="workspace-primary" type="submit">Save category</button>
+            <a asp-action="Index">Cancel</a>
         </div>
     </form>
 </div>

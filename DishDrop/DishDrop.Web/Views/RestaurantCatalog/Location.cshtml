@@ -1,90 +1,95 @@
 @model DishDrop.Web.Models.Catalog.DeliveryLocationFormModel
 @{
-    ViewData["Title"] = "Адрес за доставка";
+    ViewData["Title"] = "Delivery address";
 }
 @section Styles
 {
     <link rel="stylesheet" href="~/css/customer-account.css" asp-append-version="true" />
 }
 <div class="public-site location-page">
-    <nav class="breadcrumbs" aria-label="Път до страницата">
-        <a asp-controller="Home" asp-action="Index">Начало</a>
+    <nav class="breadcrumbs" aria-label="Breadcrumbs">
+        <a asp-controller="Home" asp-action="Index">Home</a>
         <span aria-hidden="true">/</span>
-        <span>Адрес за доставка</span>
+        <span>Delivery address</span>
     </nav>
-    @if (Model.CanUseSavedAddresses)
-    {
-        <section class="saved-location-section" id="saved-addresses" aria-labelledby="saved-addresses-title">
-            <div class="account-heading-row">
-                <div><p class="eyebrow">Вашите запазени места</p><h2 id="saved-addresses-title">Изберете свой адрес</h2></div>
-                <a class="text-link" asp-controller="CustomerAddresses" asp-action="Index">Управлявай адресите</a>
-            </div>
-            @if (Model.SavedAddresses.Count == 0)
+    <h1>Choose your delivery address</h1>
+    <div class="location-layout address-layout">
+        <div class="location-left">
+            @if (Model.CanUseSavedAddresses)
             {
-                <p>Все още нямате запазени адреси. Можете да запазите нов или да използвате временен адрес по-долу.</p>
-            }
-            else
-            {
-                <div class="address-grid">
-                    @foreach (var address in Model.SavedAddresses)
+                <section class="saved-location-section location-card" id="saved-addresses" aria-labelledby="saved-addresses-title">
+                    <div class="account-heading-row">
+                        <div><h2 id="saved-addresses-title">Saved addresses</h2></div>
+                        <a class="text-link" asp-controller="CustomerAddresses" asp-action="Index">Manage addresses</a>
+                    </div>
+                    @if (Model.SavedAddresses.Count == 0)
                     {
-                        <article class="account-panel address-card">
-                            <partial name="_SavedAddressDetails" model="address" />
-                            @if (address.IsDistrictActive)
-                            {
-                                <form asp-action="SelectSaved" method="post">
-                                    <input type="hidden" name="id" value="@address.Id" />
-                                    <button class="action-primary" type="submit">Избери този адрес</button>
-                                </form>
-                            }
-                        </article>
+                        <p>You have no saved addresses. Add one or enter an address manually.</p>
                     }
-                </div>
+                    else
+                    {
+                        <div class="location-saved-list">
+                            @foreach (var address in Model.SavedAddresses)
+                            {
+                                <article class="account-panel address-card @(Model.SelectedSavedAddressId == address.Id ? "selected-address" : "")">
+                                    @if (Model.SelectedSavedAddressId == address.Id)
+                                    {
+                                        <span class="status-pill current-address">Current delivery address</span>
+                                    }
+                                    <partial name="_SavedAddressDetails" model="address" />
+                                    @if (address.IsDistrictActive)
+                                    {
+                                        <form asp-action="SelectSaved" method="post">
+                                            <input type="hidden" name="id" value="@address.Id" />
+                                            <button class="action-primary" type="submit">Use this address</button>
+                                        </form>
+                                    }
+                                </article>
+                            }
+                        </div>
+                    }
+                    <a class="action-secondary" asp-controller="CustomerAddresses" asp-action="Add">Add saved address</a>
+                </section>
             }
-            <a class="action-secondary" asp-controller="CustomerAddresses" asp-action="Add">Добави запазен адрес</a>
-        </section>
-    }
-    <div class="location-layout">
-        <section class="location-intro">
-            <p class="eyebrow">Първо вашият район</p>
-            <h1>Къде да търсим<br /> нещо вкусно?</h1>
-            <p>Посочете улица и номер и изберете района си. Ще покажем ресторантите, които доставят там.</p>
-            <div class="location-illustration" aria-hidden="true">
-                <span class="location-pin">⌖</span>
-                <span>София</span>
-                <div class="location-streets"></div>
-            </div>
-        </section>
+            @if (!Model.CanUseSavedAddresses)
+            {
+                <section class="location-card location-guidance">
+                    <h2>Delivery in Sofia</h2>
+                    <p>Enter your street and number, then select your district to see restaurants that deliver there.</p>
+                    <p>You can change your address at any time.</p>
+                </section>
+            }
+        </div>
         <section class="location-card" aria-labelledby="location-form-title">
-            <h2 id="location-form-title">@(Model.CanUseSavedAddresses ? "Или въведете временен адрес" : "Адрес за доставка")</h2>
-            <p class="muted">Изберете района ръчно от списъка.</p>
+            <h2 id="location-form-title">Enter an address</h2>
+            <p class="muted">Select your district from the list.</p>
             @if (TempData["LocationMessage"] is string message)
             {
                 <p class="notice" role="status">@message</p>
             }
             @if (Model.Districts.Count == 0)
             {
-                <p class="notice" role="status">В момента няма достъпни райони. Моля, опитайте отново по-късно.</p>
+                <p class="notice" role="status">There are no available districts. Please try again later.</p>
             }
             <form method="post" asp-action="Location">
                 <div asp-validation-summary="All" class="form-errors" role="alert" tabindex="-1"></div>
                 <div class="public-field">
                     <label asp-for="StreetAddress"></label>
-                    <input asp-for="StreetAddress" required minlength="5" maxlength="200" autocomplete="off" aria-describedby="street-help street-error" placeholder="Например: ул. Оборище 12" />
-                    <small id="street-help">Улица и номер, от 5 до 200 знака.</small>
+                    <input asp-for="StreetAddress" required minlength="5" maxlength="200" autocomplete="off" aria-describedby="street-help street-error" placeholder="e.g. 12 Oborishte Street" />
+                    <small id="street-help">Street and number, 5–200 characters.</small>
                     <span asp-validation-for="StreetAddress" id="street-error"></span>
                 </div>
                 <div class="public-field">
                     <label asp-for="DistrictId"></label>
                     <select asp-for="DistrictId" asp-items="Model.Districts" required aria-describedby="district-error">
-                        <option value="">Изберете район</option>
+                        <option value="">Select district</option>
                     </select>
                     <span asp-validation-for="DistrictId" id="district-error"></span>
                 </div>
-                <button class="action-primary full-width" type="submit">Покажи ресторантите <span aria-hidden="true">→</span>
+                <button class="action-primary full-width" type="submit">Find food <span aria-hidden="true">→</span>
                 </button>
             </form>
-            <p class="location-footnote">Изборът е временен — запазва се до 30 минути без активност. Можете да го промените по всяко време.</p>
+            <p class="location-footnote">Browsing locations are kept for 30 minutes of inactivity. You can change yours at any time.</p>
         </section>
     </div>
 </div>

@@ -10,38 +10,38 @@ namespace DishDrop.Web.Models.Restaurants
         [Required]
         public string RowVersion { get; set; } = "";
 
-        [Display(Name = "Снимка (URL, незадължително)")]
-        [StringLength(DataConstants.Restaurant.ImagePathMaxLength, ErrorMessage = "Адресът на снимката може да е до 500 знака.")]
+        [Display(Name = "Image (URL, optional)")]
+        [StringLength(DataConstants.Restaurant.ImagePathMaxLength, ErrorMessage = "Image URL must be at most 500 characters.")]
         public string? ImageUrl { get; set; }
 
-        [Required(ErrorMessage = "Въведете име на ресторанта.")]
-        [StringLength(DataConstants.Restaurant.NameMaxLength, MinimumLength = 2, ErrorMessage = "Името трябва да е от 2 до 100 знака.")]
-        [Display(Name = "Име на ресторанта")]
+        [Required(ErrorMessage = "Enter a restaurant name.")]
+        [StringLength(DataConstants.Restaurant.NameMaxLength, MinimumLength = 2, ErrorMessage = "Name must be 2 to 100 characters.")]
+        [Display(Name = "Restaurant name")]
         public string Name { get; set; } = "";
 
-        [Required(ErrorMessage = "Въведете описание.")]
-        [StringLength(DataConstants.Restaurant.DescriptionMaxLength, MinimumLength = 10, ErrorMessage = "Описанието трябва да е от 10 до 1000 знака.")]
-        [Display(Name = "Описание")]
+        [Required(ErrorMessage = "Enter a description.")]
+        [StringLength(DataConstants.Restaurant.DescriptionMaxLength, MinimumLength = 10, ErrorMessage = "Description must be 10 to 1000 characters.")]
+        [Display(Name = "Description")]
         public string Description { get; set; } = "";
 
-        [Required(ErrorMessage = "Въведете адрес.")]
-        [StringLength(DataConstants.Restaurant.AddressMaxLength, ErrorMessage = "Адресът може да е до 300 знака.")]
-        [Display(Name = "Адрес")]
+        [Required(ErrorMessage = "Enter an address.")]
+        [StringLength(DataConstants.Restaurant.AddressMaxLength, ErrorMessage = "Address must be at most 300 characters.")]
+        [Display(Name = "Address")]
         public string Address { get; set; } = "";
 
-        [Required(ErrorMessage = "Въведете телефон.")]
-        [StringLength(DataConstants.Restaurant.PhoneNumberMaxLength, ErrorMessage = "Телефонът може да е до 30 знака заедно с разделителите.")]
-        [RegularExpression(@"^\+?(?:[ -]*[0-9]){7,15}[ -]*$", ErrorMessage = "Въведете 7–15 цифри с незадължителен начален плюс, интервали и тирета.")]
-        [Display(Name = "Телефон")]
+        [Required(ErrorMessage = "Enter a phone number.")]
+        [StringLength(DataConstants.Restaurant.PhoneNumberMaxLength, ErrorMessage = "Phone must be at most 30 characters including separators.")]
+        [RegularExpression(@"^\+?(?:[ -]*[0-9]){7,15}[ -]*$", ErrorMessage = "Enter 7–15 digits with an optional leading plus, spaces and hyphens.")]
+        [Display(Name = "Phone")]
         public string PhoneNumber { get; set; } = "";
 
-        [Range(1, int.MaxValue, ErrorMessage = "Изберете район от списъка.")]
-        [Display(Name = "Физически район")]
+        [Range(1, int.MaxValue, ErrorMessage = "Choose a district from the list.")]
+        [Display(Name = "Physical district")]
         public int DeliveryAreaId { get; set; }
 
-        [Required(ErrorMessage = "Въведете такса за доставка.")]
-        [Range(typeof(decimal), "0", "99.99", ErrorMessage = "Таксата трябва да е от 0 до 99.99 EUR.")]
-        [Display(Name = "Такса за доставка (EUR)")]
+        [Required(ErrorMessage = "Enter a delivery fee.")]
+        [Range(typeof(decimal), "0", "99.99", ErrorMessage = "Fee must be 0 to 99.99 EUR.")]
+        [Display(Name = "Delivery fee (EUR)")]
         public decimal? DeliveryFee { get; set; }
     }
 }

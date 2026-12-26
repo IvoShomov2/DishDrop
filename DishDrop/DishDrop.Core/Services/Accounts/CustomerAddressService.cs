@@ -67,7 +67,7 @@ namespace DishDrop.Core.Services.Accounts
         {
             if (!await accounts.IsEligibleCustomerAsync(userId))
             {
-                return "Нямате право да управлявате клиентски адреси.";
+                return "You cannot manage customer addresses.";
             }
             var error = await ValidateAddressAsync(input);
             if (error != null)
@@ -91,7 +91,7 @@ namespace DishDrop.Core.Services.Accounts
             }
             catch (DbUpdateException)
             {
-                return "Адресът не е запазен. Проверете данните и опитайте отново.";
+                return "Address was not saved. Check the details and try again.";
             }
         }
 
@@ -99,12 +99,12 @@ namespace DishDrop.Core.Services.Accounts
         {
             if (!await accounts.IsEligibleCustomerAsync(userId))
             {
-                return "Нямате право да управлявате клиентски адреси.";
+                return "You cannot manage customer addresses.";
             }
             var address = await db.CustomerAddresses.SingleOrDefaultAsync(address => address.Id == id && address.UserId == userId);
             if (address == null)
             {
-                return "Адресът не е намерен. Презаредете страницата.";
+                return "Address not found. Reload the page.";
             }
             var error = await ValidateAddressAsync(input);
             if (error != null)
@@ -124,7 +124,7 @@ namespace DishDrop.Core.Services.Accounts
             }
             catch (DbUpdateException)
             {
-                return "Адресът не е запазен. Презаредете страницата и опитайте отново.";
+                return "Address was not saved. Reload the page and try again.";
             }
         }
 
@@ -132,12 +132,12 @@ namespace DishDrop.Core.Services.Accounts
         {
             if (!await accounts.IsEligibleCustomerAsync(userId))
             {
-                return "Нямате право да управлявате клиентски адреси.";
+                return "You cannot manage customer addresses.";
             }
             var address = await db.CustomerAddresses.SingleOrDefaultAsync(address => address.Id == id && address.UserId == userId);
             if (address == null)
             {
-                return "Адресът не е намерен. Презаредете страницата.";
+                return "Address not found. Reload the page.";
             }
             db.CustomerAddresses.Remove(address);
             try
@@ -147,7 +147,7 @@ namespace DishDrop.Core.Services.Accounts
             }
             catch (DbUpdateException)
             {
-                return "Адресът не е изтрит. Презаредете страницата и опитайте отново.";
+                return "Address was not deleted. Reload the page and try again.";
             }
         }
 
@@ -160,18 +160,18 @@ namespace DishDrop.Core.Services.Accounts
             input.DeliveryInstructions = string.IsNullOrWhiteSpace(input.DeliveryInstructions) ? null : input.DeliveryInstructions.Trim();
             if (input.StreetAddress.Length < 5 || input.StreetAddress.Length > DataConstants.CustomerAddress.StreetAddressMaxLength)
             {
-                return "Улицата и номерът трябва да са от 5 до 200 знака.";
+                return "Street and number must be 5 to 200 characters.";
             }
             if (input.Entrance?.Length > DataConstants.CustomerAddress.EntranceMaxLength
                 || input.Floor?.Length > DataConstants.CustomerAddress.FloorMaxLength
                 || input.Apartment?.Length > DataConstants.CustomerAddress.ApartmentMaxLength
                 || input.DeliveryInstructions?.Length > DataConstants.CustomerAddress.DeliveryInstructionsMaxLength)
             {
-                return "Входът, етажът и апартаментът са до 20 знака, а указанията — до 500 знака.";
+                return "Entrance, floor and apartment are limited to 20 characters, and instructions to 500 characters.";
             }
             if (!await db.DeliveryAreas.AnyAsync(area => area.Id == input.DeliveryAreaId && area.IsActive))
             {
-                return "Изберете действащ район на София.";
+                return "Choose an active Sofia district.";
             }
             return null;
         }

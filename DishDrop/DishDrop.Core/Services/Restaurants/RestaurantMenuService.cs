@@ -9,9 +9,9 @@ namespace DishDrop.Core.Services.Restaurants
 {
     public class RestaurantMenuService : IRestaurantMenuService
     {
-        private const string Conflict = "Данните са променени. Презаредете страницата и опитайте отново.";
-        private const string Restricted = "Ресторантът не е достъпен за редакция от този акаунт.";
-        private const string Duplicate = "Вече има категория с това име в ресторанта.";
+        private const string Conflict = "The data has changed. Reload the page and try again.";
+        private const string Restricted = "This account cannot edit the restaurant.";
+        private const string Duplicate = "A category with this name already exists.";
         private readonly ApplicationDbContext db;
         private readonly UserManager<ApplicationUser> users;
 
@@ -94,7 +94,7 @@ namespace DishDrop.Core.Services.Restaurants
             var name = input.Name?.Trim() ?? "";
             if (name.Length < 2 || name.Length > DataConstants.MenuCategory.NameMaxLength)
             {
-                return new RestaurantOperationResultDto(false, "Името на категорията трябва да е от 2 до 50 знака.");
+                return new RestaurantOperationResultDto(false, "Category name must be 2 to 50 characters.");
             }
             var normalizedName = name.ToUpperInvariant();
             try
@@ -125,7 +125,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -134,7 +134,7 @@ namespace DishDrop.Core.Services.Restaurants
             var name = input.Name?.Trim() ?? "";
             if (name.Length < 2 || name.Length > DataConstants.MenuCategory.NameMaxLength)
             {
-                return new RestaurantOperationResultDto(false, "Името на категорията трябва да е от 2 до 50 знака.");
+                return new RestaurantOperationResultDto(false, "Category name must be 2 to 50 characters.");
             }
             var normalizedName = name.ToUpperInvariant();
             try
@@ -147,7 +147,7 @@ namespace DishDrop.Core.Services.Restaurants
                 var category = await db.MenuCategories.SingleOrDefaultAsync(category => category.Id == id && category.RestaurantId == restaurant.Id);
                 if (category == null)
                 {
-                    return new RestaurantOperationResultDto(false, "Категорията не е достъпна.");
+                    return new RestaurantOperationResultDto(false, "Category unavailable.");
                 }
 
                 if (await db.MenuCategories.AnyAsync(category => category.RestaurantId == restaurant.Id && category.NormalizedName == normalizedName && category.Id != id))
@@ -168,7 +168,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -184,12 +184,12 @@ namespace DishDrop.Core.Services.Restaurants
                 var category = await db.MenuCategories.SingleOrDefaultAsync(category => category.Id == id && category.RestaurantId == restaurant.Id);
                 if (category == null)
                 {
-                    return new RestaurantOperationResultDto(false, "Категорията не е достъпна.");
+                    return new RestaurantOperationResultDto(false, "Category unavailable.");
                 }
 
                 if (await db.Dishes.AnyAsync(dish => dish.MenuCategoryId == id))
                 {
-                    return new RestaurantOperationResultDto(false, "Изтрива се само празна категория. Преместете или обработете и неактивните ястия.");
+                    return new RestaurantOperationResultDto(false, "Only empty categories can be deleted. Move or handle inactive dishes too.");
                 }
                 db.MenuCategories.Remove(category);
                 await db.SaveChangesAsync();
@@ -202,7 +202,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -222,7 +222,7 @@ namespace DishDrop.Core.Services.Restaurants
                 }
                 if (!await db.MenuCategories.AnyAsync(category => category.Id == input.MenuCategoryId && category.RestaurantId == restaurant.Id))
                 {
-                    return new RestaurantOperationResultDto(false, "Изберете категория от своя ресторант.");
+                    return new RestaurantOperationResultDto(false, "Choose a category from your restaurant.");
                 }
                 var dish = new Dish();
                 db.Dishes.Add(dish);
@@ -245,7 +245,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -266,7 +266,7 @@ namespace DishDrop.Core.Services.Restaurants
                 var dish = await db.Dishes.SingleOrDefaultAsync(dish => dish.Id == id && dish.MenuCategory.RestaurantId == restaurant.Id);
                 if (dish == null)
                 {
-                    return new RestaurantOperationResultDto(false, "Ястието не е достъпно.");
+                    return new RestaurantOperationResultDto(false, "Dish unavailable.");
                 }
 
                 if (string.IsNullOrWhiteSpace(rowVersion))
@@ -281,7 +281,7 @@ namespace DishDrop.Core.Services.Restaurants
                 db.Entry(dish).Property(item => item.RowVersion).OriginalValue = submittedVersion;
                 if (!await db.MenuCategories.AnyAsync(category => category.Id == input.MenuCategoryId && category.RestaurantId == restaurant.Id))
                 {
-                    return new RestaurantOperationResultDto(false, "Изберете категория от своя ресторант.");
+                    return new RestaurantOperationResultDto(false, "Choose a category from your restaurant.");
                 }
                 dish.MenuCategoryId = input.MenuCategoryId;
                 dish.Name = input.Name.Trim();
@@ -306,7 +306,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -322,7 +322,7 @@ namespace DishDrop.Core.Services.Restaurants
                 var dish = await db.Dishes.SingleOrDefaultAsync(dish => dish.Id == id && dish.MenuCategory.RestaurantId == restaurant.Id);
                 if (dish == null)
                 {
-                    return new RestaurantOperationResultDto(false, "Ястието не е достъпно.");
+                    return new RestaurantOperationResultDto(false, "Dish unavailable.");
                 }
 
                 if (string.IsNullOrWhiteSpace(rowVersion))
@@ -342,7 +342,7 @@ namespace DishDrop.Core.Services.Restaurants
                 }
                 else if (await db.CartItems.AnyAsync(item => item.DishId == id))
                 {
-                    return new RestaurantOperationResultDto(false, "Ястието е в количка и не може да се изтрие. Използвайте „Деактивиране“; количката ще се запази.");
+                    return new RestaurantOperationResultDto(false, "The dish is in a cart and cannot be deleted. Use Deactivate to preserve the cart.");
                 }
                 else
                 {
@@ -362,7 +362,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -378,7 +378,7 @@ namespace DishDrop.Core.Services.Restaurants
                 var dish = await db.Dishes.SingleOrDefaultAsync(dish => dish.Id == id && dish.MenuCategory.RestaurantId == restaurant.Id);
                 if (dish == null)
                 {
-                    return new RestaurantOperationResultDto(false, "Ястието не е достъпно.");
+                    return new RestaurantOperationResultDto(false, "Dish unavailable.");
                 }
 
                 if (string.IsNullOrWhiteSpace(rowVersion))
@@ -406,7 +406,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -467,17 +467,17 @@ namespace DishDrop.Core.Services.Restaurants
             var image = string.IsNullOrWhiteSpace(input.ImageUrl) ? null : input.ImageUrl.Trim();
             if (name.Length < 2 || name.Length > DataConstants.Dish.NameMaxLength)
             {
-                return "Името трябва да е от 2 до 100 знака.";
+                return "Name must be 2 to 100 characters.";
             }
             if (description.Length < 5 || description.Length > DataConstants.Dish.DescriptionMaxLength)
             {
-                return "Описанието трябва да е от 5 до 1000 знака.";
+                return "Description must be 5 to 1000 characters.";
             }
             if (portion.Length < 1 || portion.Length > DataConstants.Dish.PortionTextMaxLength)
             {
-                return "Порцията трябва да е от 1 до 50 знака.";
+                return "Portion must be 1 to 50 characters.";
             }
-            const string priceError = "Цената трябва да е от 0.01 до 999.99 EUR с най-много два знака след десетичната запетая.";
+            const string priceError = "Price must be 0.01 to 999.99 EUR with at most two decimal places.";
             if (!input.Price.HasValue)
             {
                 return priceError;
@@ -495,7 +495,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             if (image?.Length > DataConstants.Dish.ImagePathMaxLength || !IsValidImageUrl(image))
             {
-                return "Въведете HTTP/HTTPS адрес за снимката до 2048 знака или оставете полето празно.";
+                return "Enter an HTTP/HTTPS image URL up to 2048 characters or leave it blank.";
             }
             return null;
         }

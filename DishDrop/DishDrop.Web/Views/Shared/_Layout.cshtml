@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bg">
+<html lang="en">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,36 +10,37 @@
         <link rel="stylesheet" href="~/DishDrop.Web.styles.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/css/public-catalog.css" asp-append-version="true" />
         @await RenderSectionAsync("Styles", required: false)
+        <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
     </head>
     <body class="dishdrop-site">
-        <a class="skip-link" href="#main-content">Към съдържанието</a>
+        <a class="skip-link" href="#main-content">Skip to content</a>
         <header class="site-header">
             <div class="site-header-inner">
-                <a class="dishdrop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="DishDrop — начало"><span class="brand-mark" aria-hidden="true">d<span></span></span><span>Dish<span class="brand-accent">Drop</span></span></a>
-                <nav class="site-navigation" aria-label="Основна навигация">
+                <a class="dishdrop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="DishDrop — home"><span class="brand-mark" aria-hidden="true"></span><span>Dish<span class="brand-accent">Drop</span></span></a>
+                <nav class="site-navigation" aria-label="Main navigation">
                     <ul class="site-links">
                         @if (User.IsInRole("Admin"))
                         {
                             <li>
-                                <a asp-area="Admin" asp-controller="RestaurantApplications" asp-action="Index">Кандидатури за ресторанти</a>
+                                <a asp-area="Admin" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantApplications" ? "page" : null)">Restaurant applications</a>
                             </li>
                         }
                         else
                         {
                             <li>
-                                <a asp-area="" asp-controller="RestaurantCatalog" asp-action="Index">Ресторанти</a>
+                                <a asp-area="" asp-controller="RestaurantCatalog" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantCatalog" ? "page" : null)">Restaurants</a>
                             </li>
                             @if (User.IsInRole("Restaurant") && !User.IsInRole("Courier"))
                             {
                                 <li>
-                                    <a asp-area="" asp-controller="MyRestaurant" asp-action="Index">Моят ресторант</a>
+                                    <a asp-area="" asp-controller="MyRestaurant" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "MyRestaurant" ? "page" : null)">My restaurant</a>
                                 </li>
                                 @await Component.InvokeAsync("OwnerMenuNavigation")
                             }
                             @if (User.IsInRole("Customer") && !User.IsInRole("Courier"))
                             {
                                 <li>
-                                    <a asp-area="" asp-controller="RestaurantApplications" asp-action="Index">Кандидатура за ресторант</a>
+                                    <a asp-area="" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantApplications" ? "page" : null)">Restaurant application</a>
                                 </li>
                             }
                         }
@@ -55,10 +56,10 @@
             <div class="site-footer-inner">
                 <div>
                     <a class="footer-brand" asp-area="" asp-controller="Home" asp-action="Index">DishDrop</a>
-                    <p>Храна от ресторантите на София.</p>
+                    <p>Food from restaurants in Sofia.</p>
                 </div>
                 <div class="footer-links">
-                    <a asp-area="" asp-controller="Home" asp-action="Privacy">Поверителност</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                     <span>© 2026 DishDrop</span>
                 </div>
             </div>

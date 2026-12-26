@@ -1,33 +1,35 @@
 @model DishDrop.Web.Models.Restaurants.RestaurantReviewViewModel
 @using DishDrop.Data.Enums
 @{
-    ViewData["Title"] = "Преглед на кандидатура";
-    var statusText = "Отхвърлена";
+    ViewData["Title"] = "Review application";
+    var statusText = "Rejected";
     if (Model.Details.Status == ApprovalStatus.Pending)
     {
-        statusText = "В процес на преглед";
+        statusText = "Pending";
     }
     else if (Model.Details.Status == ApprovalStatus.Approved)
     {
-        statusText = "Одобрена";
+        statusText = "Approved";
     }
 }
 @section Styles { <link rel="stylesheet" href="~/css/restaurant-applications.css" asp-append-version="true" /> }
-<section class="application-panel" lang="bg">
-<h1>Преглед на кандидатура</h1>
-<a asp-action="Index">Всички кандидатури</a>
+<div class="admin-workspace">
+<partial name="_AdminNavigation" />
+<section class="application-panel admin-review-panel" lang="en">
+<h1>Review application</h1>
+<a asp-action="Index">All applications</a>
 @if (TempData["ApplicationSuccess"] is string success)
 {
     <p role="status" class="application-success">@success</p>
 }
 <dl>
-<dt>Ресторант</dt><dd>@Model.Details.Name</dd>
-<dt>Описание</dt><dd>@Model.Details.Description</dd>
-<dt>Район</dt><dd>@Model.Details.District</dd>
-<dt>Адрес</dt><dd>@Model.Details.Address</dd>
-<dt>Телефон</dt><dd>@Model.Details.PhoneNumber</dd>
-<dt>Такса за доставка</dt><dd>@Model.Details.DeliveryFee?.ToString("F2") EUR</dd>
-<dt>Статус</dt><dd>@statusText</dd>
+<dt>Restaurant</dt><dd>@Model.Details.Name</dd>
+<dt>Description</dt><dd>@Model.Details.Description</dd>
+<dt>District</dt><dd>@Model.Details.District</dd>
+<dt>Address</dt><dd>@Model.Details.Address</dd>
+<dt>Phone</dt><dd>@Model.Details.PhoneNumber</dd>
+<dt>Delivery fee</dt><dd>@Model.Details.DeliveryFee?.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) EUR</dd>
+<dt>Status</dt><dd><span class="status-pill @(Model.Details.Status == ApprovalStatus.Approved ? "open" : Model.Details.Status == ApprovalStatus.Pending ? "warning" : "rejected")">@statusText</span></dd>
 </dl>
 <div asp-validation-summary="All" class="application-error" role="alert" tabindex="-1"></div>
 @if (Model.Details.Status == ApprovalStatus.Pending)
@@ -36,26 +38,39 @@
         <input asp-for="Review.RowVersion" type="hidden" />
         <label asp-for="Review.Reason"></label>
         <textarea asp-for="Review.Reason" required minlength="3" maxlength="500" aria-describedby="review-help review-error"></textarea>
-        <p id="review-help">Задължителна причина от 3 до 500 знака. Одобрението предоставя права за ресторант; отхвърлянето позволява корекция на същата кандидатура.</p>
+        <p id="review-help">A reason of 3–500 characters is required. Approval grants restaurant rights; rejection permits correction of the same application.</p>
         <span id="review-error" asp-validation-for="Review.Reason" class="application-error"></span>
         <div class="application-actions">
-            <button type="submit">Одобри кандидатурата</button>
-            <button type="submit" class="application-reject" asp-action="Reject" asp-route-id="@Model.Details.Id">Отхвърли кандидатурата</button>
+            <button type="submit">Approve application</button>
+            <button type="submit" class="application-reject" asp-action="Reject" asp-route-id="@Model.Details.Id">Reject application</button>
         </div>
     </form>
 }
-<h2>История</h2>
+<h2>History</h2>
 @foreach (var entry in Model.Details.History)
 {
-    var historyStatusText = "Отхвърлена";
+    var historyStatusText = "Rejected";
     if (entry.Status == ApprovalStatus.Pending)
     {
-        historyStatusText = "В процес на преглед";
+        historyStatusText = "Pending";
     }
     else if (entry.Status == ApprovalStatus.Approved)
     {
-        historyStatusText = "Одобрена";
+        historyStatusText = "Approved";
     }
-    <p><time datetime="@entry.AtUtc.ToString("O")">@entry.AtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</time> — @historyStatusText: @entry.Reason</p>
+    var historyReason = entry.Reason;
+    if (entry.Status == ApprovalStatus.Pending)
+    {
+        if (historyReason == "Подадена кандидатура")
+        {
+            historyReason = "Application submitted";
+        }
+        else if (historyReason == "Повторно подадена кандидатура")
+        {
+            historyReason = "Application resubmitted";
+        }
+    }
+    <p><time datetime="@entry.AtUtc.ToString("O")">@entry.AtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</time> — @historyStatusText: @historyReason</p>
 }
 </section>
+</div>

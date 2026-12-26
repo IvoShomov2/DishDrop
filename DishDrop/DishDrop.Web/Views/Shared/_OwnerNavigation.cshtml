@@ -1,0 +1,14 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var menuActive = currentController == "RestaurantMenu";
+}
+<nav class="workspace-sections owner-navigation" aria-label="Restaurant management">
+    <strong>Restaurant management</strong>
+    <a asp-controller="MyRestaurant" asp-action="Index" aria-current="@(!menuActive && currentAction == "Index" ? "page" : null)">Overview</a>
+    <a asp-controller="MyRestaurant" asp-action="Information" aria-current="@(!menuActive && currentAction == "Information" ? "page" : null)">Details</a>
+    <a asp-controller="RestaurantMenu" asp-action="Index" aria-current="@(menuActive ? "page" : null)">Menu</a>
+    <a asp-controller="MyRestaurant" asp-action="Schedule" aria-current="@(!menuActive && currentAction == "Schedule" ? "page" : null)">Opening hours</a>
+    <a asp-controller="MyRestaurant" asp-action="Coverage" aria-current="@(!menuActive && currentAction == "Coverage" ? "page" : null)">Delivery areas</a>
+    <a asp-controller="MyRestaurant" asp-action="Acceptance" aria-current="@(!menuActive && currentAction == "Acceptance" ? "page" : null)">Order acceptance</a>
+</nav>

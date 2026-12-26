@@ -43,7 +43,7 @@ namespace DishDrop.IntegrationTests.Database
             using var response = await IdentityRegistrationTests.PostAsync(client, "/Identity/Account/Manage", fields);
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Identity/Account/Manage"));
-            Assert.Contains("Промените в профила са запазени.", html);
+            Assert.Contains("Profile changes saved.", html);
             Assert.Contains("one@example.invalid", html);
             Assert.Contains("readonly", html);
             await using var read = database.Context();
@@ -469,7 +469,7 @@ namespace DishDrop.IntegrationTests.Database
             await LoginAsync(client, "admin");
             using (var admin = await client.GetAsync("/CustomerAddresses")) Assert.Contains("AccessDenied", admin.Headers.Location!.ToString());
             var profile = WebUtility.HtmlDecode(await client.GetStringAsync("/Identity/Account/Manage"));
-            Assert.DoesNotContain("Към моите адреси", profile);
+            Assert.DoesNotContain("Saved addresses", profile);
             await using var read = database.Context();
             Assert.Empty(await read.CustomerAddresses.ToListAsync());
         }

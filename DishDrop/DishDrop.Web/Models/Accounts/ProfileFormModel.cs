@@ -5,19 +5,19 @@ namespace DishDrop.Web.Models.Accounts
 {
     public class ProfileFormModel
     {
-        [Required(ErrorMessage = "Въведете име.")]
-        [StringLength(DataConstants.ApplicationUser.FirstNameMaxLength, MinimumLength = 2, ErrorMessage = "Името трябва да е между 2 и 50 знака.")]
-        [Display(Name = "Име")]
+        [Required(ErrorMessage = "Enter your first name.")]
+        [StringLength(DataConstants.ApplicationUser.FirstNameMaxLength, MinimumLength = 2, ErrorMessage = "First name must be between 2 and 50 characters.")]
+        [Display(Name = "First name")]
         public string FirstName { get; set; } = "";
 
-        [Required(ErrorMessage = "Въведете фамилия.")]
-        [StringLength(DataConstants.ApplicationUser.LastNameMaxLength, MinimumLength = 2, ErrorMessage = "Фамилията трябва да е между 2 и 50 знака.")]
-        [Display(Name = "Фамилия")]
+        [Required(ErrorMessage = "Enter your last name.")]
+        [StringLength(DataConstants.ApplicationUser.LastNameMaxLength, MinimumLength = 2, ErrorMessage = "Last name must be between 2 and 50 characters.")]
+        [Display(Name = "Last name")]
         public string LastName { get; set; } = "";
 
-        [StringLength(30, ErrorMessage = "Телефонът може да е до 30 знака.")]
-        [RegularExpression(@"^\+?(?:[ -]*[0-9]){7,15}[ -]*$", ErrorMessage = "Въведете 7–15 цифри с незадължителен плюс, интервали и тирета.")]
-        [Display(Name = "Телефон (незадължително)")]
+        [StringLength(30, ErrorMessage = "Phone must be at most 30 characters.")]
+        [RegularExpression(@"^\+?(?:[ -]*[0-9]){7,15}[ -]*$", ErrorMessage = "Enter 7–15 digits with an optional plus, spaces and hyphens.")]
+        [Display(Name = "Phone (optional)")]
         public string? PhoneNumber { get; set; }
     }
 }

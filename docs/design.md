@@ -1,18 +1,125 @@
-# DishDrop design
+# DishDrop — Midnight Orange design system
 
-## Status and governing documents
+Approved visual direction: 25 December 2026. Replaces the previous light/red direction. This document and the reference images define the visual identity, not additional product requirements or implemented features. This redesign does not authorize implementation of future workflows.
 
-This visual-system proposal was prepared on 28.11.2026. Through PR #14, the authentication, restaurant application/Admin review, owner/menu management and address-first public catalog screens use this visual direction. Other screen compositions remain proposals for separately assigned work, not approved or implemented layouts merely because they appear here. The original colors, dimensions and design choices are preserved.
+## 1. Governing documents and scope
 
-Features, permissions, fields, and constraints are defined by the [specification](project-specification.md), including subsequent decisions Q1–Q7 and the remaining clarification for unaccepted “Нови” orders. This document does not change them. The [architecture](architecture.md) defines code separation; the [development plan](development-plan.md) defines dependencies. The [target model](database-target-model.md) and [database plan](database-change-plan.md) record the implemented structure and historical transfer decisions; [database.md](database.md) and the [ER diagrams](database-diagram.md) describe the current schema. An existing table does not authorize an additional screen. [Deferred features](future-improvements.md) remain outside the initial version.
+Read [project specification](project-specification.md), [architecture](architecture.md), [development plan](development-plan.md), [database](database.md), [future improvements](future-improvements.md) and root AGENTS.md. Product requirements, role boundaries, approved Q1–Q7 decisions, validation, security and data integrity prevail over all mockup details. Inspect actual code before deciding which screens exist.
 
-## Source, adaptation, and attribution
+At the reviewed main documentation baseline, registration/login/logout, profile/password, saved addresses, restaurant applications and Admin review, owner restaurant/menu/schedule/coverage, address-first browsing, name search and public menus exist. Cart, checkout, order history/processing, courier application/delivery and broader Admin operations are separate future work. The presence of tables, models, mockups or navigation concepts does not mean a workflow is implemented.
 
-Read on 28.11.2026: [FoodDash Design System by Chef (@chef)](https://designmd.ai/chef/fooddash), version v1, and the supplied [DESIGN.md](https://designmd.ai/api/v1/kits/chef/fooddash/download). The page indicates the MIT license; the [platform terms](https://designmd.ai/terms) leave uploaded systems under the author's chosen license. The source is accessible without installing MCP or libraries.
+Phase A: redesign existing pages only plus reusable styling. Phase B: apply this design when each future feature is independently assigned. No dummy routes, fake analytics, inactive-looking-but-clickable actions, new seed data, schema changes or unsupported filter implementations. Preserve all existing product rules and approved technical trade-offs.
 
-FoodDash provides the starting point for the light foundation, primary red accent `#DC2626`, rounded components, and consistently proportioned images. Other specific values and compositions here are proposals for DishDrop. The template fonts are replaced; text and prices are larger, and semantic colors and focus are chosen for better readability. Ratings, promotions, real-time tracking, a tap-count limit, or a floating cart are not carried over as mandatory features.
+## 2. Visual system
 
-Attribution for the source system: **FoodDash Design System — Chef (@chef), DESIGNmd, v1, MIT**. The downloaded DESIGN.md contains no separate copyright line with year and holder; such values are not invented. Public attribution, links, and the following MIT notice for the foundation used are preserved. It does not declare the entire DishDrop project MIT. Photos, logos, and fonts are not automatically assumed to be covered by the design document's license; no such files have been copied here.
+Use a dark, professional food marketplace aesthetic. Avoid neon, gaming effects, strong gradients, heavy shadows and decorative badges. Use photos where meaningful, less imagery in management areas. Use a simple bag outline and DishDrop wordmark following the approved reference; do not copy any unrelated brand.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Background | #181B20 | Body, main canvas |
+| Surface | #292E36 | Cards, fields, panels |
+| Primary | #FF8845 | Main actions, active state, links |
+| Primary text | #F4F1EB | Main text |
+| Muted text | #9CA3AF | Supporting text |
+| Divider | #363C46 | Decorative borders only |
+| Control border | #727C8A | Visible normal control boundaries |
+| Primary hover | #FFA36E | Hover |
+| Primary pressed | #F4772E | Pressed |
+| Primary button text | #181B20 | High contrast; not white |
+| Focus outline | #FFB27F | Visible 2–3 px outline |
+| Success | #86EFAC on #19432B | Successful / open |
+| Warning | #FCD34D on #493715 | Pending / preparation |
+| Error | #FCA5A5 on #502525 | Errors / rejected / failed |
+| Information | #93C5FD on #173452 | Accepted / in delivery |
+| Neutral | #D1D5DB on #343B45 | Closed / cancelled |
+
+These colors and hover/focus refinements supplement the approved palette. Verify actual contrast for text (4.5:1 normal) and essential component boundaries/focus (3:1). Color must never be the sole indicator. Use CSS custom properties in one shared stylesheet; do not replicate tokens in individual views.
+
+Typography: Plus Jakarta Sans, weights 400/500/600/700/800, fallback system-ui, Segoe UI, sans-serif. Use a locally available, licensed font and preserve notices if distributed. If obtaining it is not possible, use the fallback without new network dependencies. Preserve Cyrillic readability for user-entered Bulgarian names and addresses. English UI labels, validation messages, empty/error states, status labels and accessibility names; do not translate user-entered data or change culture, database values, enum values, routes or currency semantics. Prices are EUR with two decimals, consistently using the existing culture/format rules; sample $ amounts and US addresses in references are not requirements.
+
+| Element | Typical desktop | Mobile |
+| --- | --- | --- |
+| Hero H1 | 56–72 px | 36–42 px |
+| Page H1 | 32–40 px | 28–32 px |
+| Section H2 | 24–28 px | 22–24 px |
+| Card H3 | 18–20 px | 18 px |
+| Body, fields, buttons | 16 px | 16 px |
+| Secondary/status | 14 px | 14 px |
+| Line height | 1.4–1.5 | 1.4–1.5 |
+
+Spacing scale 4, 8, 12, 16, 24, 32, 48, 64 px. Buttons/forms radius 12 px; cards 14–16 px. Images use object-fit: cover with a stable aspect ratio (restaurant ~16:9, dish ~1:1); neutral fallback for missing/broken images. Avoid unnecessary icons, decorative text or redundant headings.
+
+## 3. Shared layout and components
+
+- Site header: compact bag logo, brand, relevant navigation, current delivery location and Change action where supported, role-appropriate account links. For Admin, keep separate administrative navigation; never show customer cart, checkout or applications. Owner/courier actions remain eligibility-dependent. Authentication pages use a split layout and may use a simplified header.
+- Customer content max-width around 1200–1440 px, 16 px mobile gutters / 24–32 desktop. Catalog grid 1 column below 768 px, 2 from 768 px, 3 from 1024 px when cards fit. Management sidebar about 224–260 px; main area flexible.
+- Touch targets at least 44 × 44 px (primary buttons typically 48 px). Primary action orange with dark text; secondary outlined, destructive action distinctly labeled. Focus must be visible and unobscured. Keep semantic buttons/links and POST actions, antiforgery, form binding and validation.
+- Forms: clear visible labels, field help when useful, inline error and summary, text confirmation or status. Do not rely on placeholders as labels. Preserve entered safe values, disabled/read-only semantics, and existing confirmation pages. Errors use textual explanations; no silent failure or false success.
+- Tables: readable headers, aligned comparable numbers, text statuses, role-authorized actions, horizontal scroll region if necessary or stacked cards on phone. Avoid arbitrary metrics, chart widgets, fictitious data or a notification center.
+- Mobile: one column, wrapping header/address, horizontally scrollable category tabs only when implemented, no whole page horizontal scrolling at 320 px. Sticky cart/checkout controls only when workflow exists; reserve bottom padding/safe-area and unobscured focus. Use a simple responsive navigation pattern without introducing a JS framework. Preserve current server-powered forms and no custom JavaScript default; obtain approval for any new behavior requiring it.
+- Use real authorized data from models, real routes and permitted actions. No mock data in the runtime. Reference screenshots are visual guidance, not production backgrounds or HTML, and must remain documentation, not wwwroot assets. Use existing original/authorized imagery; only add permitted standalone photo assets, with meaningful alt or empty alt for decorative images, and fallback. Never copy third-party brand assets.
+
+## 4. Phase A — existing screens
+
+| Screen | Visual treatment and scope |
+| --- | --- |
+| Home | [Home](design/desktop/01-home.png): large two-column hero, “Great food. Delivered.” with orange accent, one clear delivery-location action, the supplied original food photograph, with an inline street/district POST form and a compact eligible saved-address action. Preserve existing address-first sequence and restaurant/courier partner-entry restrictions. Cuisine chips, featured restaurants and preview cards are illustrative; do not create filters, inventory or display ineligible/fake restaurants. If no eligible live data exists, use a real browse call to action or omit the list. Courier application must not look operational until implemented. |
+| Address selection | Shared dark form, street and number and manual active Sofia district selector, owned saved-address selection for eligible customers. No autocomplete/geocoding/GPS or inferred district. Preserve anonymous temporary browsing vs saved addresses, session expiry, change action and honest no-district state. |
+| Catalog | [Catalog](design/desktop/02-catalog.png): top selected street/district and change action, existing restaurant name search, actual cards with image/fallback, name, common delivery fee, textual availability. Keep existing coverage, approval, activity and schedule rules; closed/paused remain browsable, suspended/unapproved excluded. No cuisine filters, sort options, Pickup, ETA, reviews or offers unless separately implemented and approved. |
+| Restaurant menu | [Menu/cart](design/desktop/03-menu-and-cart.png): banner, restaurant name/address/description/schedule/common fee, existing category navigation where possible, dish cards with name, description/allergens, portion text, price and availability. No variant/option controls. Before cart is implemented, no live plus, cart counter, sticky cart or checkout button. Use full available menu width instead. |
+| Login/Register | [Auth](design/desktop/05-login-register.png): split photo/form layout, mobile compact photo or omit when space is tight. Keep real Identity fields and validation/return URL, lockout, POST/antiforgery logout and session behavior. Remember me only if already supported and compatible; no social login, email sending/recovery or password-policy changes. |
+| Profile/password | [Profile](design/desktop/06-profile-addresses.png): shared account sidebar and dark panels, first/last name editable, email read-only with text/lock, optional validated phone, save. Password change uses existing Identity flow and same form styling. Preserve trim/limits, revalidation, session refresh and account permissions. |
+| Saved addresses | Same reference: cards with district/street/optional details, edit, explicit confirmed delete, select for browsing, selected styling only for actual current selection. Add/edit forms use shared components. No invention of a Home/Work label if the model has no such field, and no default-address semantics. |
+| Customer restaurant application | Use account-style panels and existing application/resubmission/status/history forms and exact eligibility. No fictional pending approval transitions. |
+| Restaurant Owner | [Owner dashboard](design/desktop/08-restaurant-owner.png): sidebar with separate server-rendered pages for Overview, Details, Menu, Opening hours, Delivery areas and Order acceptance. Each settings page has only its matching form, including on validation failure and after a successful save. Keep single own restaurant. Reuse styling for list/create/edit/delete flows. New order counts and tables remain absent until separately implemented; real supported counts may be shown only when useful without new business queries just for decoration. |
+| Admin | [Admin](design/desktop/09-admin.png): separate compact admin shell, actual application review/list/detail/history actions, status cards only for real available information. Users/restaurants/couriers/orders/area navigation or counts only when the corresponding management capabilities exist. No customer navigation. |
+
+### Final refinement references and address layout
+
+- [Delivery address](design/refinement/01-delivery-address.png): compact saved-address selection and manual address form; retain explicit Use this address POST actions and honest errors. The future interactive map occupies the left section of the desktop address layout, replacing the former decorative Sofia illustration. The manual delivery address form remains on the right. Until the map is separately implemented, the left section presents the actual saved addresses (or concise delivery guidance), with a responsive two-column structure prepared for a future map. On mobile the current content stacks; manual selection and saved-address actions remain available. No mock map, geolocation, geocoding, map API, autocomplete or map interactions are implemented.
+- The owner, account and Admin sidebars use the same active, hover, keyboard focus and disabled presentation. Permitted read-only sections stay navigable; unavailable mutations remain disabled. The profile uses its sidebar for saved addresses and password management without duplicate action cards.
+- Missing session selections show neutral delivery-address instructions. A warning is shown when a stored saved address or district is confirmed unavailable. The application cannot distinguish a fully expired session from other missing selection state, so it avoids claiming a previous selection expired. The 30-minute browsing timeout remains in effect.
+- Display all EUR prices with two decimal places using the existing Bulgarian numerical culture; form input and binding retain their existing formats. Native controls use the dark color scheme, clear checked/focus states, and matching autofill styling.
+- [Owner menu](design/refinement/02-owner-menu.png): compact category groups and dish rows with thumbnails, order, portion, price, activity and availability; explicit edit and destructive confirmation actions.
+- [UI components](design/refinement/03-ui-components.png): visible native selects, checkboxes, read-only and invalid states, explicit primary/secondary/destructive actions, text statuses, visible focus, and active navigation.
+- The eight supplied standalone photos are retained as optimized JPEGs under `wwwroot/images/editorial/`: Home hero, restaurant partner banner and six editorial cuisine images. The cuisine strip is visual inspiration; it has no filters or fake availability. Auth shares the supplied hero photograph. Restaurant and dish images continue to use actual model data.
+
+## 5. Phase B — future separately assigned features
+
+- Cart: reference 03 and mobile shopping flow. One restaurant per cart; changing restaurant requires confirmation, refusal preserves cart. Quantity 1–99, remove explicitly, unit prices, line totals, subtotal, common fee and total. No working cart placeholder in Phase A.
+- Checkout: [Checkout](design/desktop/04-checkout.png): own address, phone, optional delivery note, order summary and cash payment only. Recipient name according to spec/current model; do not invent editable contact fields. No card payment, tip, minimum, promo or online-payment options. Authoritative validation, changed-price/fee confirmation, idempotency, snapshots and cart clearing exactly as specification.
+- [My orders](design/desktop/07-orders.png): active and past orders, order number/time/restaurant/amount/status, detail and allowed own-New cancellation with reason. Show real permitted history/status and payment separately. No GPS, countdown, auto tracking, real-time updates or reorder capability unless separately approved. Use reload as specified.
+- Owner orders: only eligible sequential transitions, mandatory rejection reason, no edits to submitted prices/quantities. Preserve suspension and pending/final blocking rules.
+- Courier: no bespoke approved screenshot yet. Reuse shared management shell, cards, status/history and forms; separately approve exact layout with feature. Before claiming show only order number, restaurant name/address, delivery area, amount; no customer private data in server response. After claim show permitted delivery information. Release only before pickup with reason; only assigned courier confirms successful delivery/payment. Admin handles failed delivery after pickup; no chat, GPS, tickets or settlements.
+- Admin: extend separate navigation only when actual admin users, restaurants, couriers, applications and orders workflows are assigned. Keep role boundaries, required reasons, history, suspension vs pending/final blocking, and payment accounting. Never give Admin a Delivered action.
+- Unaccepted New orders during suspension/blocking remain an unresolved product question. Do not choose an automatic transition or new eligibility in the redesign.
+
+### Status text (UI labels, not enum changes)
+
+Use actual approved product statuses and localized display labels, not invented mockup shortcuts: New, Accepted, Preparing, Ready for pickup, Out for delivery, Delivered, Rejected, Cancelled, Failed. Claim is an assignment, not a new order status. A problem is not a status. Payment collection is explicit separate information. Pending/Approved/Rejected apply to applications. Open/Closed/Temporarily not accepting orders apply to restaurants. Professional suspension, blocking requested (completion only), and account blocked are distinct and never flattened into one label.
+
+## 6. Mobile reference boards
+
+- [Shopping flow](design/mobile/01-shopping-flow.png): Home, Restaurants, menu, cart, checkout.
+- [Account flow](design/mobile/02-account-flow.png): Login, Register, profile, addresses, orders.
+- [Management](design/mobile/03-management.png): Restaurant Owner and Admin; convert wide tables into compact stacked cards or an accessible labeled scroll area.
+
+The approved images are composition references. Example restaurants, dates, US phone/address values, $ signs, counts, ETA, stock imagery, category chips and status shortcuts are illustrative and do not supersede this spec. Use the same logo, typography, palette, spacing and component patterns across all screens. Preserve correct real data, eligibility, EUR amounts and Sofia delivery model.
+
+## 7. Empty, restricted and failed states
+
+Show clear states for no eligible results, no active districts, missing photos, closed or paused restaurant, unavailable dish, empty cart (when implemented), no orders/deliveries (when implemented), invalid or expired selection, access refused, validation and server errors. Keep safe form input and relevant real navigation; do not masquerade a failed load as a successful empty result. Never expose other users' data, add unsupported bypasses or promise ETA. Don't silently replace unavailable items or assert order failure merely on missing response.
+
+## 8. Acceptance and verification
+
+- Inspect the actual repository, current routes and existing tests before edits. Work in a task-specific branch; no commit/push/merge until authorized.
+- Build the solution and run non-DB tests; run DB integration tests only with a separately configured disposable test server, never the Development database. Keep tests meaningful; update only genuine changed presentation assertions while retaining security/behavior assertions.
+- Verify representative existing screens at 320, 375, 768, 1024 and 1440 px, 200% zoom, keyboard navigation, focus, contrast, long names/addresses, English UI, Bulgarian user-entered content, broken photos, validation errors and empty/role-restricted states. Confirm no working actions for missing features and no horizontal overflow. If visual or SQL checks cannot run, report that explicitly.
+- Review diff for incidental changes to business logic, schemas, migrations, data, seeds, authentication, sessions, permissions, concurrency and tests. Do not alter them for a redesign. Report files changed and actual check results. No claim of full accessibility compliance without an audit.
+
+## 9. Historical attribution
+
+The previous light/red foundation adapted FoodDash Design System — Chef (@chef), DESIGNmd v1, MIT. Preserve its attribution and license notice for the retained or adapted foundation; this does not license the entire DishDrop project. See the [source](https://designmd.ai/chef/fooddash) and notice below. The Midnight Orange reference boards were generated specifically for DishDrop; their example imagery/data is not an entitlement to unrelated third-party assets.
 
 ### MIT notice for the source system
 
@@ -37,197 +144,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
-
-## Visual direction and colors
-
-A light page, white cards, clear hierarchy, and food photography. Red emphasizes the main action without large decorative red areas. No dark-mode proposal in this task.
-
-| Role | Value | Use |
-| --- | --- | --- |
-| Page background | `#F8FAFC` | Overall light background |
-| Surface | `#FFFFFF` | Cards, forms, tables |
-| Primary text | `#111827` | Headings, prices, entered text |
-| Secondary text | `#475569` | Descriptions and helper explanations |
-| Decorative border | `#E2E8F0` | Dividers; not a field's only boundary |
-| Control border | `#64748B` | Fields, checkbox, and radio in the normal state |
-| Primary action | `#DC2626` | White text; hover `#B91C1C`, pressed `#991B1B` |
-| Link | `#B91C1C` | Underlined in text; hover `#991B1B` |
-| Keyboard focus | `#1D4ED8` | Opaque outer outline |
-| Success | `#166534` on `#DCFCE7` | “Доставена”, successful save |
-| Warning | `#92400E` on `#FEF3C7` | Preparation, restrictions, price change |
-| Error | `#991B1B` on `#FEE2E2` | Errors, “Неуспешна”, rejection |
-| Information | `#1E40AF` on `#DBEAFE` | “В доставка”, explanations |
-| Neutral state | `#334155` on `#E2E8F0` | “Затворено”, “Отменена”, inactive control |
-
-The proposed target is at least 4,5:1 contrast for ordinary text and 3:1 for visible borders/focus against the adjacent area. The table specifies exact pairs; transparency over a photo does not replace them. Text is placed on an opaque surface. During implementation, every used pair, including hover, is measured again; this document is not an attestation of an application's WCAG compliance.
-
-## Typography, numbers, and images
-
-Proposed font: **Noto Sans**, fallback `Arial, sans-serif`, weights 400, 500, 600, and 700. The [official Google Fonts metadata](https://github.com/google/fonts/blob/main/ofl/notosans/METADATA.pb) lists `cyrillic`, `cyrillic-ext`, and `bg_Cyrl`; this confirms Bulgarian support instead of assuming it from a Latin sample. The [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/notosans/OFL.txt) was also checked. Its copyright notice is “Copyright 2022 The Noto Project Authors”. Future distribution of font files preserves its copyright and OFL; this task adds no font files or external loading.
-
-| Element | Size / line height | Weight |
-| --- | --- | --- |
-| Body text and fields | 16 / 24 px | 400 |
-| H1 | 32 / 40 px; on phone 28 / 36 px | 700 |
-| H2 | 24 / 32 px | 600 |
-| H3 and dish name | 20 / 28 px | 600 |
-| Label and button | 16 / 24 px | 600 |
-| Helper text and status | 14 / 20 px | 400 / 600 |
-| Dish price | 20 / 28 px | 700 |
-| Final amount | 24 / 32 px | 700 |
-
-Sizes are implemented with relative units based on 16 px, without prohibiting text enlargement. Prices: `12,50 EUR`, two decimal places, a non-breaking space before the currency, and tabular digits when comparing. No struck-through “old” prices or promotional markings. Quantity, unit price, restaurant fee, and final amount are labeled separately. The order number is copyable text without unnecessary conversion into an image.
-
-Proposed images: restaurant banner 16:9, dish photo 1:1; `object-fit: cover`, radius 16 px for a banner and 12 px for a small photo. The card preserves the space even with a missing/invalid URL. Only permitted photos are used; FoodDash photos are not copied. Meaningful photos have a short description; decorative photos and those duplicating the adjacent name may have empty alt. Allergens remain readable text in the description, without a new icon set or filters.
-
-## Dimensions and responsive layout — proposal
-
-- Spacing scale: 4, 8, 12, 16, 24, 32, 48, and 64 px. Label to field — 8 px; between fields — 24 px; between main sections — 32 px on phone and 48 px on desktop.
-- Container: maximum 1200 px, centered. Side margins 16 px below 768 px, 24 px from 768 px, and 32 px from 1024 px. Card padding 16 px on phone and 24 px on desktop; gap between cards 24 px.
-- Radii: field/button 12 px, card 16 px, status 999 px. Card shadow `0 2px 8px rgba(15,23,42,0.08)`; border 1 px. A shadow does not replace identification of the control.
-- Below 768 px: one column, filters above results, full-width forms and actions. From 768 to 1023 px: two catalog columns if each remains at least 280 px. From 1024 px: three catalog columns; work panels may have 224 px navigation and a flexible-width main area.
-- Cart/checkout on desktop: main area and 320 px summary, 32 px gap. On phone: sequential content, summary, action; no mandatory floating button or bottom bar obscuring content.
-- Header: guideline 72 px on desktop and minimum 64 px on phone, expanding for long text. Logo/name, catalog, cart, and profile; work panels visible according to permissions. On a narrow screen — a labeled menu button, not a standalone unexplained icon.
-- Document and keyboard navigation order follow visual order. At 320 px width and enlarged text, no horizontal scrolling of the whole page; wide tables have a separately labeled scroll area.
-
-These compositions add no new routes or features and are subject to review with actual Bulgarian content.
-
-### Administrative navigation
-
-Admin has separate navigation for administrative functions only. The general customer navigation above does not apply to Admin: no customer cart, checkout, or owner/courier application is shown. Admin does not combine with Customer, Restaurant, or Courier. UI visibility does not replace server-side permission checks according to the [specification](project-specification.md).
-
-## Components and states
-
-### Buttons and links
-
-Minimum target area 44 × 44 px; standard button minimum 48 px high, padding 12 × 20 px, icon–text gap 8 px. Text may wrap on a narrow screen. One clear primary action in a group; names describe the result: “Добави в количката”, “Изпрати поръчката”, “Запази”.
-
-| Type/state | Proposed presentation |
-| --- | --- |
-| Primary | Red background and white text with normal/hover/pressed colors from the palette |
-| Secondary | White, text and 1 px border `#B91C1C`; hover background `#FEF2F2`, pressed `#FEE2E2` |
-| Navigation link | Underlined text in content; does not submit a data change |
-| Destructive action | Explicit text such as “Изтрий празната категория”, background `#991B1B`, hover `#7F1D1D`; separate from “Запази” |
-| Unavailable | Background `#E2E8F0`, text `#475569`, no hover; visible explanation of the reason outside the button |
-| Submitting | “Записване…” or “Изпращане…”, same width, and resubmission prohibited until a response; does not prove business idempotency |
-| Focus | Outer outline 3 px `#1D4ED8` with a 2 px white offset; not removed on error or pressed |
-
-An icon without text has an accessible name and the same target area. Hover does not carry the only information. Actions ineligible for the role are not offered; a temporarily unavailable eligible action has an explanation. Hiding in UI does not replace the server check.
-
-### Forms and errors
-
-Sign-in, registration, profile, customer addresses, and owner/courier applications use this document's common typography, field, button, error, and responsive-layout rules. Fields, constraints, and permissions follow [project-specification.md](project-specification.md); no new fields or features are added.
-
-A visible label above each field; a placeholder is not a label. Field minimum 48 px high, padding 12 px, radius 12 px, border 1 px `#64748B`; hover border `#334155`. Focus uses the common blue outline. Textarea starts at 120 px high and allows enlargement. Checkbox/radio is 20 px with a total clickable area of at least 44 px and a text label. Required and optional status is explained with text; constraints follow Q4 without new fields or values.
-
-Invalid field: border 2 px `#991B1B`, white background, and a specific message below it, for example “Въведете количество от 1 до 99”. On failed submission, a summary above the form links to invalid fields; focus moves to the summary. Fields are associated with explanations/errors through their accessible descriptions. Safe entered values are retained without returning passwords. A red border alone is not relied on.
-
-Current authentication, application/review and owner-management forms work without custom JavaScript. Errors are rendered after POST in Razor summaries and field messages; native HTML may catch basic errors earlier. These forms do not script focus movement or summary links. The weekly form hides day-off times with CSS and validates working-day times on the server, so hidden values do not block submission. Restaurant image fallback covers absent/invalid URLs only; a valid unreachable external image is not automatically replaced.
-
-Readonly and disabled differ: a readonly value is readable and copyable; disabled has an explanation of why it cannot be edited. Dates and times are clearly labeled; the restaurant schedule follows Europe/Sofia. Technical exceptions or SQL details are not shown to the user.
-
-### Cards and tables
-
-Cards: white background, border, radius 16 px; sequence of photo, name, description, price/fee, text status, action. Long names wrap. The entire card is not made a button with other nested buttons; the name is a link, and adding is a separate button. Hover may strengthen the border without moving content.
-
-Tables: title/description, semantic header cells, text 16 px, padding 12 × 16 px, row minimum 56 px with automatic expansion. Numbers align right, text left; statuses are words. No hiding a reason, amount, or action just to fit the row. Vertical records with named fields are proposed on phone; if comparison requires a table, it remains in its own scroll area. Sorting, filters, or bulk operations are not added without a product agreement.
-
-### Confirmations and feedback
-
-Confirmation is used for the agreed restaurant change in the cart, price/fee change, and significant irreversible actions. Proposal: a separate page or accessible dialog up to 480 px wide, padding 24 px, radius 16 px, a title, specific consequence, “Отказ”, and a named action. On phone, the margin to the edge is 16 px; content may scroll. In a dialog, focus stays inside, Escape cancels, and closing returns focus to the invoking element. A destructive action is not focused by default.
-
-Success and error are messages on the current page, not a new notification system. After saving: “Промените са запазени”. After checkout: order number and a link to it. An error offers a meaningful next action without promising automatic retry. A dynamically appearing message is announced to assistive technologies; the sole report of the result does not disappear after seconds. On conflict: “Данните са променени. Презаредете страницата и проверете текущото състояние.” No false success is shown after losing a delivery-claim race.
-
-## Text statuses
-
-A status has a background, contrasting text 14/20 px, padding 4 × 10 px, and an optional icon that is not the sole indication. These are representations of agreed values, not new transitions.
-
-| Text | Proposed color pair |
-| --- | --- |
-| Нова, Приета | Information |
-| Приготвя се | Warning |
-| Готова за вземане | Success |
-| В доставка | Information |
-| Доставена | Success |
-| Отказана, Неуспешна | Error |
-| Отменена | Neutral |
-
-“Поета” is an assignment explanation; it does not replace “Готова за вземане” before pickup. “Проблем” is not added as a status. Payment has a separate explicit description, for example “Получени пари: Да/Не”, not just a checkmark. A completed order's color is not proof of payment.
-
-## Address-first home and catalog
-
-The approved functional sequence is in the [specification](project-specification.md#address-first-home-and-customer-journey). Home, a dedicated address-selection page, the restaurant list and the public menu are implemented with Razor/HTML/CSS and no custom JavaScript. The shared header/footer, original food-bowl SVG hero, red actions, rounded cards, neutral missing-image placeholders and responsive layouts use this visual direction. The SVG is original DishDrop artwork; no third-party photographs, Glovo assets or branding were copied. The source attribution and license above remain unchanged. Saved-address management, cart/checkout and courier applications remain future work.
-
-### Home sections and partner entry points
-
-- Header: DishDrop identity, “Вход” and “Регистрация” for visitors, and the existing profile/logout navigation when signed in. Retain the separate Admin navigation; do not show customer/application actions to Admin.
-- Main section: H1 “Любимата ти храна, доставена до теб в София.”, a short Sofia restaurant-delivery explanation, and the primary button “Въведи адрес за доставка”. It initiates address selection once that action is implemented; no speculative public-catalog route is claimed to exist.
-- “Как работи DishDrop”: concise address/district → restaurant/menu → order explanation. Clearly indicate that cart/checkout/delivery are separate upcoming work until implemented; no false working order button or delivery promise.
-- Partner section: distinct restaurant and courier entries. “Кандидатура за ресторант” uses the existing protected `/RestaurantApplications` route for eligible Customers, with sign-in/registration entry for visitors. Existing login and registration routes are `/Identity/Account/Login` and `/Identity/Account/Register`. Courier application is future functionality: show an honest not-yet-available explanation, without a working-looking link to a nonexistent form. Do not duplicate the restaurant form or relax its eligibility checks.
-
-### Address selection and catalog header
-
-Use visible labels “Улица и номер” and “Район”, the approved street/number length, and a required manual district selector populated only from the 24 active Sofia reference districts. Helper text explains that the district is selected manually. Do not present address autocomplete, inferred district, map, GPS, or a request for browser location. Eligible authenticated Customers can now select an owned saved address or use the manual form; anonymous visitors retain manual selection.
-
-Apply the shared field/error/focus rules. Missing street/number, missing/unknown/inactive district, and unavailable district data have specific textual errors; preserve safe input for correction. An empty district list offers an honest explanation, not invented choices. Anonymous browsing selection is not described as a saved account address. The implemented dedicated page at `/Restaurants/Location` uses a POST/antiforgery form. The selection stays in server-side Session for 30 minutes of inactivity, with a non-essential HttpOnly/SameSite=Lax session-ID cookie and HTTPS in real environments. Missing/expired/invalid context returns to this page with an explanation. Owned saved-address cards and explicit save/manage links are implemented; no browser storage, maps or location permissions are introduced.
-
-The catalog header displays the selected street/number and district as readable, wrapping text, with “Промени адреса” as a clearly named action. Location is not conveyed by a pin icon alone. A change requests a new browsing selection without silently clearing the cart or switching its restaurant, and without claiming delivery coverage. Keep the agreed cart-clearing and price/fee confirmations for their respective later workflows. Browse-only location does not imply a complete checkout address.
-
-### Restaurant cards, menus, and accessible states
-
-Restaurant cards use real catalog records and the existing image ratios, card radii, and price formatting. Show name, restaurant image or “Няма снимка” fallback, common delivery fee, and availability in text. Eligibility uses active delivery coverage for the selected district, never merely the physical restaurant district. Closed cards show “Затворено”; paused cards show “Временно не приема поръчки”; both remain browsable under the specification without an enabled ordering promise. Administratively suspended/unapproved restaurants and inactive coverage do not appear as eligible results. An empty result can say “Няма ресторанти, които доставят в избрания район.”, retaining the selected location and an option to change it. Never fill gaps with invented restaurants, sample prices, ratings, or promotions.
-
-The public restaurant menu shows categories, dish name, image/fallback, description with allergen text, portion text, price, and textual availability. Unavailable dishes remain visible with “Неналично” and cannot be added. Do not make login a prerequisite for browsing, add variant/option controls, or expose cart/checkout actions as working before those features are implemented.
-
-On phones below 768 px, propose a single-column home and form, full-width primary action, and a wrapping location header with the change action in normal document order. On larger screens, the home introduction and address action may share a row; retain the existing two-/three-column catalog breakpoints and card minimum width. Do not use a fixed header or floating action that obscures content. At 320 px and 200% text enlargement, long street/district names and availability labels must wrap without whole-page horizontal scrolling. The implemented public pages are checked at desktop and 320 px widths; broader device and assistive-technology testing remains separate.
-
-Use visible labels, semantic headings, meaningful image alternatives, readable fee amounts, and text alongside every availability color. Keep the existing minimum target sizes, contrast pairs, keyboard focus, linked validation summary, and announced success/error guidance. Keyboard users must be able to enter/select the location, correct errors, change it, and reach restaurant/menu links in visual order. Loading/failure must not masquerade as an empty result or a confirmed delivery location; show an honest textual state and preserve safe criteria for correction/retry. These remain acceptance criteria; automated checks and visual inspection do not claim a complete accessibility audit.
-
-### Implemented account and address screens
-
-The profile, password and address pages use white rounded panels, the shared red actions, wrapping account navigation and textual success/error feedback. Email is visibly read-only. Address cards show district, street and optional details, with separate browse/edit/delete actions. Add/edit and explicit delete confirmation remain normal Razor forms. At 320 px, cards/forms become one column and long addresses wrap; desktop uses a profile/sidebar arrangement and a two-column address grid. Empty states offer a real add action and temporary browsing alternative. No custom scripts or scripted focus changes are added.
-
-## Screen guidelines — proposed compositions
-
-| Screen | Content and layout within the specification |
-| --- | --- |
-| Catalog | Selected street/number and district with a change action in the header, name search, and eligible restaurant cards based on active delivery coverage. Name, photo/fallback, common restaurant fee, and textual availability; no stars, promotions, estimated arrival, or map. |
-| Restaurant | Banner, name, description, address, schedule, and common fee; then categories and dishes. Dish card with name, description including allergens as text, text quantity, one price, and adding. No variants, options, minimum order, or photo uploads. |
-| Cart | Name of one restaurant, line items, unit price, quantity 1–99, amount, and removal. Visible subtotal, fee, and total. Changing restaurant requires the agreed clearing confirmation; refusal preserves the current contents. |
-| Checkout | Own address, phone number, optional note, order summary, and “Плащане в брой”. Changed price/fee is explicitly shown for reconfirmation. No payment card, tip, or promo code is added. |
-| My orders and details | Number, time, restaurant, amount, and text status; details contain permitted snapshots, history, and payment. Cancellation only of one's own “Нова” order according to eligibility. Data updates by reloading, without a live map or automatic tracking. |
-| Owner | Clearly identified own restaurant, sections for information, schedule/areas/fee, categories/dishes, and orders. Only eligible sequential actions and a field for the mandatory rejection reason are shown. No employees, selection between owned restaurants, or editing submitted amounts/quantities. |
-| Courier | Availability/areas, free ready deliveries, the assigned delivery, and own history. Before claiming — only number, restaurant name/address, area, and amount to collect. Customer name, exact address, and phone number are shown after claiming without being present beforehand in hidden details. No own order among eligible deliveries. |
-| Current delivery | Ordered addresses and amount to collect; “Взех поръчката”, then explicitly “Доставена и парите са получени” only for the assigned courier. Release with a reason is permitted only before pickup. For an order not received after pickup — an explanation to contact Admin by phone, without a button for declaring failure independently. |
-| Admin | Separate administrative navigation for users, applications, restaurants, couriers, and orders. Details show only agreed actions, reasons, and history. For an order not received after pickup: “Отбележи като неуспешна”, mandatory reason, and an account of whether money was collected; previously recorded collection is not erased. No “Доставена” action, chat, tickets, or financial settlement. |
-
-### Suspension and blocking in panels
-
-The text explanations “Професионалната дейност е спряна”, “Заявено блокиране — разрешено е само довършване”, and “Акаунтът е блокиран” are distinct. These are access states, not new order statuses.
-
-With only professional suspension and an active account without a blocking request, customer rights are preserved. A suspended restaurant is hidden and accepts no new orders; the owner finishes accepted orders through “Готова за вземане”. A suspended courier does not claim a new delivery but finishes the assigned one. An eligible courier may claim, pick up, and deliver an already accepted order from a suspended restaurant. The panel does not lock all actions generally solely because of professional suspension.
-
-When blocking is requested, there are no new orders/acceptances/claims or protected customer actions; only agreed completion under Q7 is shown. Afterwards, final blocking and session termination occur; without current work — immediately. A finally blocked account has no protected access. The interface does not add a bypass permission for Admin to deliver instead of the courier.
-
-The remaining clarification for unaccepted “Нови” orders during suspension/blocking is not resolved through design: assumed buttons for automatic cancellation, acceptance, or new administrative transitions are not drawn. Specific controls for this case await the product decision.
-
-## Empty, restricted, and failed states
-
-| Situation | Proposed presentation and permitted action |
-| --- | --- |
-| No results | “Няма ресторанти за избрания район и име.” Preserved criteria and an option to edit/clear them; restaurants outside coverage are not shown as eligible. |
-| Empty cart | “Количката е празна.” Link to the catalog; no active checkout. |
-| No orders/deliveries | Brief text in the corresponding panel; no invented records or forced action. |
-| Missing or failed image | Standard neutral image of the same size, created/licensed during implementation; text “Няма снимка”, without a broken icon or price displacement. |
-| Closed restaurant | Visible with “Затворено” and the available schedule; new checkout is ineligible. No specific delivery time is promised. |
-| Temporarily stopped acceptance | Visible with “Временно не приема поръчки” and an explanation next to the unavailable action. An administratively suspended restaurant is hidden from the public catalog. |
-| Unavailable dish | Remains visible with “Неналично”, normally readable text, and unavailable adding. If already in the cart, an explanation to remove it before submission; no silent substitution. |
-| Success | A message persistently visible in the response with the result and next agreed navigation, for example an order number. No notification center is added. |
-| Validation/server error | Specific correctable fields or a clear general message; safe entered data is preserved. “поръчката не е създадена” is not asserted solely because of a missing response; repetition follows the existing no-duplicates agreement. |
-| Access refused | Clear message without other users' personal data or offering an ineligible action. |
-
-## Verification and future visual acceptance
-
-The earlier documentation-only update checked status wording, links and whitespace. The profile/address implementation adds isolated HTTP/SQL regression coverage and actual desktop/320 px visual checks with scripts blocked. Those checks do not establish that every future screen or accessibility criterion below is complete. No real Development database was used.
-
-During separately assigned implementation, check: Cyrillic with “Поръчка, Щъркел, ѝ, 12,50 EUR”; actual contrast in all states; keyboard-only operation and visible unobscured focus; announcing errors with assistive technology; layout at 320, 375, 768, 1024, and 1440 px and text enlargement to 200%; long names/addresses, empty data, and broken images; all restrictions on roles, states, and personal data. These remain acceptance checks for the relevant implementation/review; this documentation update does not claim that every criterion has been verified.

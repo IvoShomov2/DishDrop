@@ -7,9 +7,9 @@ namespace DishDrop.Web.Models.Restaurants
         [Required]
         public string RowVersion { get; set; } = "";
 
-        [Required(ErrorMessage = "Въведете причина.")]
-        [StringLength(500, MinimumLength = 3, ErrorMessage = "Причината трябва да е от 3 до 500 знака.")]
-        [Display(Name = "Причина")]
+        [Required(ErrorMessage = "Enter a reason.")]
+        [StringLength(500, MinimumLength = 3, ErrorMessage = "Reason must be 3 to 500 characters.")]
+        [Display(Name = "Reason")]
         public string Reason { get; set; } = "";
     }
 }

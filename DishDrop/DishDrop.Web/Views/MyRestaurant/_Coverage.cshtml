@@ -4,17 +4,17 @@
 }
 <section id="coverage" class="workspace-card" aria-labelledby="coverage-title">
     <div class="section-heading">
-        <p class="workspace-eyebrow">03 / До клиентите</p>
-        <h2 id="coverage-title">Райони за доставка</h2>
-        <p id="coverage-help">Изберете поне един активен район. Физическият район на ресторанта не се добавя автоматично. Общата такса важи навсякъде.</p>
+        <p class="workspace-eyebrow">Delivery coverage</p>
+        <h2 id="coverage-title">Delivery areas</h2>
+        <p id="coverage-help">Select at least one active district. The physical district is not added automatically. The common fee applies to all areas.</p>
     </div>
     <form asp-action="Coverage" method="post">
         <input asp-for="Coverage.RestaurantId" type="hidden" />
         <fieldset disabled="@(!canEdit)" aria-describedby="coverage-help">
-            <legend class="visually-hidden">Активни райони за доставка</legend>
+            <legend class="visually-hidden">Active delivery areas</legend>
             @if (!Model.Details.Districts.Any(d => d.IsActive))
             {
-                <p class="workspace-warning">Няма активни райони за избор. Свържете се с администратора.</p>
+                <p class="workspace-warning">No active districts to choose from. Contact the administrator.</p>
             }
             <div class="district-grid">
                 @foreach (var district in Model.Details.Districts.Where(d => d.IsActive))
@@ -27,9 +27,9 @@
             </div>
             @if (Model.Details.Districts.Any(d => !d.IsActive && d.IsSelected))
             {
-                <p class="workspace-warning">Част от записаните райони вече са неактивни. Те не осигуряват активно покритие и няма да бъдат включени при запазването.</p>
+                <p class="workspace-warning">Some saved districts are inactive. They do not provide coverage and will be excluded on save.</p>
             }
-            <button class="workspace-primary" type="submit">Запази районите</button>
+            <button class="workspace-primary" type="submit">Save delivery areas</button>
         </fieldset>
     </form>
 </section>

@@ -23,6 +23,35 @@ namespace DishDrop.Web.Controllers
         [HttpGet("Index/{id:int?}")]
         public async Task<IActionResult> Index(int? id)
         {
+            return await ShowManagementAsync(id);
+        }
+
+        [HttpGet("Information")]
+        public async Task<IActionResult> Information()
+        {
+            return await ShowManagementAsync();
+        }
+
+        [HttpGet("Schedule")]
+        public async Task<IActionResult> Schedule()
+        {
+            return await ShowManagementAsync();
+        }
+
+        [HttpGet("Coverage")]
+        public async Task<IActionResult> Coverage()
+        {
+            return await ShowManagementAsync();
+        }
+
+        [HttpGet("Acceptance")]
+        public async Task<IActionResult> Acceptance()
+        {
+            return await ShowManagementAsync();
+        }
+
+        private async Task<IActionResult> ShowManagementAsync(int? id = null)
+        {
             var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (ownerId == null)
             {
@@ -40,7 +69,7 @@ namespace DishDrop.Web.Controllers
                 return NotFound();
             }
 
-            return View(CreateManagementViewModel(details));
+            return View("Index", CreateManagementViewModel(details));
         }
 
         [HttpPost("Information")]
@@ -92,8 +121,8 @@ namespace DishDrop.Web.Controllers
                 var result = await restaurants.SaveInformationAsync(ownerId, form.RestaurantId, form.RowVersion, information);
                 if (result.Succeeded)
                 {
-                    TempData["RestaurantSuccess"] = "Промените са запазени.";
-                    return RedirectToAction(nameof(Index));
+                    TempData["RestaurantSuccess"] = "Changes saved.";
+                    return RedirectToAction(nameof(Information));
                 }
 
                 ModelState.AddModelError("", result.Error!);
@@ -149,28 +178,28 @@ namespace DishDrop.Web.Controllers
                 {
                     if (!ModelState.TryGetValue(prefix + ".OpensAt", out var openingState) || openingState.Errors.Count == 0)
                     {
-                        ModelState.AddModelError(prefix + ".OpensAt", "Въведете час на отваряне.");
+                        ModelState.AddModelError(prefix + ".OpensAt", "Enter an opening time.");
                     }
                 }
                 if (!day.ClosesAt.HasValue)
                 {
                     if (!ModelState.TryGetValue(prefix + ".ClosesAt", out var closingState) || closingState.Errors.Count == 0)
                     {
-                        ModelState.AddModelError(prefix + ".ClosesAt", "Въведете час на затваряне.");
+                        ModelState.AddModelError(prefix + ".ClosesAt", "Enter a closing time.");
                     }
                 }
                 // Preserve the form's existing 60-second step without depending on browser validation.
                 if (day.OpensAt.HasValue && day.OpensAt.Value.Ticks % TimeSpan.TicksPerMinute != 0)
                 {
-                    ModelState.AddModelError(prefix + ".OpensAt", "Въведете час с точност до минута.");
+                    ModelState.AddModelError(prefix + ".OpensAt", "Enter a time to the nearest minute.");
                 }
                 if (day.ClosesAt.HasValue && day.ClosesAt.Value.Ticks % TimeSpan.TicksPerMinute != 0)
                 {
-                    ModelState.AddModelError(prefix + ".ClosesAt", "Въведете час с точност до минута.");
+                    ModelState.AddModelError(prefix + ".ClosesAt", "Enter a time to the nearest minute.");
                 }
                 if (day.OpensAt.HasValue && day.ClosesAt.HasValue && day.OpensAt >= day.ClosesAt)
                 {
-                    ModelState.AddModelError(prefix + ".ClosesAt", "Отварянето трябва да е преди затварянето.");
+                    ModelState.AddModelError(prefix + ".ClosesAt", "Opening must precede closing.");
                 }
             }
 
@@ -191,8 +220,8 @@ namespace DishDrop.Web.Controllers
                 var result = await restaurants.SaveWeeklyScheduleAsync(ownerId, form.RestaurantId, days);
                 if (result.Succeeded)
                 {
-                    TempData["RestaurantSuccess"] = "Промените са запазени.";
-                    return RedirectToAction(nameof(Index));
+                    TempData["RestaurantSuccess"] = "Changes saved.";
+                    return RedirectToAction(nameof(Schedule));
                 }
 
                 ModelState.AddModelError("", result.Error!);
@@ -235,8 +264,8 @@ namespace DishDrop.Web.Controllers
                 var result = await restaurants.SaveDeliveryCoverageAsync(ownerId, form.RestaurantId, form.DistrictIds);
                 if (result.Succeeded)
                 {
-                    TempData["RestaurantSuccess"] = "Промените са запазени.";
-                    return RedirectToAction(nameof(Index));
+                    TempData["RestaurantSuccess"] = "Changes saved.";
+                    return RedirectToAction(nameof(Coverage));
                 }
 
                 ModelState.AddModelError("", result.Error!);
@@ -279,8 +308,8 @@ namespace DishDrop.Web.Controllers
                 var result = await restaurants.SaveAcceptancePreferenceAsync(ownerId, form.RestaurantId, form.RowVersion, form.IsAcceptingOrders);
                 if (result.Succeeded)
                 {
-                    TempData["RestaurantSuccess"] = "Промените са запазени.";
-                    return RedirectToAction(nameof(Index));
+                    TempData["RestaurantSuccess"] = "Changes saved.";
+                    return RedirectToAction(nameof(Acceptance));
                 }
 
                 ModelState.AddModelError("", result.Error!);

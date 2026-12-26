@@ -1,6 +1,6 @@
 @model List<DishDrop.Core.DTOs.Accounts.CustomerAddressDto>
 @{
-    ViewData["Title"] = "Моите адреси";
+    ViewData["Title"] = "Saved addresses";
 }
 @section Styles
 {
@@ -8,13 +8,14 @@
 }
 <div class="account-workspace">
     <header class="account-heading account-heading-row">
-        <div><p class="eyebrow">До вашата врата</p><h1>Моите адреси</h1><p>Вашите места в София, готови за следващия избор.</p></div>
-        <a class="action-primary" asp-action="Add"><span aria-hidden="true">＋</span> Добави адрес</a>
+        <div><p class="eyebrow">Delivery addresses</p><h1>Saved addresses</h1><p>Manage your saved locations in Sofia.</p></div>
+        <a class="action-primary" asp-action="Add"><span aria-hidden="true">＋</span> Add address</a>
     </header>
-    <nav class="account-tabs" aria-label="Управление на профила">
-        <a asp-area="Identity" asp-page="/Account/Manage/Index">Лични данни</a>
-        <a asp-action="Index" aria-current="page">Моите адреси</a>
-        <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Смяна на парола</a>
+    <nav class="account-tabs" aria-label="Account navigation">
+        <strong>My account</strong>
+        <a asp-area="Identity" asp-page="/Account/Manage/Index">Personal information</a>
+        <a asp-action="Index" aria-current="page">Saved addresses</a>
+        <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Change password</a>
     </nav>
     @if (TempData["AddressSuccess"] is string message)
     {
@@ -24,10 +25,10 @@
     {
         <section class="account-panel account-empty">
             <span class="account-icon" aria-hidden="true">⌖</span>
-            <h2>Първият ви адрес ви очаква</h2>
-            <p>Запазете улица и район, за да ги избирате удобно при разглеждане на ресторанти.</p>
-            <a class="action-primary" asp-action="Add">Добави първи адрес</a>
-            <a class="text-link" asp-controller="RestaurantCatalog" asp-action="Location">Или използвай временен адрес</a>
+            <h2>No saved addresses yet</h2>
+            <p>Save an address to choose it when browsing restaurants.</p>
+            <a class="action-primary" asp-action="Add">Add your first address</a>
+            <a class="text-link" asp-controller="RestaurantCatalog" asp-action="Location">Use a temporary address</a>
         </section>
     }
     else
@@ -42,12 +43,12 @@
                         {
                             <form asp-controller="RestaurantCatalog" asp-action="SelectSaved" method="post">
                                 <input type="hidden" name="id" value="@address.Id" />
-                                <button class="action-primary" type="submit">Разгледай ресторанти</button>
+                                <button class="action-primary" type="submit">Browse restaurants</button>
                             </form>
                         }
                         <div class="account-actions">
-                            <a class="text-link" asp-action="Edit" asp-route-id="@address.Id">Редактирай</a>
-                            <a class="address-delete-link" asp-action="Delete" asp-route-id="@address.Id">Изтрий</a>
+                            <a class="action-secondary" asp-action="Edit" asp-route-id="@address.Id">Edit</a>
+                            <a class="address-delete-link" asp-action="Delete" asp-route-id="@address.Id">Delete</a>
                         </div>
                     </div>
                 </article>

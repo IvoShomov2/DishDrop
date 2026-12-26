@@ -145,19 +145,19 @@ namespace DishDrop.Core.Services.Catalog
             var period = restaurant.WorkingPeriods.SingleOrDefault(period => period.DayOfWeek == localNow.DayOfWeek);
             var localTime = TimeOnly.FromDateTime(localNow);
             var isOpen = period != null && localTime >= period.OpensAt && localTime < period.ClosesAt;
-            var status = "Отворено";
+            var status = "Open";
             if (!restaurant.IsAcceptingOrders)
             {
-                status = "Временно не приема поръчки";
+                status = "Temporarily paused";
             }
             else if (!isOpen)
             {
-                status = "Затворено";
+                status = "Closed";
             }
-            var hours = "Днес: почивен ден";
+            var hours = "Today: day off";
             if (period != null)
             {
-                hours = "Днес: " + period.OpensAt.ToString("HH:mm") + " – " + period.ClosesAt.ToString("HH:mm");
+                hours = "Today: " + period.OpensAt.ToString("HH:mm") + " – " + period.ClosesAt.ToString("HH:mm");
             }
             return new CatalogRestaurantDto
             {

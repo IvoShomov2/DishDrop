@@ -2,16 +2,16 @@
 @model DishDrop.Web.Areas.Identity.Pages.Account.LoginModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
-    ViewData["Title"] = "Вход";
+    ViewData["Title"] = "Sign in";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/authentication.css" asp-append-version="true" />
 }
-<section class="auth-shell" lang="bg" aria-labelledby="auth-title">
+<section class="auth-shell" lang="en" aria-labelledby="auth-title">
     <div class="auth-card">
         <p class="auth-brand">DishDrop</p>
-        <h1 id="auth-title">Вход</h1>
-        <p class="auth-intro">Влезте в своя профил.</p>
+        <h1 id="auth-title">Sign in</h1>
+        <p class="auth-intro">Sign in to your DishDrop account.</p>
         <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
             <div asp-validation-summary="All" class="auth-errors" role="alert" aria-live="polite"></div>
             <div class="auth-field">
@@ -25,8 +25,8 @@
                 <span asp-validation-for="Input.Password" class="auth-error" id="Password-error"></span>
             </div>
             <div class="auth-remember"><input asp-for="Input.RememberMe" /><label asp-for="Input.RememberMe"></label></div>
-            <button type="submit" class="auth-primary">Вход</button>
+            <button type="submit" class="auth-primary">Sign in</button>
         </form>
-        <p class="auth-alternative">Нямате профил? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Регистрация</a></p>
+        <p class="auth-alternative">No account yet? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Create account</a></p>
     </div>
 </section>

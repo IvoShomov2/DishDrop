@@ -10,7 +10,7 @@ namespace DishDrop.Core.Services.Restaurants
 {
     public class RestaurantApplicationService : IRestaurantApplicationService
     {
-        private const string Conflict = "Данните са променени. Презаредете страницата и проверете текущото състояние.";
+        private const string Conflict = "The data has changed. Reload the page and check the current status.";
         private readonly ApplicationDbContext db;
         private readonly UserManager<ApplicationUser> users;
 
@@ -101,7 +101,7 @@ namespace DishDrop.Core.Services.Restaurants
             data.PhoneNumber = data.PhoneNumber?.Trim() ?? "";
             if (!IsValidApplication(data))
             {
-                return new RestaurantOperationResultDto(false, "Проверете задължителните полета, телефона и таксата (до два знака след десетичната запетая).");
+                return new RestaurantOperationResultDto(false, "Check required fields, phone number and fee (up to two decimal places).");
             }
             try
             {
@@ -110,16 +110,16 @@ namespace DishDrop.Core.Services.Restaurants
                 var user = await db.Users.SingleOrDefaultAsync(user => user.Id == userId);
                 if (user == null || !await IsEligibleApplicantAsync(user) || await users.IsInRoleAsync(user, RoleNames.Restaurant))
                 {
-                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да кандидатства за ресторант.");
+                    return new RestaurantOperationResultDto(false, "This account is not eligible to apply for a restaurant.");
                 }
                 if (!await db.DeliveryAreas.AnyAsync(a => a.Id == data.DeliveryAreaId && a.IsActive))
                 {
-                    return new RestaurantOperationResultDto(false, "Изберете активен район от списъка.");
+                    return new RestaurantOperationResultDto(false, "Choose an active district from the list.");
                 }
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(r => r.OwnerId == userId);
                 if (restaurant != null)
                 {
-                    return new RestaurantOperationResultDto(false, "Вече имате ресторант или кандидатура.");
+                    return new RestaurantOperationResultDto(false, "You already have a restaurant or application.");
                 }
 
                 restaurant = new Restaurant
@@ -156,7 +156,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -168,7 +168,7 @@ namespace DishDrop.Core.Services.Restaurants
             data.PhoneNumber = data.PhoneNumber?.Trim() ?? "";
             if (!IsValidApplication(data))
             {
-                return new RestaurantOperationResultDto(false, "Проверете задължителните полета, телефона и таксата (до два знака след десетичната запетая).");
+                return new RestaurantOperationResultDto(false, "Check required fields, phone number and fee (up to two decimal places).");
             }
             try
             {
@@ -177,11 +177,11 @@ namespace DishDrop.Core.Services.Restaurants
                 var user = await db.Users.SingleOrDefaultAsync(user => user.Id == userId);
                 if (user == null || !await IsEligibleApplicantAsync(user) || await users.IsInRoleAsync(user, RoleNames.Restaurant))
                 {
-                    return new RestaurantOperationResultDto(false, "Акаунтът няма право да кандидатства за ресторант.");
+                    return new RestaurantOperationResultDto(false, "This account is not eligible to apply for a restaurant.");
                 }
                 if (!await db.DeliveryAreas.AnyAsync(a => a.Id == data.DeliveryAreaId && a.IsActive))
                 {
-                    return new RestaurantOperationResultDto(false, "Изберете активен район от списъка.");
+                    return new RestaurantOperationResultDto(false, "Choose an active district from the list.");
                 }
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(r => r.OwnerId == userId);
                 if (restaurant == null || restaurant.Id != id)
@@ -234,7 +234,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -244,7 +244,7 @@ namespace DishDrop.Core.Services.Restaurants
             // Both review decisions have a reason, as required by the approval convention.
             if (string.IsNullOrEmpty(reason) || reason.Length < 3 || reason.Length > 500)
             {
-                return new RestaurantOperationResultDto(false, "Въведете причина от 3 до 500 знака.");
+                return new RestaurantOperationResultDto(false, "Enter a reason of 3 to 500 characters.");
             }
             try
             {
@@ -252,7 +252,7 @@ namespace DishDrop.Core.Services.Restaurants
                 await using var transaction = await db.Database.BeginTransactionAsync();
                 if (!await CanReviewAsync(adminId))
                 {
-                    return new RestaurantOperationResultDto(false, "Нямате право за административен преглед.");
+                    return new RestaurantOperationResultDto(false, "You cannot perform administrative review.");
                 }
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.Id == id);
                 if (restaurant == null)
@@ -277,18 +277,18 @@ namespace DishDrop.Core.Services.Restaurants
                 db.Entry(restaurant).Property(item => item.RowVersion).OriginalValue = submittedVersion;
                 if (owner == null || !await IsEligibleApplicantAsync(owner))
                 {
-                    return new RestaurantOperationResultDto(false, "Кандидатът вече не отговаря на условията за одобрение.");
+                    return new RestaurantOperationResultDto(false, "The applicant is no longer eligible for approval.");
                 }
                 if (!await db.Roles.AnyAsync(r => r.NormalizedName == RoleNames.Restaurant.ToUpperInvariant()))
                 {
-                    return new RestaurantOperationResultDto(false, "Ролите трябва да бъдат предварително подготвени от администратора.");
+                    return new RestaurantOperationResultDto(false, "Roles must be provisioned by the administrator first.");
                 }
                 var roleResult = await users.AddToRoleAsync(owner, RoleNames.Restaurant);
                 if (!roleResult.Succeeded)
                 {
                     await transaction.RollbackAsync();
 
-                    return new RestaurantOperationResultDto(false, "Одобрението не е записано. Ролята не може да бъде присвоена.");
+                    return new RestaurantOperationResultDto(false, "Approval was not saved. The role could not be assigned.");
                 }
                 restaurant.ApprovalStatus = ApprovalStatus.Approved;
                 restaurant.ApprovalHistory.Add(new RestaurantApprovalHistory
@@ -313,7 +313,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 
@@ -323,7 +323,7 @@ namespace DishDrop.Core.Services.Restaurants
             // Both review decisions have a reason, as required by the approval convention.
             if (string.IsNullOrEmpty(reason) || reason.Length < 3 || reason.Length > 500)
             {
-                return new RestaurantOperationResultDto(false, "Въведете причина от 3 до 500 знака.");
+                return new RestaurantOperationResultDto(false, "Enter a reason of 3 to 500 characters.");
             }
             try
             {
@@ -331,7 +331,7 @@ namespace DishDrop.Core.Services.Restaurants
 
                 if (!await CanReviewAsync(adminId))
                 {
-                    return new RestaurantOperationResultDto(false, "Нямате право за административен преглед.");
+                    return new RestaurantOperationResultDto(false, "You cannot perform administrative review.");
                 }
                 var restaurant = await db.Restaurants.SingleOrDefaultAsync(restaurant => restaurant.Id == id);
                 if (restaurant == null)
@@ -376,7 +376,7 @@ namespace DishDrop.Core.Services.Restaurants
             }
             catch (DbUpdateException)
             {
-                return new RestaurantOperationResultDto(false, "Промените не са запазени. Презаредете страницата и опитайте отново.");
+                return new RestaurantOperationResultDto(false, "Changes were not saved. Reload the page and try again.");
             }
         }
 

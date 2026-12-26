@@ -2,16 +2,16 @@
 @model DishDrop.Web.Areas.Identity.Pages.Account.RegisterModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
-    ViewData["Title"] = "Регистрация";
+    ViewData["Title"] = "Create account";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/authentication.css" asp-append-version="true" />
 }
-<section class="auth-shell" lang="bg" aria-labelledby="auth-title">
+<section class="auth-shell" lang="en" aria-labelledby="auth-title">
     <div class="auth-card">
         <p class="auth-brand">DishDrop</p>
-        <h1 id="auth-title">Регистрация</h1>
-        <p class="auth-intro">Създайте клиентски профил.</p>
+        <h1 id="auth-title">Create account</h1>
+        <p class="auth-intro">Create your customer account.</p>
         <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
             <div asp-validation-summary="All" class="auth-errors" role="alert" aria-live="polite"></div>
             <div class="auth-field">
@@ -39,9 +39,9 @@
                 <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" required aria-describedby="ConfirmPassword-error" />
                 <span asp-validation-for="Input.ConfirmPassword" class="auth-error" id="ConfirmPassword-error"></span>
             </div>
-            <p class="auth-help" id="password-help">Парола: 8–100 знака с главна буква, малка буква и цифра. Символ не е задължителен.</p>
-            <button type="submit" class="auth-primary">Регистрация</button>
+            <p class="auth-help" id="password-help">8–100 characters, including uppercase, lowercase and a digit. Symbols are optional.</p>
+            <button type="submit" class="auth-primary">Create account</button>
         </form>
-        <p class="auth-alternative">Имате профил? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Вход</a></p>
+        <p class="auth-alternative">Already have an account? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
     </div>
 </section>

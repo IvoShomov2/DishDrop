@@ -4,18 +4,18 @@ namespace DishDrop.Web.Models.Accounts
 {
     public class LoginFormModel
     {
-        [Required(ErrorMessage = "Въведете имейл.")]
-        [EmailAddress(ErrorMessage = "Въведете валиден имейл адрес.")]
-        [StringLength(254, ErrorMessage = "Имейлът може да е до 254 знака.")]
-        [Display(Name = "Имейл")]
+        [Required(ErrorMessage = "Enter your email.")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(254, ErrorMessage = "Email must be at most 254 characters.")]
+        [Display(Name = "Email")]
         public string Email { get; set; } = "";
 
-        [Required(ErrorMessage = "Въведете парола.")]
+        [Required(ErrorMessage = "Enter your password.")]
         [DataType(DataType.Password)]
-        [Display(Name = "Парола")]
+        [Display(Name = "Password")]
         public string Password { get; set; } = "";
 
-        [Display(Name = "Запомни ме")]
+        [Display(Name = "Remember me")]
         public bool RememberMe { get; set; }
     }
 }

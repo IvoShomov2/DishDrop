@@ -67,7 +67,7 @@ namespace DishDrop.Web.Areas.Identity.Pages.Account
                     return RedirectToPage("./LoginWith2fa", new { ReturnUrl, RememberMe = Input.RememberMe });
                 }
             }
-            ModelState.AddModelError("", "Неуспешен вход. Проверете данните си или опитайте по-късно.");
+            ModelState.AddModelError("", "Sign-in failed. Check your details or try again later.");
             return Page();
         }
     }

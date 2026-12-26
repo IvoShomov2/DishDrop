@@ -2,30 +2,30 @@
 @{
     var editing = ViewData["AddressId"] is int;
     var action = editing ? "Edit" : "Add";
-    ViewData["Title"] = editing ? "Редакция на адрес" : "Нов адрес";
+    ViewData["Title"] = editing ? "Edit address" : "Add address";
 }
 @section Styles
 {
     <link rel="stylesheet" href="~/css/customer-account.css" asp-append-version="true" />
 }
 <div class="account-workspace account-narrow">
-    <a class="text-link" asp-action="Index">← Към моите адреси</a>
+    <a class="text-link" asp-action="Index">← Back to saved addresses</a>
     <header class="account-heading">
-        <p class="eyebrow">Вашите места в София</p>
+        <p class="eyebrow">Your addresses in Sofia</p>
         <h1>@ViewData["Title"]</h1>
-        <p>Изберете района сами и добавете подробностите, които ще са ви полезни.</p>
+        <p>Select your district and enter the address details.</p>
     </header>
     <section class="account-panel">
         @if (Model.Districts.Count == 0)
         {
-            <p class="account-warning">В момента няма достъпни райони. Моля, опитайте по-късно.</p>
+            <p class="account-warning">No districts are available. Please try again later.</p>
         }
         <form method="post" asp-action="@action" asp-route-id="@ViewData["AddressId"]">
             <div asp-validation-summary="All" class="form-errors" role="alert"></div>
             <div class="public-field">
                 <label asp-for="DeliveryAreaId"></label>
                 <select asp-for="DeliveryAreaId" asp-items="Model.Districts" required>
-                    <option value="">Изберете район</option>
+                    <option value="">Select district</option>
                 </select>
                 <span asp-validation-for="DeliveryAreaId"></span>
             </div>
@@ -35,7 +35,7 @@
                 <span asp-validation-for="StreetAddress"></span>
             </div>
             <fieldset class="address-optional">
-                <legend>Допълнителни подробности <span>(незадължително)</span></legend>
+                <legend>Additional details <span>(optional)</span></legend>
                 <div class="account-form-grid address-small-fields">
                     <div class="public-field">
                         <label asp-for="Entrance"></label>
@@ -56,13 +56,13 @@
                 <div class="public-field">
                     <label asp-for="DeliveryInstructions"></label>
                     <textarea asp-for="DeliveryInstructions" rows="3" maxlength="500" aria-describedby="instructions-help"></textarea>
-                    <small id="instructions-help">Незадължително. До 500 знака.</small>
+                    <small id="instructions-help">Optional. Up to 500 characters.</small>
                     <span asp-validation-for="DeliveryInstructions"></span>
                 </div>
             </fieldset>
             <div class="account-actions">
-                <button class="action-primary" type="submit">Запази адреса</button>
-                <a class="text-link" asp-action="Index">Отказ</a>
+                <button class="action-primary" type="submit">Save address</button>
+                <a class="text-link" asp-action="Index">Cancel</a>
             </div>
         </form>
     </section>

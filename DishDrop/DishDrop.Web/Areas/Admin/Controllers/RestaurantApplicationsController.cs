@@ -86,7 +86,7 @@ namespace DishDrop.Web.Areas.Admin.Controllers
                 var result = await applications.ApproveApplicationAsync(adminId, id, form.RowVersion, form.Reason);
                 if (result.Succeeded)
                 {
-                    TempData["ApplicationSuccess"] = "Кандидатурата е одобрена.";
+                    TempData["ApplicationSuccess"] = "Application approved.";
                     return RedirectToAction(nameof(Details), new { id });
                 }
                 ModelState.AddModelError("", result.Error!);
@@ -123,7 +123,7 @@ namespace DishDrop.Web.Areas.Admin.Controllers
                 var result = await applications.RejectApplicationAsync(adminId, id, form.RowVersion, form.Reason);
                 if (result.Succeeded)
                 {
-                    TempData["ApplicationSuccess"] = "Кандидатурата е отхвърлена.";
+                    TempData["ApplicationSuccess"] = "Application rejected.";
                     return RedirectToAction(nameof(Details), new { id });
                 }
                 ModelState.AddModelError("", result.Error!);

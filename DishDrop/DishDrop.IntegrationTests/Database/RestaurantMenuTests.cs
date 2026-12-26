@@ -35,13 +35,13 @@ namespace DishDrop.IntegrationTests.Database
             Assert.False(category.IsActive);
             var duplicate = await MutateAsync(factory, commandService => commandService.CreateCategoryAsync("owner", new MenuCategoryInputDto { Name = "супи" }));
             Assert.False(duplicate.Succeeded);
-            Assert.Contains("Вече има", duplicate.Error);
+            Assert.Contains("A category with this name already exists", duplicate.Error);
             var invalid = await MutateAsync(factory, commandService => commandService.EditCategoryAsync("owner", category.Id, new MenuCategoryInputDto { Name = " x " }));
             Assert.False(invalid.Succeeded);
             var main = updated.Categories.Single(category => category.Name == "Основни");
             var used = await MutateAsync(factory, commandService => commandService.DeleteCategoryAsync("owner", main.Id));
             Assert.False(used.Succeeded);
-            Assert.Contains("празна категория", used.Error);
+            Assert.Contains("Only empty categories", used.Error);
             Assert.True((await MutateAsync(factory, commandService => commandService.DeleteCategoryAsync("owner", category.Id))).Succeeded);
             Assert.False(await read.MenuCategories.AnyAsync(item => item.Id == category.Id));
             Assert.True(await read.Dishes.AnyAsync(dish => !dish.IsActive));
@@ -204,7 +204,7 @@ namespace DishDrop.IntegrationTests.Database
             }
             var html = WebUtility.HtmlDecode(await client.GetStringAsync("/MyRestaurant/Menu"));
             Assert.DoesNotContain("Foreign dish", html);
-            Assert.Contains("Няма снимка", html);
+            Assert.Contains("No image", html);
             Assert.DoesNotMatch(@"<script\b[^>]*\bsrc=""[^""]*jquery\.validate", html);
         }
 
@@ -224,7 +224,7 @@ namespace DishDrop.IntegrationTests.Database
             var service = scope.ServiceProvider.GetRequiredService<IRestaurantMenuService>();
             var dish = Assert.Single(Assert.Single((await service.GetMenuAsync("owner"))!.Categories).Dishes);
             var rejected = await MutateAsync(factory, commandService => commandService.DeleteDishAsync("owner", 1, dish.RowVersion));
-            Assert.False(rejected.Succeeded); Assert.Contains("количка", rejected.Error);
+            Assert.False(rejected.Succeeded); Assert.Contains("cart", rejected.Error);
             Assert.True((await MutateAsync(factory, commandService => commandService.DeactivateDishAsync("owner", 1, dish.RowVersion))).Succeeded);
             Assert.True((await MutateAsync(factory, commandService => commandService.CreateDishAsync("owner", Input(name: "Unreferenced")))).Succeeded);
             var free = (await service.GetMenuAsync("owner"))!.Categories.Single().Dishes.Single(item => item.Name == "Unreferenced");
@@ -317,10 +317,10 @@ namespace DishDrop.IntegrationTests.Database
                 Assert.Contains("AccessDenied", denied.Headers.Location!.ToString());
             }
             using var owner = await LoginAsync(factory, "owner");
-            Assert.Contains(">Меню</a>", WebUtility.HtmlDecode(await owner.GetStringAsync("/MyRestaurant")));
+            Assert.Contains(">Menu</a>", WebUtility.HtmlDecode(await owner.GetStringAsync("/MyRestaurant")));
             await using (var db = database.Context()) { (await db.Restaurants.SingleAsync(restaurant => restaurant.Id == 1)).IsActive = false; await db.SaveChangesAsync(); }
             var overview = WebUtility.HtmlDecode(await owner.GetStringAsync("/MyRestaurant/Menu"));
-            Assert.Contains("само за преглед", overview); Assert.DoesNotContain("Добави категория", overview);
+            Assert.Contains("read-only", overview); Assert.DoesNotContain("Add category", overview);
             using var edit = await owner.GetAsync("/MyRestaurant/Menu/Dishes/1/Edit");
             Assert.Contains("AccessDenied", edit.Headers.Location!.ToString());
         }
@@ -346,7 +346,7 @@ namespace DishDrop.IntegrationTests.Database
             var category = current.Categories.Single(category => category.Name == "Супи");
             using (var duplicate = await IdentityRegistrationTests.PostAsync(client, "/MyRestaurant/Menu/Categories/Create", categoryFields))
             {
-                Assert.Contains("Вече има", WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync()));
+                Assert.Contains("A category with this name already exists", WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync()));
             }
             var editUrl = "/MyRestaurant/Menu/Dishes/1/Edit";
             var fields = DishFields();
@@ -354,7 +354,7 @@ namespace DishDrop.IntegrationTests.Database
             fields["Price"] = "2.501";
             using (var precision = await IdentityRegistrationTests.PostAsync(client, editUrl, fields))
             {
-                Assert.Contains("най-много два", WebUtility.HtmlDecode(await precision.Content.ReadAsStringAsync()));
+                Assert.Contains("at most two", WebUtility.HtmlDecode(await precision.Content.ReadAsStringAsync()));
             }
             fields["Price"] = "9.25"; fields["MenuCategoryId"] = category.Id.ToString();
             using (var edited = await IdentityRegistrationTests.PostAsync(client, editUrl, fields)) Assert.Equal(HttpStatusCode.Redirect, edited.StatusCode);
@@ -455,7 +455,7 @@ namespace DishDrop.IntegrationTests.Database
             using (var missing = await IdentityRegistrationTests.PostAsync(client, editUrl, fields))
             {
                 Assert.Equal(HttpStatusCode.OK, missing.StatusCode);
-                Assert.Contains("Данните са променени", WebUtility.HtmlDecode(await missing.Content.ReadAsStringAsync()));
+                Assert.Contains("The data has changed", WebUtility.HtmlDecode(await missing.Content.ReadAsStringAsync()));
             }
             var unchanged = await read.Dishes.AsNoTracking().SingleAsync(item => item.Id == dish.Id);
             Assert.Equal("Safe submitted name", unchanged.Name);
@@ -492,7 +492,7 @@ namespace DishDrop.IntegrationTests.Database
             Assert.False(result.Succeeded);
             Assert.DoesNotContain("51099", result.Error!);
             Assert.DoesNotContain("SQL", result.Error!);
-            Assert.Contains("Промените не са запазени", result.Error!);
+            Assert.Contains("Changes were not saved", result.Error!);
             var unchanged = (await service.GetMenuAsync("owner"))!;
             Assert.Equal(parentVersion, await RestaurantVersionAsync(database));
             Assert.DoesNotContain(unchanged.Categories, category => category.Name == "Retry category");
