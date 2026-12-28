@@ -1,4 +1,6 @@
 using DishDrop.Core.Services.Catalog;
+using DishDrop.Core.Services.Cart;
+using DishDrop.Web.Services;
 using DishDrop.Core.Services.Accounts;
 using DishDrop.Core.Services.Restaurants;
 using DishDrop.Web.Security;
@@ -59,6 +61,8 @@ namespace DishDrop.Web
                     : CookieSecurePolicy.Always;
             });
             builder.Services.AddScoped<IPublicCatalogService, PublicCatalogService>();
+            builder.Services.AddScoped<ICartService, CartService>();
+            builder.Services.AddScoped<BrowsingLocationService>();
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<ICustomerAddressService, CustomerAddressService>();

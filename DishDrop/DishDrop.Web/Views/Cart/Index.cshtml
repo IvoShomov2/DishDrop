@@ -1,0 +1,118 @@
+@model DishDrop.Web.Models.Cart.CartViewModel
+@{
+    ViewData["Title"] = "Your cart";
+    var cart = Model.Cart;
+}
+<div class="cart-page public-site">
+    <nav class="breadcrumbs" aria-label="Breadcrumbs">
+        <a asp-controller="RestaurantCatalog" asp-action="Index">Restaurants</a>
+        <span aria-hidden="true">/</span>
+        <span>Your cart</span>
+    </nav>
+    <div class="cart-page-heading">
+        <div>
+            <h1>Your cart</h1>
+            <p class="muted">@cart.ItemCount @(cart.ItemCount == 1 ? "item" : "items")</p>
+        </div>
+        @if (cart.Items.Count > 0)
+        {
+            <a class="action-secondary cart-danger" asp-action="ConfirmClear">Clear cart</a>
+        }
+    </div>
+    <partial name="_CartMessages" />
+    @if (Model.Location != null)
+    {
+        <partial name="~/Views/RestaurantCatalog/_Location.cshtml" model="Model.Location" />
+    }
+    else
+    {
+        <div class="delivery-context">
+            <div>
+                <span>Delivery location</span>
+                <strong>Choose a delivery address</strong>
+            </div>
+            <a class="action-secondary" asp-controller="RestaurantCatalog" asp-action="Location">Choose address</a>
+        </div>
+    }
+    @if (cart.Items.Count == 0)
+    {
+        <section class="empty-state cart-empty">
+            <span class="cart-empty-icon" aria-hidden="true">+</span>
+            <h2>Your cart is empty</h2>
+            <p>Discover restaurants in your delivery district and add your favourite dishes.</p>
+            <a class="action-primary" asp-controller="RestaurantCatalog" asp-action="Index">Browse restaurants</a>
+        </section>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <section class="cart-surface cart-items" aria-labelledby="cart-items-title">
+                <header class="cart-restaurant-heading">
+                    <div>
+                        <p class="eyebrow">Restaurant</p>
+                        <h2 id="cart-items-title">@cart.RestaurantName</h2>
+                    </div>
+                    @if (cart.CanViewMenu)
+                    {
+                        <a class="action-secondary" asp-controller="RestaurantCatalog" asp-action="Menu" asp-route-id="@cart.RestaurantId">View menu</a>
+                    }
+                </header>
+                @if (cart.AvailabilityMessage != null)
+                {
+                    <p class="cart-warning" role="status">@cart.AvailabilityMessage Your items are still saved.</p>
+                }
+                @foreach (var item in cart.Items)
+                {
+                    <article class="cart-line">
+                        @if (item.ImageUrl != null)
+                        {
+                            <img class="cart-thumbnail" src="@item.ImageUrl" alt="@item.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="cart-thumbnail image-placeholder">
+                                <span class="placeholder-dish" aria-hidden="true"></span>
+                                <span>No image</span>
+                            </div>
+                        }
+                        <div class="cart-line-content">
+                            <h3>@item.Name</h3>
+                            <p class="muted">@item.UnitPrice.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) EUR each</p>
+                            @if (item.AvailabilityMessage != null)
+                            {
+                                <span class="status-pill neutral">@item.AvailabilityMessage</span>
+                            }
+                            <div class="cart-line-actions">
+                                <div class="cart-quantity-controls" role="group" aria-label="Quantity for @item.Name">
+                                    <form asp-action="UpdateQuantity" method="post">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <input type="hidden" name="rowVersion" value="@cart.RowVersion" />
+                                        <button type="submit" name="quantity" value="@(item.Quantity - 1)" disabled="@(item.Quantity <= 1)" aria-label="Decrease quantity of @item.Name">−</button>
+                                    </form>
+                                    <span class="cart-quantity-value">@item.Quantity</span>
+                                    <form asp-action="UpdateQuantity" method="post">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <input type="hidden" name="rowVersion" value="@cart.RowVersion" />
+                                        <button type="submit" name="quantity" value="@(item.Quantity + 1)" disabled="@(!item.CanIncrease)" aria-label="Increase quantity of @item.Name">+</button>
+                                    </form>
+                                </div>
+                                <form asp-action="Remove" method="post">
+                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                    <input type="hidden" name="rowVersion" value="@cart.RowVersion" />
+                                    <button class="cart-remove" type="submit" aria-label="Remove @item.Name">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                        <strong class="cart-line-total">@item.LineTotal.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) EUR</strong>
+                    </article>
+                }
+            </section>
+            <aside class="cart-surface cart-summary" aria-labelledby="cart-summary-title">
+                <h2 id="cart-summary-title">Order summary</h2>
+                <partial name="_Totals" model="cart" />
+                <p class="muted">Calculated using current menu prices and the restaurant's delivery fee.</p>
+                <a class="action-primary" asp-controller="RestaurantCatalog" asp-action="Index">Continue browsing</a>
+            </aside>
+        </div>
+    }
+</div>

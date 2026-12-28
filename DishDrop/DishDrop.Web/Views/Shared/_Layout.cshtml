@@ -11,6 +11,7 @@
         <link rel="stylesheet" href="~/css/public-catalog.css" asp-append-version="true" />
         @await RenderSectionAsync("Styles", required: false)
         <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
     </head>
     <body class="dishdrop-site">
         <a class="skip-link" href="#main-content">Skip to content</a>
@@ -43,6 +44,10 @@
                                     <a asp-area="" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantApplications" ? "page" : null)">Restaurant application</a>
                                 </li>
                             }
+                        }
+                        @if (User.IsInRole("Customer") && !User.IsInRole("Admin"))
+                        {
+                            @await Component.InvokeAsync("CartNavigation")
                         }
                     </ul>
                     <partial name="_LoginPartial" />

@@ -1,0 +1,16 @@
+@model DishDrop.Core.DTOs.Cart.CartDto
+@{
+    ViewData["Title"] = "Clear your cart?";
+}
+<section class="cart-surface cart-confirmation" aria-labelledby="clear-title">
+    <p class="eyebrow">Your cart</p>
+    <h1 id="clear-title">Clear your cart?</h1>
+    <p>All @Model.ItemCount @(Model.ItemCount == 1 ? "item" : "items") from <strong>@Model.RestaurantName</strong> will be removed.</p>
+    <form asp-action="Clear" method="post">
+        <input type="hidden" name="rowVersion" value="@Model.RowVersion" />
+        <div class="cart-confirm-actions">
+            <button type="submit" class="action-secondary cart-danger">Clear cart</button>
+            <a class="action-primary" asp-action="Index">Keep my cart</a>
+        </div>
+    </form>
+</section>

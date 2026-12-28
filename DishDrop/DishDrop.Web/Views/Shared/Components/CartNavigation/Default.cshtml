@@ -1,0 +1,7 @@
+@model int
+<li>
+    <a class="cart-navigation-link" asp-area="" asp-controller="Cart" asp-action="Index"
+       aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Cart" ? "page" : null)">
+        Cart <span class="cart-count" aria-label="@Model @(Model == 1 ? "item" : "items")">@Model</span>
+    </a>
+</li>
