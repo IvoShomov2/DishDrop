@@ -1,0 +1,19 @@
+@model DishDrop.Web.Models.Cart.CartReplacementViewModel
+@{
+    ViewData["Title"] = "Start a new cart?";
+}
+<section class="cart-surface cart-confirmation" aria-labelledby="replace-title">
+    <p class="eyebrow">Your cart</p>
+    <h1 id="replace-title">Start a new cart?</h1>
+    <p>Items from <strong>@Model.CurrentRestaurantName</strong> are already in your cart.</p>
+    <p>Adding a dish from <strong>@Model.NewRestaurantName</strong> will clear your current items. You can only shop from one restaurant at a time.</p>
+    <form asp-action="Replace" method="post">
+        <input type="hidden" name="DishId" value="@Model.Form.DishId" />
+        <input type="hidden" name="RestaurantId" value="@Model.Form.RestaurantId" />
+        <input type="hidden" name="RowVersion" value="@Model.Form.RowVersion" />
+        <div class="cart-confirm-actions">
+            <button type="submit" class="action-primary">Clear and add dish</button>
+            <a class="action-secondary" asp-action="Index">Keep my cart</a>
+        </div>
+    </form>
+</section>

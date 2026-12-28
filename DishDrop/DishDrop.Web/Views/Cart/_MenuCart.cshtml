@@ -1,0 +1,47 @@
+@model DishDrop.Core.DTOs.Cart.CartDto
+<aside class="cart-surface menu-cart-panel" aria-labelledby="menu-cart-title">
+    <h2 id="menu-cart-title">Your cart <span class="cart-count">@Model.ItemCount</span></h2>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="cart-panel-empty">
+            <div class="cart-empty-icon" aria-hidden="true">+</div>
+            <h3>Make it yours</h3>
+            <p class="muted">Add a dish to start your cart.</p>
+        </div>
+    }
+    else
+    {
+        <p class="cart-panel-restaurant">@Model.RestaurantName</p>
+        @if (Model.AvailabilityMessage != null)
+        {
+            <p class="cart-warning">@Model.AvailabilityMessage</p>
+        }
+        <ul class="menu-cart-items">
+            @foreach (var item in Model.Items)
+            {
+                <li>
+                    @if (item.ImageUrl != null)
+                    {
+                        <img src="@item.ImageUrl" alt="" class="cart-thumbnail" />
+                    }
+                    else
+                    {
+                        <div class="cart-thumbnail image-placeholder" aria-hidden="true">
+                            <span class="placeholder-dish"></span>
+                        </div>
+                    }
+                    <div>
+                        <strong>@item.Name</strong>
+                        <p class="muted">@item.Quantity × @item.UnitPrice.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) EUR</p>
+                        @if (item.AvailabilityMessage != null)
+                        {
+                            <span class="status-pill neutral">Unavailable</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+        <partial name="~/Views/Cart/_Totals.cshtml" model="Model" />
+    }
+    <a class="action-primary" asp-controller="Cart" asp-action="Index">View cart <span aria-hidden="true">→</span></a>
+</aside>

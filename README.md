@@ -4,7 +4,7 @@ DishDrop is a high-school diploma project for restaurant food delivery in Sofia,
 
 ## Current implementation
 
-The Stage 2 demonstration is **Home → select address/district → eligible restaurants → public restaurant menu**, using actual owner-managed records. An empty database does not produce invented catalog data.
+The Stage 2 demonstration is **Home → select address/district → eligible restaurants → public restaurant menu**, using actual owner-managed records. PR #17 merged profile and saved-address management; PR #18 merged the English Midnight Orange redesign. Stage 3 begins with the shopping cart implemented on the shopping-cart branch. An empty database does not produce invented catalog data.
 
 Implemented features:
 
@@ -16,20 +16,21 @@ Implemented features:
 - Category/dish management, activity/availability and protected deletion/deactivation.
 - Address-first English home, manual active Sofia district selection, restaurant name search and public restaurant menus.
 - Temporary server-side browsing selection with a 30-minute sliding Session idle timeout. Manual browsing creates no saved address. Eligible Customers may select an owned saved address instead; current saved data is re-read on catalog requests. Browsing keys clear on logout and successful login/registration, and an account mismatch invalidates the selection. Saved database addresses survive logout.
+- Persistent single-restaurant shopping cart: menu additions, quantities 1–99, individual removal, confirmed clear/replacement, navigation count and current server-calculated EUR totals. The cart survives logout and delivery-location changes. Unavailable items remain visible and removable.
 
 Public visibility requires approval, administrative activity and active delivery coverage for the selected active district. Physical district is separate from coverage. Closed/voluntarily paused restaurants remain browsable; inactive categories/dishes are excluded and temporarily unavailable active dishes remain visible. Availability uses Europe/Sofia time, opening inclusive and closing exclusive.
 
-The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. Cart, checkout and delivery are not presented as working actions.
+The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. The approved Midnight Orange design uses English interface text and preserves real user-entered content. Checkout, order creation and delivery remain future work.
 
 ### Roles and current capabilities
 
 | Role | Current capabilities |
 | --- | --- |
 | Anonymous visitor | Browse, select a temporary location, search restaurants and view eligible menus; register or sign in |
-| Customer | Public registration assigns exactly Customer; eligible accounts submit a restaurant application and see its status |
-| Customer + Restaurant | An approved eligible owner manages only their own restaurant/menu while retaining Customer membership |
+| Customer | Public registration assigns exactly Customer; eligible accounts manage profile, saved addresses and their own cart, submit a restaurant application and see its status |
+| Customer + Restaurant | An approved eligible owner manages only their own restaurant/menu while retaining Customer rights, including shopping from their own restaurant |
 | Admin | Standalone role with separate application-review navigation; approve/reject eligible pending applications with a reason/history |
-| Customer + Courier | Supported role combination; courier applications and operational delivery screens are not implemented |
+| Customer + Courier | Retains eligible Customer rights including the cart; courier applications and operational delivery screens are not implemented |
 
 A pending application grants no Restaurant role. Current services enforce account flags, incompatible roles/profiles and ownership independently of navigation. Existing accounts are not automatically promoted. Full blocking/session-revocation workflows remain separate work.
 
@@ -42,7 +43,7 @@ One solution: `DishDrop/DishDrop.slnx`. All five projects target `net10.0`.
 | Project | Responsibility and dependencies |
 | --- | --- |
 | DishDrop.Web | Controllers, Identity Razor Pages, FormModels/ViewModels, views, Session, DI/middleware; references Core and Data |
-| DishDrop.Core | Account, restaurant application/approval, restaurant management, menu management and public catalog services; references Data |
+| DishDrop.Core | Account, restaurant application/approval, restaurant management, menu management, public catalog and shopping cart services; references Data |
 | DishDrop.Data | Entities, enums, DataConstants, ApplicationDbContext, migrations and existing explicit seeder; no project references |
 | DishDrop.UnitTests | xUnit project referencing Core; no unit tests currently implemented |
 | DishDrop.IntegrationTests | HTTP/service, metadata, migration, SQL constraint, concurrency and seeder regressions; references Web and Data |
@@ -53,7 +54,7 @@ Controllers handle HTTP, validation, explicit mapping and responses. Services/in
 
 The simplified EF model and migration history are implemented: **21 business + 7 Identity tables, 206 columns and 31 CHECK constraints**. The infrastructure table `__EFMigrationsHistory` is additional; unrelated `sysdiagrams` is not mapped.
 
-There are **12 migrations**, from CreateIdentitySchema through SimplifyDatabaseContract. The model has one owner per restaurant, direct categories/dishes, one price/portion per dish, a common delivery fee and separate physical district/coverage. Historical snapshots, money, FK restrictions and rowversions remain. Tables for future carts/orders/payments/deliveries do not mean their workflows exist.
+There are **12 migrations**, from CreateIdentitySchema through SimplifyDatabaseContract. The model has one owner per restaurant, direct categories/dishes, one price/portion per dish, a common delivery fee and separate physical district/coverage. Historical snapshots, money, FK restrictions and rowversions remain. The current Cart and CartItem tables support the implemented persistent cart. Order, payment and delivery tables remain the foundation for future workflows.
 
 See the [exact schema/migration sequence](docs/database.md), [ER diagrams](docs/database-diagram.md), [approved model](docs/database-target-model.md) and [implementation history/data-preservation gates](docs/database-change-plan.md). Repository migrations do not prove the applied history or contents of an individual local database.
 
@@ -148,10 +149,11 @@ In Visual Studio, open the solution, set DishDrop.Web as Startup Project and sel
 | Admin application review | `/Admin` |
 | Profile / password | `/Identity/Account/Manage` / `/Identity/Account/Manage/ChangePassword` |
 | Saved addresses | `/CustomerAddresses` |
+| Shopping cart | `/Cart` (add from `/Restaurants/{id}`; quantities, remove and clear/replace confirmation) |
 | Owner restaurant management | `/MyRestaurant`, `/MyRestaurant/Information`, `/MyRestaurant/Schedule`, `/MyRestaurant/Coverage`, `/MyRestaurant/Acceptance` |
 | Owner menu management | `/MyRestaurant/Menu` |
 
-The public menu requires a valid browsing selection. A catalog demonstration needs approved active restaurants, active coverage for the selected district and active categories/dishes. Account memberships/business records live in the local database, not Git; cloning does not copy them. Sign out/in after an explicit role change to refresh role claims.
+The public menu requires a valid browsing selection. A catalog demonstration needs approved active restaurants, active coverage for the selected district and active categories/dishes. For the cart, sign in as an eligible Customer, choose the delivery district, open a restaurant that is currently open and accepting orders and add an available dish. Open Cart, change quantities, remove an item or confirm clearing/replacement. A changed or missing browsing address does not delete the cart; select a valid district to add more items. Account memberships/business records live in the local database, not Git; cloning does not copy them. Sign out/in after an explicit role change to refresh role claims.
 
 ## Build, tests and CI
 
@@ -180,13 +182,13 @@ TestApplicationFactory uses Testing with early per-host connection configuration
 
 CI separates non-database tests from disposable SQL Server 2022 tests and checks discovery/no skipped database tests. UnitTests is currently empty; no coverage percentage is claimed.
 
-**Previous audit, not a new verification run:** at commit 8d72fb9eec64f8e382d0a91eb8e0519643376fd5, the technical audit reported a Release build with zero warnings/errors, 284 passing integration tests with zero failed/skipped, no pending EF model changes and no confirmed P0 issue. This documentation update does not rerun build/tests, EF tooling or database checks.
+**Previous audit, not a new verification run:** at commit 8d72fb9eec64f8e382d0a91eb8e0519643376fd5, the technical audit reported a Release build with zero warnings/errors, 284 passing integration tests with zero failed/skipped, no pending EF model changes and no confirmed P0 issue. This dated audit summary remains historical; the shopping-cart implementation report records its own verification.
 
 ## Remaining work and documentation
 
-Stage 2 preparation still includes UI consistency, documentation synchronization, demonstration-data preparation, final verification, Chapter 2 in the school format and demonstration/consultant preparation. Prepared Markdown is not evidence of consultant approval.
+Stage 2 includes profile/saved addresses, the address-first demonstration and the merged Midnight Orange UI. Demonstration-data preparation, school-formatted Chapter 2 and consultant approval remain separate. Stage 3 cart implementation is complete on the task branch; the next functional work is checkout and order creation.
 
-Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Cart/checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
+Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
 
 | Document | Purpose |
 | --- | --- |

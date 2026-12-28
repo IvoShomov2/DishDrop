@@ -1,0 +1,8 @@
+@if (TempData["CartError"] is string error)
+{
+    <p class="cart-error" role="alert">@error</p>
+}
+@if (TempData["CartSuccess"] is string success)
+{
+    <p class="cart-success" role="status">@success</p>
+}

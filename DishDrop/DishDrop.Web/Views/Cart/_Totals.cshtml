@@ -1,0 +1,18 @@
+@model DishDrop.Core.DTOs.Cart.CartDto
+@{
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("bg-BG");
+}
+<dl class="cart-totals">
+    <div>
+        <dt>Subtotal</dt>
+        <dd>@Model.Subtotal.ToString("F2", culture) EUR</dd>
+    </div>
+    <div>
+        <dt>Delivery fee</dt>
+        <dd>@Model.DeliveryFee.ToString("F2", culture) EUR</dd>
+    </div>
+    <div class="cart-grand-total">
+        <dt>Total</dt>
+        <dd>@Model.Total.ToString("F2", culture) EUR</dd>
+    </div>
+</dl>

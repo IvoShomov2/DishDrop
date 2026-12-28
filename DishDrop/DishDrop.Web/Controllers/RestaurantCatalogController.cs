@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using DishDrop.Core.Services.Accounts;
 using DishDrop.Core.Services.Catalog;
+using DishDrop.Core.Services.Cart;
+using DishDrop.Web.Services;
 using DishDrop.Data;
 using Microsoft.AspNetCore.Authorization;
 using DishDrop.Web.Models.Catalog;
@@ -20,18 +22,22 @@ namespace DishDrop.Web.Controllers
         private readonly IPublicCatalogService catalog;
         private readonly ICustomerAddressService addresses;
         private readonly IAccountService accounts;
+        private readonly ICartService carts;
+        private readonly BrowsingLocationService browsing;
 
-        public RestaurantCatalogController(IPublicCatalogService catalog, ICustomerAddressService addresses, IAccountService accounts)
+        public RestaurantCatalogController(IPublicCatalogService catalog, ICustomerAddressService addresses, IAccountService accounts, ICartService carts, BrowsingLocationService browsing)
         {
             this.catalog = catalog;
             this.addresses = addresses;
             this.accounts = accounts;
+            this.carts = carts;
+            this.browsing = browsing;
         }
 
         [HttpGet("Location")]
         public async Task<IActionResult> Location()
         {
-            var location = await GetBrowsingLocationAsync();
+            var location = await browsing.GetAsync(HttpContext, TempData);
             var form = new DeliveryLocationFormModel();
             if (location != null)
             {
@@ -100,7 +106,7 @@ namespace DishDrop.Web.Controllers
         [HttpGet("")]
         public async Task<IActionResult> Index(string? search)
         {
-            var location = await GetBrowsingLocationAsync();
+            var location = await browsing.GetAsync(HttpContext, TempData);
             if (location == null)
             {
                 return RedirectToAction(nameof(Location));
@@ -117,7 +123,7 @@ namespace DishDrop.Web.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> Menu(int id)
         {
-            var location = await GetBrowsingLocationAsync();
+            var location = await browsing.GetAsync(HttpContext, TempData);
             if (location == null)
             {
                 return RedirectToAction(nameof(Location));
@@ -128,61 +134,13 @@ namespace DishDrop.Web.Controllers
                 Response.StatusCode = StatusCodes.Status404NotFound;
                 return View("Unavailable", location);
             }
-            return View(new PublicMenuViewModel { Location = location, Menu = menu });
-        }
-
-        private async Task<BrowsingLocationViewModel?> GetBrowsingLocationAsync()
-        {
-            await HttpContext.Session.LoadAsync();
+            var model = new PublicMenuViewModel { Location = location, Menu = menu };
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var selectedUser = HttpContext.Session.GetString(UserKey) ?? "";
-            if (selectedUser != (userId ?? ""))
+            if (userId != null && User.IsInRole(RoleNames.Customer) && !User.IsInRole(RoleNames.Admin))
             {
-                ClearBrowsingLocation();
-                return null;
+                model.Cart = await carts.GetCartAsync(userId, location.DistrictId);
             }
-            var savedId = HttpContext.Session.GetInt32(SavedAddressKey);
-            if (savedId.HasValue)
-            {
-                var saved = userId == null ? null : await addresses.GetAddressAsync(userId, savedId.Value);
-                if (saved == null || !saved.IsDistrictActive)
-                {
-                    TempData["LocationMessage"] = "Your saved delivery address is no longer available. Choose another address.";
-                    ClearBrowsingLocation();
-                    return null;
-                }
-                // Re-read the owned address so edits in another request/browser cannot leave a stale location.
-                HttpContext.Session.SetString(StreetKey, saved.StreetAddress);
-                HttpContext.Session.SetInt32(DistrictKey, saved.DeliveryAreaId);
-            }
-            var street = HttpContext.Session.GetString(StreetKey);
-            var districtId = HttpContext.Session.GetInt32(DistrictKey);
-            if (street == null || street != street.Trim() || street.Length < 5 || street.Length > 200 || !districtId.HasValue)
-            {
-                ClearBrowsingLocation();
-                return null;
-            }
-            var district = await catalog.GetActiveDistrictAsync(districtId.Value);
-            if (district == null)
-            {
-                TempData["LocationMessage"] = "Your selected district is no longer active. Choose another district.";
-                ClearBrowsingLocation();
-                return null;
-            }
-            return new BrowsingLocationViewModel
-            {
-                StreetAddress = street,
-                DistrictId = district.Id,
-                DistrictName = district.Name
-            };
-        }
-
-        private void ClearBrowsingLocation()
-        {
-            HttpContext.Session.Remove(StreetKey);
-            HttpContext.Session.Remove(DistrictKey);
-            HttpContext.Session.Remove(SavedAddressKey);
-            HttpContext.Session.Remove(UserKey);
+            return View(model);
         }
 
         private async Task PopulateDistrictsAsync(DeliveryLocationFormModel form)
