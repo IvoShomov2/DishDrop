@@ -103,3 +103,35 @@
     .cart-page-heading h1 { font-size: 2rem; }
 }
 
+
+/* Checkout uses the existing cart surfaces and shared controls. */
+.checkout-page { padding-bottom: 48px; }
+.checkout-page .breadcrumbs { margin-bottom: 12px; }
+.checkout-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 20px; align-items: start; }
+.checkout-fields { display: grid; gap: 16px; min-width: 0; }
+.checkout-addresses { display: grid; gap: 10px; margin-bottom: 16px; }
+.checkout-address { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--dd-border); border-radius: 12px; cursor: pointer; }
+.checkout-address:has(input:checked) { border-color: var(--dd-primary); background: var(--dd-accent-bg); }
+.checkout-address input { flex-shrink: 0; margin-top: 5px; }
+.checkout-address span { display: block; overflow-wrap: anywhere; }
+.checkout-address span span { color: var(--dd-muted); font-size: .9rem; }
+.checkout-payment { border: 1px solid var(--dd-primary); background: var(--dd-accent-bg); padding: 16px; border-radius: 12px; }
+.checkout-payment span { display: block; color: var(--dd-muted); }
+.checkout-footnote { margin: 12px 0 0; font-size: .85rem; }
+.checkout-confirmation { max-width: 640px; margin: 48px auto; text-align: center; padding: 32px; }
+.checkout-success-mark { display: grid; place-items: center; background: var(--dd-success-bg); color: var(--dd-success); border-radius: 50%; width: 64px; height: 64px; margin: 0 auto 18px; font-size: 2rem; }
+.checkout-number { padding: 20px; border: 1px solid var(--dd-divider); border-radius: 12px; margin: 24px 0; overflow-wrap: anywhere; }
+.checkout-number strong { display: block; color: var(--dd-primary); margin-top: 6px; }
+@media (max-width: 900px) {
+    .checkout-layout { grid-template-columns: minmax(0, 1fr); }
+    .checkout-layout .cart-summary { position: static; }
+}
+
+.checkout-new-address { display: none; padding: 14px; border: 1px solid var(--dd-divider); border-radius: 12px; }
+.checkout-different-address:has(input:checked) + .checkout-new-address { display: block; }
+.checkout-address-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.checkout-save-address { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.checkout-save-address input { flex-shrink: 0; }
+@media (max-width: 600px) {
+    .checkout-address-details { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
