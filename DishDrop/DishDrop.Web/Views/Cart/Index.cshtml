@@ -111,7 +111,8 @@
                 <h2 id="cart-summary-title">Order summary</h2>
                 <partial name="_Totals" model="cart" />
                 <p class="muted">Calculated using current menu prices and the restaurant's delivery fee.</p>
-                <a class="action-primary" asp-controller="RestaurantCatalog" asp-action="Index">Continue browsing</a>
+                <a class="action-primary" asp-controller="Checkout" asp-action="Index">Proceed to checkout</a>
+                <a class="action-secondary" asp-controller="RestaurantCatalog" asp-action="Index">Continue browsing</a>
             </aside>
         </div>
     }

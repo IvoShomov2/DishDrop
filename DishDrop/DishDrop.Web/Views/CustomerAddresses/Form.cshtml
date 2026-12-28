@@ -20,7 +20,7 @@
         {
             <p class="account-warning">No districts are available. Please try again later.</p>
         }
-        <form method="post" asp-action="@action" asp-route-id="@ViewData["AddressId"]">
+        <form method="post" asp-action="@action" asp-route-id="@ViewData["AddressId"]" asp-route-checkout="@ViewData["Checkout"]">
             <div asp-validation-summary="All" class="form-errors" role="alert"></div>
             <div class="public-field">
                 <label asp-for="DeliveryAreaId"></label>

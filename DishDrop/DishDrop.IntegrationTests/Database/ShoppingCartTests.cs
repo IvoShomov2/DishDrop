@@ -18,6 +18,271 @@ namespace DishDrop.IntegrationTests.Database
     [Trait("Category", "Database")]
     public class ShoppingCartTests
     {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Checkout_NewAddress_ValidatesAndPreservesInput_AndSavesOnlyWhenRequested(bool save)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var host = CreateClockHost(factory);
+            using var client = IdentityRegistrationTests.Client(host);
+            await LoginAsync(client, "buyer");
+            await SelectDistrictAsync(client, 1);
+            using (var added = await AddAsync(client, 1, 1))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
+            }
+
+            var page = await client.GetStringAsync("/Checkout");
+            Assert.Contains("Use a different address", page);
+            Assert.Contains("Save this address for future orders", page);
+            Assert.DoesNotContain("checked", Regex.Match(page, "<input[^>]*name=\"SaveAddress\"[^>]*>").Value);
+            var fields = await CheckoutFieldsAsync(client);
+            fields["AddressId"] = "0";
+            fields["DeliveryAreaId"] = "99999";
+            fields["StreetAddress"] = "Synthetic street 42";
+            fields["Entrance"] = "A";
+            fields["Floor"] = "2";
+            fields["Apartment"] = "7";
+            if (save)
+            {
+                fields["SaveAddress"] = "true";
+            }
+            using (var invalid = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
+                Assert.Contains("Choose an active Sofia district", await invalid.Content.ReadAsStringAsync());
+            }
+            fields["DeliveryAreaId"] = "2";
+            using (var uncovered = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Contains("cannot accept an order for this address", await uncovered.Content.ReadAsStringAsync());
+            }
+            fields["DeliveryAreaId"] = "1";
+            fields["StreetAddress"] = "x";
+            using (var invalid = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Contains("5 to 200 characters", await invalid.Content.ReadAsStringAsync());
+            }
+            fields["StreetAddress"] = "Synthetic street 42";
+            await using (var db = database.Context())
+            {
+                Assert.Empty(await db.CustomerAddresses.ToListAsync());
+                Assert.Empty(await db.Orders.ToListAsync());
+                (await db.Restaurants.FindAsync(1))!.DeliveryFee = 4;
+                await db.SaveChangesAsync();
+            }
+            using (var changed = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                var html = await changed.Content.ReadAsStringAsync();
+                Assert.Contains("prices have changed", html);
+                Assert.Contains("value=\"Synthetic street 42\"", html);
+                Assert.Contains("value=\"A\"", html);
+                Assert.Contains("value=\"2\"", html);
+                Assert.Contains("value=\"7\"", html);
+                var checkbox = Regex.Match(html, "<input[^>]*name=\"SaveAddress\"[^>]*>").Value;
+                Assert.Equal(save, checkbox.Contains("checked"));
+                fields["Quote"] = WebUtility.HtmlDecode(Regex.Match(html, "name=\"Quote\" value=\"([^\"]+)\"").Groups[1].Value);
+            }
+            var concurrent = await Task.WhenAll(
+                client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)),
+                client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)));
+            using var first = concurrent[0];
+            using var second = concurrent[1];
+            Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+            Assert.Contains("/Checkout/Confirmation", first.Headers.Location!.ToString());
+            Assert.Equal(first.Headers.Location, second.Headers.Location);
+            await using var read = database.Context();
+            var snapshot = await read.OrderDeliveryAddresses.SingleAsync();
+            Assert.Equal("Synthetic street 42", snapshot.StreetAddress);
+            Assert.Equal("A", snapshot.Entrance);
+            Assert.Equal("2", snapshot.Floor);
+            Assert.Equal("7", snapshot.Apartment);
+            Assert.Equal(1, snapshot.DeliveryAreaId);
+            Assert.Equal(save ? 1 : 0, await read.CustomerAddresses.CountAsync());
+            if (save)
+            {
+                var address = await read.CustomerAddresses.SingleAsync();
+                Assert.Equal("buyer", address.UserId);
+                Assert.Equal(snapshot.StreetAddress, address.StreetAddress);
+            }
+            Assert.Empty(await read.CartItems.ToListAsync());
+        }
+
+        [Fact]
+        public async Task Checkout_OwnerPlacesOrder_RejectsChangedQuoteAndReplaysExactlyOnce()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using (var db = database.Context())
+            {
+                db.CustomerAddresses.Add(new CustomerAddress
+                {
+                    UserId = "owner1", DeliveryAreaId = 1, StreetAddress = "Synthetic street 12",
+                    Entrance = "A", DeliveryInstructions = "Ring bell"
+                });
+                await db.SaveChangesAsync();
+            }
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var host = CreateClockHost(factory);
+            using var client = IdentityRegistrationTests.Client(host);
+            await LoginAsync(client, "owner1");
+            await SelectDistrictAsync(client, 1);
+            using (var added = await AddAsync(client, 1, 1))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
+            }
+            var fields = await CheckoutFieldsAsync(client);
+            await using (var db = database.Context())
+            {
+                (await db.Dishes.FindAsync(1))!.Price = 8.00m;
+                (await db.Restaurants.FindAsync(1))!.DeliveryFee = 3.25m;
+                await db.SaveChangesAsync();
+            }
+            using (var changed = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+                Assert.Contains("prices have changed", await changed.Content.ReadAsStringAsync());
+            }
+            await using (var db = database.Context())
+            {
+                Assert.Empty(await db.Orders.ToListAsync());
+                Assert.Single(await db.CartItems.ToListAsync());
+            }
+
+            fields = await CheckoutFieldsAsync(client);
+            var concurrent = await Task.WhenAll(
+                client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)),
+                client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)));
+            using var first = concurrent[0];
+            using var second = concurrent[1];
+            Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+            var confirmation = first.Headers.Location!.ToString();
+            Assert.Contains("/Checkout/Confirmation", confirmation);
+            Assert.Equal(confirmation, second.Headers.Location!.ToString());
+            Assert.Contains("Thank you for your order", await client.GetStringAsync(confirmation));
+            using var repeat = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields));
+            Assert.Equal(confirmation, repeat.Headers.Location!.ToString());
+
+            await using var read = database.Context();
+            var order = await read.Orders.Include(o => o.Items).Include(o => o.DeliveryAddress)
+                .Include(o => o.Payments).Include(o => o.Deliveries).ThenInclude(d => d.StatusHistory)
+                .Include(o => o.StatusHistory).SingleAsync();
+            Assert.Equal("owner1", order.CustomerId);
+            Assert.Equal(OrderStatus.New, order.Status);
+            Assert.Equal(11.25m, order.TotalAmount);
+            Assert.Equal(8m, Assert.Single(order.Items).UnitPrice);
+            Assert.Equal("Synthetic street 12", order.DeliveryAddress!.StreetAddress);
+            Assert.Equal("Synthetic Account", order.DeliveryAddress.RecipientName);
+            Assert.Equal("Ring bell", order.DeliveryAddress.DeliveryInstructions);
+            Assert.Equal(PaymentStatus.Pending, Assert.Single(order.Payments).Status);
+            Assert.Equal(DeliveryStatus.AwaitingCourier, Assert.Single(Assert.Single(order.Deliveries).StatusHistory).ToStatus);
+            Assert.Equal(OrderStatus.New, Assert.Single(order.StatusHistory).ToStatus);
+            Assert.Empty(await read.CartItems.ToListAsync());
+            Assert.Null((await read.Carts.SingleAsync()).RestaurantId);
+        }
+
+        [Fact]
+        public async Task Checkout_RejectsForeignAddressUnavailableDishAndFailedAtomicSave()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using (var db = database.Context())
+            {
+                db.CustomerAddresses.Add(new CustomerAddress { UserId = "buyer", DeliveryAreaId = 1, StreetAddress = "Buyer street 12" });
+                await db.SaveChangesAsync();
+                db.CustomerAddresses.Add(new CustomerAddress { UserId = "owner1", DeliveryAreaId = 1, StreetAddress = "Owner street 12" });
+                await db.SaveChangesAsync();
+            }
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var clockHost = CreateClockHost(factory);
+            await using var host = clockHost.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+                services.AddDbContext<ApplicationDbContext>(options => options.AddInterceptors(new InvalidPayment()))));
+            using var client = IdentityRegistrationTests.Client(host);
+            using (var anonymous = await client.GetAsync("/Checkout"))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, anonymous.StatusCode);
+            }
+            using (var anonymousPost = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(new Dictionary<string, string>())))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, anonymousPost.StatusCode);
+            }
+            await LoginAsync(client, "buyer");
+            await SelectDistrictAsync(client, 1);
+            using (var added = await AddAsync(client, 1, 1))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
+            }
+            using (var csrf = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(new Dictionary<string, string>())))
+            {
+                Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
+            }
+            var fields = await CheckoutFieldsAsync(client);
+            fields["AddressId"] = "2";
+            using (var foreign = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Contains("valid saved addresses", await foreign.Content.ReadAsStringAsync());
+            }
+            await using (var db = database.Context())
+            {
+                (await db.Dishes.FindAsync(1))!.IsAvailable = false;
+                await db.SaveChangesAsync();
+            }
+            fields = await CheckoutFieldsAsync(client);
+            using (var unavailable = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Contains("dish is unavailable", await unavailable.Content.ReadAsStringAsync());
+            }
+            await using (var db = database.Context())
+            {
+                (await db.Dishes.FindAsync(1))!.IsAvailable = true;
+                await db.SaveChangesAsync();
+            }
+            fields = await CheckoutFieldsAsync(client);
+            fields["AddressId"] = "0";
+            fields["DeliveryAreaId"] = "1";
+            fields["StreetAddress"] = "Rollback street 15";
+            fields["SaveAddress"] = "true";
+            using (var failed = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(fields)))
+            {
+                Assert.Contains("order could not be saved", await failed.Content.ReadAsStringAsync());
+            }
+            await using var read = database.Context();
+            Assert.Equal(2, await read.CustomerAddresses.CountAsync());
+            Assert.Empty(await read.Orders.ToListAsync());
+            Assert.Empty(await read.Payments.ToListAsync());
+            Assert.Empty(await read.Deliveries.ToListAsync());
+            Assert.Single(await read.CartItems.ToListAsync());
+            Assert.Equal(1, (await read.Carts.SingleAsync()).RestaurantId);
+        }
+
+        private class InvalidPayment : SaveChangesInterceptor
+        {
+            public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+                InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                foreach (var payment in eventData.Context!.ChangeTracker.Entries<Payment>().Where(p => p.State == EntityState.Added))
+                {
+                    payment.Entity.Amount = -1;
+                }
+                return ValueTask.FromResult(result);
+            }
+        }
+
+        private static async Task<Dictionary<string, string>> CheckoutFieldsAsync(HttpClient client)
+        {
+            var html = await client.GetStringAsync("/Checkout");
+            var quote = WebUtility.HtmlDecode(Regex.Match(html, "name=\"Quote\" value=\"([^\"]+)\"").Groups[1].Value);
+            Assert.NotEmpty(quote);
+            return new Dictionary<string, string>
+            {
+                ["Quote"] = quote, ["AddressId"] = "1", ["Phone"] = "1234567", ["Note"] = "Please ring",
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, "/Checkout")
+            };
+        }
+
         [Fact]
         public async Task OwnerMenu_ActualAddFormPersistsDishAndDisablesAdditionAtQuantityLimit()
         {

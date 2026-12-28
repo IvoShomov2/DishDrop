@@ -6,7 +6,7 @@ This plan separates the actual technical foundation, school Stage 1, the upcomin
 
 ### Current implementation
 
-Source baseline: main merge commit `282f534` (PR #18, Midnight Orange UI Redesign), including merged PR #17 (customer profile and saved addresses). The cart implementation below describes the current `feature/shopping-cart` working tree. This inventory does not establish applied migrations or records in a local database.
+Source baseline: main merge commit `282f534` (PR #18, Midnight Orange UI Redesign), including merged PR #17 (customer profile and saved addresses). PR #19 merged the cart at main commit `5b3e617`. The current checkout slice is on `feature/checkout`. This inventory does not establish applied migrations or records in a local database.
 
 | Area | Implemented slice |
 | --- | --- |
@@ -89,7 +89,7 @@ Before implementing F11, resolve the behavior described in the [specification](p
 | F4. Categories/dishes and deletion | F3, Q4/Q5 | Owner slice implemented at `/MyRestaurant/Menu`: categories and dishes with one price, free-text quantity, URL, separate activity/availability, owner eligibility, server validation and concurrency checks. Empty-category deletion, ordered-dish deactivation with unchanged history, and cart-reference physical-deletion refusal with explicit deactivation. No custom JavaScript or schema changes; public catalog remains F5. |
 | F5. Public catalog | F3/F4 for real catalog data; address-selection slice below | Implemented with a 30-minute server-session browsing selection. HOME-ADDRESS/ADDRESS-SELECT/CATALOG-LOCATION and CATALOG-VIEW: address-first home, manual active district, visible changeable browsing location, active delivery coverage (not physical district), name search, public categories/dishes, truthful availability and empty states; no cuisine/rating filters. The cart is implemented in F6; checkout remains F7. |
 | F6. Cart | F1/F4/F5 | Implemented: one persistent cart and restaurant per Customer, confirmed clearing/replacement, quantities 1..99, removal, fresh price/fee totals, ownership/eligibility, availability and district checks, atomic concurrency and responsive UI. Cart values are not reservations or final order prices. |
-| F7. Checkout and snapshots | F6, approved Q1 | CHECKOUT: repeated server check, confirmed price/fee change, refusal for unavailable dish/another customer's address, no duplicates/partial records. |
+| F7. Checkout and snapshots | F6, approved Q1 | Implemented checkout and New order creation. CHECKOUT: repeated server check, confirmed price/fee change, refusal for unavailable dish/another customer's address, no duplicates/partial records. |
 | F8. Owner processes orders | F7 | STATUS: acceptance/rejection with reason, sequential Preparing/Ready, own orders only; no editing submitted content. |
 | F9. Courier coverage, claiming, and release | F2/F8, approved Q2 | DELIVERY: personal data after claiming, only Ready/free/allowed area, one active assignment, atomic concurrency; release with reason only before pickup. |
 | F10. Pickup, delivery, and cash payment | F9 | Order is “В доставка” at pickup; one action for Delivered/Paid and collector/time; repetition/partial failure does not damage history/money. |
@@ -106,7 +106,7 @@ Implemented sequence: **Home → select address/district → eligible restaurant
 - F3 owner restaurant management is implemented and supplies real restaurant information, optional image URLs, weekly schedule, active district coverage, common fee, and acceptance preference. F4 category/dish CRUD is implemented and supplies real menu content. F5 now reads that data for the public catalog/menu; approved restaurant records alone do not prove that the application database is populated or ordering is available.
 - The F5 home/address-selection slice is implemented: Sofia heading and primary action, “How DishDrop works”, authentication/partner entries, street/number plus a manually selected active district. The approved server-side Session has a 30-minute sliding idle timeout; anonymous selection creates no saved-address row and requires no schema expansion. There is no geocoding or location permission.
 - Implemented F5 against F3/F4 data: visible/changeable selected location, coverage-based eligible restaurant cards with truthful availability/empty states, and anonymously browsable categories/dishes. Verify HOME-ADDRESS, ADDRESS-SELECT, CATALOG-LOCATION, and CATALOG-VIEW without invented business data. Eligible Customers can now choose an owned saved address or a different temporary address; anonymous manual selection remains available.
-- The subsequent Stage 3 cart slice implements F6. F7 checkout and F8–F11 order/delivery workflows remain separately assigned; preserve LOCATION-CHECKOUT, existing cart-change confirmations, and fresh server checks in their implementation.
+- The subsequent Stage 3 cart slice implements F6. F7 checkout is implemented. F8–F11 order/delivery workflows remain separately assigned.
 
 The approved temporary Session adds no database schema, API integration, courier form or product sector. The remaining unaccepted-order suspension/blocking clarification is unchanged and does not authorize an assumed operational transition.
 
@@ -123,13 +123,13 @@ The demonstration target for 18 December 2026 remains **Home → select address/
 
 ### Stage 3 — functional shopping flow
 
-F6 is implemented on the shopping-cart branch following the Stage 2 profile and redesign merges. The supported journey is sign in → choose delivery district → browse an eligible restaurant → add dishes → manage the persistent cart. Acceptance CART is implemented with disposable SQL and HTTP regression coverage. F7 checkout/order creation and customer order history are the next separately assigned workflows; F8 restaurant order processing, F9–F10 courier delivery and cash payment, F11 coordinated administrative operations and F12 initial-version acceptance remain pending. The cart does not create orders or reserve items or amounts.
+F6 was merged in PR #19 following the Stage 2 profile and redesign merges. The supported journey is sign in → choose delivery district → browse an eligible restaurant → add dishes → manage the persistent cart. Acceptance CART is implemented with disposable SQL and HTTP regression coverage. F7 checkout/order creation is implemented on the checkout branch. Customer order history is separately assigned; F8 restaurant order processing, F9–F10 courier delivery and cash payment, F11 coordinated administrative operations and F12 initial-version acceptance remain pending. The cart does not create orders or reserve items or amounts.
 
 ### Explicitly postponed work
 
 Profile-name validation, owned saved-address management and browsing Session clearing/revalidation are now implemented. Email editing/recovery remain outside this slice; automatic reference-data seeding, new demonstration-data seeding and navigation-query optimization remain postponed.
 
-Checkout, orders/history, restaurant order processing, courier applications/delivery and external map API integration with associated JavaScript remain separate assignments. Their approved requirements and dependencies are unchanged; postponement does not turn them into Stage 2 catalog defects or authorize implementation.
+Order history, restaurant order processing, courier applications/delivery and external map API integration with associated JavaScript remain separate assignments. Their approved requirements and dependencies are unchanged; postponement does not turn them into Stage 2 catalog defects or authorize implementation.
 
 ## Future enhancements and final submission
 

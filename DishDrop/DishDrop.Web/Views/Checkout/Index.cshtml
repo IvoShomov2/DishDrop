@@ -1,0 +1,152 @@
+@model DishDrop.Web.Models.Checkout.CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    var cart = Model.Details.Cart;
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("bg-BG");
+}
+<div class="public-site checkout-page">
+    <nav class="breadcrumbs" aria-label="Breadcrumbs">
+        <a asp-controller="Cart" asp-action="Index">← Back to cart</a>
+    </nav>
+    <h1>Checkout</h1>
+    <p>Review your delivery details and order before confirming.</p>
+    <form asp-action="Place" method="post">
+        <input type="hidden" name="Quote" value="@Model.Form.Quote" />
+        <div asp-validation-summary="All" class="form-errors" role="alert"></div>
+        <div class="checkout-layout">
+            <div class="checkout-fields">
+                <section class="cart-surface">
+                    <h2>Delivery address</h2>
+                    <fieldset class="checkout-addresses">
+                        <legend class="visually-hidden">Choose a delivery address</legend>
+                        @foreach (var address in Model.Details.Addresses)
+                        {
+                            <label class="checkout-address">
+                                <input type="radio" name="AddressId" value="@address.Id" required
+                                       checked="@(Model.Form.AddressId == address.Id)" disabled="@(!address.IsDistrictActive)" />
+                                <span>
+                                    <strong>@address.StreetAddress</strong>
+                                    <span>Sofia, @address.DistrictName</span>
+                                    @if (address.Entrance != null || address.Floor != null || address.Apartment != null)
+                                    {
+                                        @if (address.Entrance != null)
+                                        {
+                                            <span>Entrance @address.Entrance</span>
+                                        }
+                                        @if (address.Floor != null)
+                                        {
+                                            <span>Floor @address.Floor</span>
+                                        }
+                                        @if (address.Apartment != null)
+                                        {
+                                            <span>Apartment @address.Apartment</span>
+                                        }
+                                    }
+                                    @if (address.DeliveryInstructions != null)
+                                    {
+                                        <span>@address.DeliveryInstructions</span>
+                                    }
+                                    @if (!address.IsDistrictActive)
+                                    {
+                                        <span class="status-pill neutral">District unavailable</span>
+                                    }
+                                </span>
+                            </label>
+                        }
+                        <label class="checkout-address checkout-different-address">
+                            <input type="radio" name="AddressId" value="0" required checked="@(Model.Form.AddressId == 0)" />
+                            <span>
+                                <strong>Use a different address</strong>
+                                <span>Enter an address for this delivery.</span>
+                            </span>
+                        </label>
+                        <div class="checkout-new-address">
+                            <div class="public-field">
+                                <label for="DeliveryAreaId">Sofia district</label>
+                                <select id="DeliveryAreaId" name="DeliveryAreaId">
+                                    <option value="0">Select district</option>
+                                    @foreach (var district in Model.Details.Districts)
+                                    {
+                                        <option value="@district.Id" selected="@(district.Id == Model.Form.DeliveryAreaId)">@district.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="public-field">
+                                <label for="StreetAddress">Street and number</label>
+                                <input id="StreetAddress" name="StreetAddress" value="@Model.Form.StreetAddress" maxlength="200" autocomplete="address-line1" />
+                            </div>
+                            <div class="checkout-address-details">
+                                <div class="public-field">
+                                    <label for="Entrance">Entrance (optional)</label>
+                                    <input id="Entrance" name="Entrance" value="@Model.Form.Entrance" maxlength="20" />
+                                </div>
+                                <div class="public-field">
+                                    <label for="Floor">Floor (optional)</label>
+                                    <input id="Floor" name="Floor" value="@Model.Form.Floor" maxlength="20" />
+                                </div>
+                                <div class="public-field">
+                                    <label for="Apartment">Apartment (optional)</label>
+                                    <input id="Apartment" name="Apartment" value="@Model.Form.Apartment" maxlength="20" />
+                                </div>
+                            </div>
+                            <label class="checkout-save-address">
+                                <input type="checkbox" name="SaveAddress" value="true" checked="@Model.Form.SaveAddress" />
+                                Save this address for future orders
+                            </label>
+                        </div>
+                    </fieldset>
+                </section>
+                <section class="cart-surface">
+                    <h2>Contact details</h2>
+                    <div class="public-field">
+                        <label for="recipient">Recipient</label>
+                        <input id="recipient" value="@Model.Details.RecipientName" readonly />
+                    </div>
+                    <div class="public-field">
+                        <label for="Phone">Contact phone</label>
+                        <input id="Phone" name="Phone" type="tel" value="@Model.Form.Phone" required maxlength="30" autocomplete="tel" />
+                    </div>
+                    <div class="public-field">
+                        <label for="Note">Delivery note (optional)</label>
+                        <textarea id="Note" name="Note" maxlength="500" rows="3">@Model.Form.Note</textarea>
+                    </div>
+                </section>
+                <section class="cart-surface">
+                    <h2>Payment method</h2>
+                    <div class="checkout-payment"><strong>Cash on delivery</strong><span>Pay when your order arrives.</span></div>
+                </section>
+            </div>
+            <aside class="cart-surface cart-summary">
+                <h2>Order summary</h2>
+                <p><strong>@cart.RestaurantName</strong></p>
+                <ul class="menu-cart-items">
+                    @foreach (var item in cart.Items)
+                    {
+                        <li>
+                            @if (item.ImageUrl != null)
+                            {
+                                <img class="cart-thumbnail" src="@item.ImageUrl" alt="" />
+                            }
+                            else
+                            {
+                                <div class="cart-thumbnail image-placeholder" aria-hidden="true"><span class="placeholder-dish"></span></div>
+                            }
+                            <div>
+                                <strong>@item.Name</strong>
+                                <p>@item.Quantity × @item.UnitPrice.ToString("F2", culture) EUR</p>
+                                <strong>@item.LineTotal.ToString("F2", culture) EUR</strong>
+                                @if (item.AvailabilityMessage != null)
+                                {
+                                    <p class="cart-warning">@item.AvailabilityMessage</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <partial name="~/Views/Cart/_Totals.cshtml" model="cart" />
+                <button class="action-primary" type="submit" disabled="@(cart.Items.Any(i => i.AvailabilityMessage != null))">Place order</button>
+                <p class="muted checkout-footnote">Pay in cash upon delivery. Your order is submitted only after you confirm.</p>
+            </aside>
+        </div>
+    </form>
+</div>

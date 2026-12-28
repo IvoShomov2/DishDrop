@@ -41,7 +41,7 @@ namespace DishDrop.Web.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Add()
+        public async Task<IActionResult> Add(bool checkout = false)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (userId == null)
@@ -52,6 +52,7 @@ namespace DishDrop.Web.Controllers
             {
                 return Forbid();
             }
+            ViewData["Checkout"] = checkout;
             var form = new CustomerAddressFormModel();
             await PopulateDistrictsAsync(form);
             return View("Form", form);
@@ -59,7 +60,7 @@ namespace DishDrop.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Add(CustomerAddressFormModel form)
+        public async Task<IActionResult> Add(CustomerAddressFormModel form, bool checkout = false)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (userId == null)
@@ -70,6 +71,7 @@ namespace DishDrop.Web.Controllers
             {
                 return Forbid();
             }
+            ViewData["Checkout"] = checkout;
             ValidateForm(form);
             if (ModelState.IsValid)
             {
@@ -86,7 +88,7 @@ namespace DishDrop.Web.Controllers
                 if (error == null)
                 {
                     TempData["AddressSuccess"] = "Address added.";
-                    return RedirectToAction(nameof(Index));
+                    return checkout ? RedirectToAction("Index", "Checkout") : RedirectToAction(nameof(Index));
                 }
                 ModelState.AddModelError("", error);
             }

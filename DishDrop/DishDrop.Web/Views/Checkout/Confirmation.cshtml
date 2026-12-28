@@ -1,0 +1,13 @@
+@model string
+@{
+    ViewData["Title"] = "Order confirmed";
+}
+<section class="cart-surface checkout-confirmation">
+    <span class="checkout-success-mark" aria-hidden="true">✓</span>
+    <p class="eyebrow">Order received</p>
+    <h1>Thank you for your order!</h1>
+    <p>Your order has been placed and is awaiting restaurant acceptance.</p>
+    <div class="checkout-number">Order number <strong>@Model</strong></div>
+    <p>Payment method: Cash on delivery</p>
+    <a class="action-primary" asp-controller="RestaurantCatalog" asp-action="Index">Continue browsing</a>
+</section>

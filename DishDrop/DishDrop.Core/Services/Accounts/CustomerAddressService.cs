@@ -63,7 +63,7 @@ namespace DishDrop.Core.Services.Accounts
                 .SingleOrDefaultAsync();
         }
 
-        public async Task<string?> AddAddressAsync(string userId, CustomerAddressInputDto input)
+        public async Task<string?> StageAddressAsync(string userId, CustomerAddressInputDto input)
         {
             if (!await accounts.IsEligibleCustomerAsync(userId))
             {
@@ -84,6 +84,17 @@ namespace DishDrop.Core.Services.Accounts
                 Apartment = input.Apartment,
                 DeliveryInstructions = input.DeliveryInstructions
             });
+            return null;
+        }
+
+        public async Task<string?> AddAddressAsync(string userId, CustomerAddressInputDto input)
+        {
+            var error = await StageAddressAsync(userId, input);
+            if (error != null)
+            {
+                return error;
+            }
+
             try
             {
                 await db.SaveChangesAsync();
@@ -151,7 +162,7 @@ namespace DishDrop.Core.Services.Accounts
             }
         }
 
-        private async Task<string?> ValidateAddressAsync(CustomerAddressInputDto input)
+        public async Task<string?> ValidateAddressAsync(CustomerAddressInputDto input)
         {
             input.StreetAddress = input.StreetAddress?.Trim() ?? "";
             input.Entrance = string.IsNullOrWhiteSpace(input.Entrance) ? null : input.Entrance.Trim();
