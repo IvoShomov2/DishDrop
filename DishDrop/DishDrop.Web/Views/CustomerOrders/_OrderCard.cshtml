@@ -1,0 +1,16 @@
+@model DishDrop.Core.DTOs.Orders.OrderSummaryDto
+<article class="order-card cart-surface">
+    <div>
+        <span class="order-label">Order @Model.OrderNumber</span>
+        <h3>@Model.RestaurantName</h3>
+        <p>@Model.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC · @Model.ItemCount @(Model.ItemCount == 1 ? "item" : "items")</p>
+    </div>
+    <div class="order-card-status">
+        <span class="order-badge @(Model.IsActive ? "order-active" : "")">@Model.StatusText</span>
+        <span>Payment: @Model.PaymentText</span>
+    </div>
+    <div class="order-card-total">
+        <strong>@Model.Total.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) @Model.Currency</strong>
+        <a class="action-secondary" asp-action="Details" asp-route-id="@Model.Id">View details</a>
+    </div>
+</article>

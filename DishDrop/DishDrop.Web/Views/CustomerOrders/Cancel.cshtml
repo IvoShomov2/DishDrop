@@ -1,0 +1,23 @@
+@model DishDrop.Web.Models.Orders.OrderCancellationViewModel
+@{
+    ViewData["Title"] = "Cancel order";
+}
+<section class="cart-surface cart-confirmation">
+    <p class="eyebrow">Order @Model.Details.Summary.OrderNumber</p>
+    <h1>Cancel this order?</h1>
+    <p>Your order from <strong>@Model.Details.Summary.RestaurantName</strong> will be cancelled. This action cannot be undone.</p>
+    <form asp-action="Cancel" method="post">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <input type="hidden" asp-for="Form.Id" />
+        <input type="hidden" asp-for="Form.RowVersion" />
+        <div class="public-field">
+            <label asp-for="Form.Reason">Cancellation reason</label>
+            <textarea asp-for="Form.Reason" required minlength="3" maxlength="500" rows="4" class="form-control"></textarea>
+            <span asp-validation-for="Form.Reason" class="text-danger"></span>
+        </div>
+        <div class="account-actions">
+            <button type="submit" class="action-primary">Confirm cancellation</button>
+            <a class="action-secondary" asp-action="Details" asp-route-id="@Model.Details.Summary.Id">Keep order</a>
+        </div>
+    </form>
+</section>

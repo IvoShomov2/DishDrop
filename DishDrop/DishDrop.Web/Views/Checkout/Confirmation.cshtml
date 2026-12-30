@@ -9,5 +9,6 @@
     <p>Your order has been placed and is awaiting restaurant acceptance.</p>
     <div class="checkout-number">Order number <strong>@Model</strong></div>
     <p>Payment method: Cash on delivery</p>
+    <a class="action-secondary" asp-controller="CustomerOrders" asp-action="Index">My orders</a>
     <a class="action-primary" asp-controller="RestaurantCatalog" asp-action="Index">Continue browsing</a>
 </section>
