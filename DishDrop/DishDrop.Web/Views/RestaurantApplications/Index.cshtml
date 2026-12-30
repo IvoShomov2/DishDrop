@@ -90,4 +90,24 @@
             <dt>Delivery fee</dt><dd>@Model.Details.DeliveryFee?.ToString("F2", System.Globalization.CultureInfo.GetCultureInfo("bg-BG")) EUR</dd>
         </dl>
     }
+    @if (Model.Details != null && Model.Details.History.Count > 0)
+    {
+        <h2>Application history</h2>
+        @foreach (var entry in Model.Details.History)
+        {
+            var reason = entry.Reason;
+            if (entry.Status == ApprovalStatus.Pending && reason == "Подадена кандидатура")
+            {
+                reason = "Application submitted";
+            }
+            else if (entry.Status == ApprovalStatus.Pending && reason == "Повторно подадена кандидатура")
+            {
+                reason = "Application resubmitted";
+            }
+            <p>
+                <time datetime="@entry.AtUtc.ToString("O")">@entry.AtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</time>
+                — @entry.Status: @reason
+            </p>
+        }
+    }
 </section>

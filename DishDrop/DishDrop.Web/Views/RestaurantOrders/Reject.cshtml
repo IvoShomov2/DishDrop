@@ -1,0 +1,22 @@
+@model DishDrop.Web.Models.Orders.RejectOrderViewModel
+@{
+    ViewData["Title"] = "Reject order";
+}
+<section class="cart-surface cart-confirmation">
+    <p class="eyebrow">Order @Model.Details.Summary.OrderNumber</p>
+    <h1>Reject this order?</h1>
+    <p>The customer will see your reason. The order and its pending cash payment and delivery will be closed.</p>
+    <form asp-action="Reject" asp-route-id="@Model.Details.Summary.Id" method="post">
+        <input type="hidden" asp-for="Form.RowVersion" />
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <div class="public-field">
+            <label asp-for="Form.Reason">Rejection reason</label>
+            <textarea asp-for="Form.Reason" required minlength="3" maxlength="500" rows="4" class="form-control"></textarea>
+            <span asp-validation-for="Form.Reason" class="text-danger"></span>
+        </div>
+        <div class="owner-order-actions">
+            <button type="submit" class="action-primary">Confirm rejection</button>
+            <a class="action-secondary" asp-action="Details" asp-route-id="@Model.Details.Summary.Id">Keep order</a>
+        </div>
+    </form>
+</section>

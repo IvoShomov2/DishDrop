@@ -66,6 +66,7 @@ namespace DishDrop.Web
             builder.Services.AddScoped<ICartService, CartService>();
             builder.Services.AddScoped<ICheckoutService, CheckoutService>();
             builder.Services.AddScoped<ICustomerOrderService, CustomerOrderService>();
+            builder.Services.AddScoped<IRestaurantOrderService, RestaurantOrderService>();
             builder.Services.AddScoped<BrowsingLocationService>();
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();

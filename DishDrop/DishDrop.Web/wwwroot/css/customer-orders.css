@@ -27,3 +27,16 @@
     .order-card-total { justify-items: start; }
     .order-card-total .action-secondary { width: 100%; }
 }
+
+.owner-orders-content { min-width: 0; }
+.owner-orders .orders-section h2 { display: flex; align-items: center; gap: 10px; }
+.owner-orders .orders-section h2 .order-badge { font-size: .85rem; }
+.owner-orders .order-card a.action-secondary { text-decoration: none; }
+.owner-order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.owner-orders .order-details-grid h3 { font-size: 1.05rem; }
+@media (min-width: 1000px) {
+    .restaurant-workspace.owner-orders > .owner-orders-content { grid-column: 2; }
+}
+@media (max-width: 780px) {
+    .owner-order-actions > *, .owner-order-actions button { width: 100%; }
+}

@@ -57,7 +57,7 @@
             <div>
                 <h2>Own a restaurant?</h2>
                 <p>Reach more customers in Sofia with DishDrop.</p>
-                @if (Model.ShowRestaurantApplication)
+                @if (Model.ShowRestaurantApplication && !User.IsInRole(DishDrop.Data.RoleNames.Restaurant))
                 {
                     <a class="action-secondary" asp-controller="RestaurantApplications" asp-action="Index">Restaurant application <span aria-hidden="true">→</span></a>
                 }
