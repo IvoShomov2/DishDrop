@@ -1,0 +1,71 @@
+@model DishDrop.Core.DTOs.Orders.RestaurantOrderListDto
+@using DishDrop.Data.Enums
+@{
+    ViewData["CompletionOnly"] = Model.CompletionOnly;
+    ViewData["Title"] = "Restaurant orders";
+    var newOrders = Model.Orders.Where(o => o.Status == OrderStatus.New).ToList();
+    var activeOrders = Model.Orders.Where(o => o.IsActive && o.Status != OrderStatus.New).ToList();
+    var history = Model.Orders.Where(o => !o.IsActive).ToList();
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/customer-orders.css" asp-append-version="true" />
+}
+<div class="restaurant-workspace owner-orders">
+    <partial name="_OwnerNavigation" />
+    <header class="workspace-heading">
+        <p class="workspace-eyebrow">@Model.RestaurantName</p>
+        <h1>Orders</h1>
+        <p>Review incoming orders, track preparation and see your order history.</p>
+    </header>
+    <div class="owner-orders-content">
+        <partial name="_OrderMessages" />
+        @if (Model.CompletionOnly)
+        {
+            <p class="workspace-warning" role="note">Account blocking is pending. Only accepted orders still in preparation can be completed here.</p>
+        }
+        else
+        {
+            @if (Model.IsSuspended)
+            {
+                <p class="workspace-warning" role="note">The restaurant is suspended. New orders cannot be accepted or rejected. Already accepted orders can be prepared and marked ready.</p>
+            }
+            <section class="orders-section" aria-labelledby="new-orders">
+                <h2 id="new-orders">New orders <span class="order-badge">@newOrders.Count</span></h2>
+                @if (newOrders.Count == 0)
+                {
+                    <div class="cart-surface order-empty"><p>No new orders to review.</p></div>
+                }
+                @foreach (var order in newOrders)
+                {
+                    <partial name="_RestaurantOrderCard" model="order" />
+                }
+            </section>
+        }
+        <section class="orders-section" aria-labelledby="active-orders">
+            <h2 id="active-orders">Active orders <span class="order-badge">@activeOrders.Count</span></h2>
+            @if (activeOrders.Count == 0)
+            {
+                <div class="cart-surface order-empty"><p>No active orders.</p></div>
+            }
+            @foreach (var order in activeOrders)
+            {
+                <partial name="_RestaurantOrderCard" model="order" />
+            }
+        </section>
+        @if (!Model.CompletionOnly)
+        {
+            <section class="orders-section" aria-labelledby="past-orders">
+                <h2 id="past-orders">Order history <span class="order-badge">@history.Count</span></h2>
+                @if (history.Count == 0)
+                {
+                    <div class="cart-surface order-empty"><p>No past orders yet.</p></div>
+                }
+                @foreach (var order in history)
+                {
+                    <partial name="_RestaurantOrderCard" model="order" />
+                }
+            </section>
+        }
+    </div>
+</div>

@@ -1,3 +1,13 @@
+@using DishDrop.Data
+@using DishDrop.Data.Entities
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var isOwner = User.IsInRole(RoleNames.Restaurant) && !User.IsInRole(RoleNames.Courier) && !User.IsInRole(RoleNames.Admin);
+    var owner = isOwner ? await UserManager.GetUserAsync(User) : null;
+    var completionOnly = owner?.IsBlockPending == true;
+}
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -16,42 +26,42 @@
     <body class="dishdrop-site">
         <a class="skip-link" href="#main-content">Skip to content</a>
         <header class="site-header">
-            <div class="site-header-inner">
-                <a class="dishdrop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="DishDrop — home"><span class="brand-mark" aria-hidden="true"></span><span>Dish<span class="brand-accent">Drop</span></span></a>
+            <div class="site-header-inner @(User.Identity?.IsAuthenticated == true ? "header-signed-in" : "header-guest")">
+                <a class="dishdrop-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="DishDrop — home">
+                    <span class="brand-mark" aria-hidden="true"></span><span>Dish<span class="brand-accent">Drop</span></span>
+                </a>
                 <nav class="site-navigation" aria-label="Main navigation">
                     <ul class="site-links">
-                        @if (User.IsInRole("Admin"))
+                        @if (User.IsInRole(RoleNames.Admin))
                         {
                             <li>
-                                <a asp-area="Admin" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantApplications" ? "page" : null)">Restaurant applications</a>
+                                <a asp-area="Admin" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(currentController == "RestaurantApplications" ? "page" : null)">Restaurant applications</a>
                             </li>
                         }
                         else
                         {
                             <li>
-                                <a asp-area="" asp-controller="RestaurantCatalog" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantCatalog" ? "page" : null)">Restaurants</a>
+                                <a asp-area="" asp-controller="RestaurantCatalog" asp-action="Index" aria-current="@(currentController == "RestaurantCatalog" ? "page" : null)">Restaurants</a>
                             </li>
-                            @if (User.IsInRole("Restaurant") && !User.IsInRole("Courier"))
+                            @if (isOwner)
                             {
                                 <li>
-                                    <a asp-area="" asp-controller="MyRestaurant" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "MyRestaurant" ? "page" : null)">My restaurant</a>
+                                    <a asp-area="" asp-controller="@(completionOnly ? "RestaurantOrders" : "MyRestaurant")" asp-action="Index"
+                                       aria-current="@(currentController is "MyRestaurant" or "RestaurantMenu" or "RestaurantOrders" ? "page" : null)">My restaurant</a>
                                 </li>
-                                @await Component.InvokeAsync("OwnerMenuNavigation")
                             }
-                            @if (User.IsInRole("Customer") && !User.IsInRole("Courier"))
+                            @if (User.IsInRole(RoleNames.Customer) && !User.IsInRole(RoleNames.Courier) && !isOwner)
                             {
                                 <li>
-                                    <a asp-area="" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "RestaurantApplications" ? "page" : null)">Restaurant application</a>
+                                    <a asp-area="" asp-controller="RestaurantApplications" asp-action="Index" aria-current="@(currentController == "RestaurantApplications" ? "page" : null)">Restaurant application</a>
                                 </li>
                             }
-                        }
-                        @if (User.IsInRole("Customer") && !User.IsInRole("Admin"))
-                        {
-                            @await Component.InvokeAsync("CartNavigation")
                         }
                     </ul>
-                    <partial name="_LoginPartial" />
                 </nav>
+                <div class="header-tools">
+                    @await Component.InvokeAsync("AccountNavigation")
+                </div>
             </div>
         </header>
         <main id="main-content" class="site-main" tabindex="-1">

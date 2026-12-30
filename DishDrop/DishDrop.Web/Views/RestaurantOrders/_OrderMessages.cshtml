@@ -1,0 +1,8 @@
+@if (TempData["RestaurantOrderSuccess"] is string success)
+{
+    <p class="workspace-success" role="status">@success</p>
+}
+@if (TempData["RestaurantOrderError"] is string error)
+{
+    <p class="workspace-errors" role="alert">@error</p>
+}

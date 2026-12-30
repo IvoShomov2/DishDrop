@@ -20,7 +20,7 @@ Implemented features:
 
 Public visibility requires approval, administrative activity and active delivery coverage for the selected active district. Physical district is separate from coverage. Closed/voluntarily paused restaurants remain browsable; inactive categories/dishes are excluded and temporarily unavailable active dishes remain visible. Availability uses Europe/Sofia time, opening inclusive and closing exclusive.
 
-The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. The approved Midnight Orange design uses English interface text and preserves real user-entered content. Checkout creates a New order, cash-on-delivery payment, delivery placeholder and initial histories atomically. My Orders displays original snapshots and order history, with eligible New cancellation. Restaurant order processing and delivery operations remain future work.
+The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. The approved Midnight Orange design uses English interface text and preserves real user-entered content. Checkout creates a New order, cash-on-delivery payment, delivery placeholder and initial histories atomically. My Orders displays original snapshots and order history, with eligible New cancellation. Restaurant owners can review New orders, reject with a reason or progress accepted orders through preparation and Ready. Courier and delivery operations remain future work.
 
 ### Roles and current capabilities
 
@@ -151,6 +151,7 @@ In Visual Studio, open the solution, set DishDrop.Web as Startup Project and sel
 | Saved addresses | `/CustomerAddresses` |
 | Checkout | `/Checkout` (owned saved or one-time address, contact phone, review and place order) |
 | My orders | `/CustomerOrders` (active/history, snapshot details and cancellation confirmation) |
+| Restaurant orders | `/MyRestaurant/Orders` (new/active/history, snapshot details, accept, reject, prepare and mark ready) |
 | Shopping cart | `/Cart` (add from `/Restaurants/{id}`; quantities, remove and clear/replace confirmation) |
 | Owner restaurant management | `/MyRestaurant`, `/MyRestaurant/Information`, `/MyRestaurant/Schedule`, `/MyRestaurant/Coverage`, `/MyRestaurant/Acceptance` |
 | Owner menu management | `/MyRestaurant/Menu` |
@@ -188,9 +189,9 @@ CI separates non-database tests from disposable SQL Server 2022 tests and checks
 
 ## Remaining work and documentation
 
-Stage 2 includes profile/saved addresses, the address-first demonstration and the merged Midnight Orange UI. Demonstration-data preparation, school-formatted Chapter 2 and consultant approval remain separate. Stage 3 cart is merged through PR #19. Checkout was merged in PR #20. Customer order history and cancellation are implemented. Restaurant processing is the next separate workflow.
+Stage 2 includes profile/saved addresses, the address-first demonstration and the merged Midnight Orange UI. Demonstration-data preparation, school-formatted Chapter 2 and consultant approval remain separate. Stage 3 cart is merged through PR #19. Checkout was merged in PR #20. Customer order history and cancellation were merged in PR #21. F8 restaurant order processing is implemented; courier workflows remain separate.
 
-Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
+Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
 
 | Document | Purpose |
 | --- | --- |

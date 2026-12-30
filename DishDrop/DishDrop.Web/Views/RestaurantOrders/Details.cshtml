@@ -1,0 +1,102 @@
+@model DishDrop.Core.DTOs.Orders.RestaurantOrderDetailsDto
+@{
+    ViewData["CompletionOnly"] = Model.CompletionOnly;
+    ViewData["Title"] = "Restaurant order";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("bg-BG");
+    var currency = Model.Summary.Currency;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/restaurant-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/customer-orders.css" asp-append-version="true" />
+}
+<div class="restaurant-workspace owner-orders">
+    <partial name="_OwnerNavigation" />
+    <header class="workspace-heading">
+        <a class="text-link" asp-action="Index">← Orders</a>
+        <p class="workspace-eyebrow">@Model.Summary.RestaurantName</p>
+        <h1>Order details</h1>
+        <p>@Model.Summary.OrderNumber · @Model.Summary.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p>
+    </header>
+    <div class="owner-orders-content">
+        <partial name="_OrderMessages" />
+        <div class="order-details-grid">
+            <section class="cart-surface">
+                <h2>Order summary</h2>
+                <span class="order-badge @(Model.Summary.IsActive ? "order-active" : "")">@Model.Summary.StatusText</span>
+                <p>Payment: @Model.Summary.PaymentText · Cash on delivery</p>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="order-line">
+                        <div>
+                            <strong>@item.DishName</strong>
+                            <small>@item.Quantity × @item.UnitPrice.ToString("F2", culture) @currency</small>
+                        </div>
+                        <strong>@item.LineTotal.ToString("F2", culture) @currency</strong>
+                    </div>
+                }
+                <dl class="order-totals">
+                    <dt>Subtotal</dt><dd>@Model.Subtotal.ToString("F2", culture) @currency</dd>
+                    <dt>Delivery fee</dt><dd>@Model.DeliveryFee.ToString("F2", culture) @currency</dd>
+                    <dt class="order-grand">Total</dt><dd class="order-grand">@Model.Summary.Total.ToString("F2", culture) @currency</dd>
+                </dl>
+            </section>
+            <section class="cart-surface">
+                <h2>Order actions</h2>
+                @if (!string.IsNullOrEmpty(Model.Note))
+                {
+                    <h3>Customer note</h3>
+                    <p>@Model.Note</p>
+                }
+                else
+                {
+                    <p>No customer note.</p>
+                }
+                @if (Model.CanReview)
+                {
+                    <div class="owner-order-actions">
+                        <form asp-action="Accept" asp-route-id="@Model.Summary.Id" method="post">
+                            <input type="hidden" name="rowVersion" value="@Model.RowVersion" />
+                            <button type="submit" class="action-primary">Accept order</button>
+                        </form>
+                        <a class="action-secondary order-cancel-link" asp-action="Reject" asp-route-id="@Model.Summary.Id">Reject order</a>
+                    </div>
+                }
+                else if (Model.CanPrepare)
+                {
+                    <form asp-action="Prepare" asp-route-id="@Model.Summary.Id" method="post">
+                        <input type="hidden" name="rowVersion" value="@Model.RowVersion" />
+                        <button type="submit" class="action-primary">Start preparing</button>
+                    </form>
+                }
+                else if (Model.CanMarkReady)
+                {
+                    <form asp-action="Ready" asp-route-id="@Model.Summary.Id" method="post">
+                        <input type="hidden" name="rowVersion" value="@Model.RowVersion" />
+                        <button type="submit" class="action-primary">Mark ready for pickup</button>
+                    </form>
+                }
+                else
+                {
+                    <p>No owner action is currently available for this order.</p>
+                }
+            </section>
+            <section class="cart-surface order-history-panel">
+                <h2>Status history</h2>
+                @if (Model.History.Count == 0)
+                {
+                    <p>No status history available.</p>
+                }
+                <ol class="order-timeline">
+                    @foreach (var item in Model.History)
+                    {
+                        <li>
+                            <strong>@item.Status</strong>
+                            <time>@item.ChangedAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC</time>
+                            <p>@item.Reason</p>
+                        </li>
+                    }
+                </ol>
+            </section>
+        </div>
+    </div>
+</div>

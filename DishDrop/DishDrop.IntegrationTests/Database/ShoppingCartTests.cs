@@ -18,6 +18,364 @@ namespace DishDrop.IntegrationTests.Database
     [Trait("Category", "Database")]
     public class ShoppingCartTests
     {
+        [Fact]
+        public async Task HeaderNavigation_IsCompactAndPreservesRoleAppropriateAccess()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using (var db = database.Context())
+            {
+                db.Set<RestaurantApprovalHistory>().Add(new RestaurantApprovalHistory
+                {
+                    RestaurantId = 1,
+                    FromStatus = ApprovalStatus.Pending,
+                    ToStatus = ApprovalStatus.Approved,
+                    ChangedByUserId = "admin",
+                    ChangedAtUtc = DateTime.UtcNow,
+                    Reason = "Synthetic approval evidence"
+                });
+                await db.SaveChangesAsync();
+            }
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var host = CreateClockHost(factory);
+            using var customer = IdentityRegistrationTests.Client(host);
+            using var owner = IdentityRegistrationTests.Client(host);
+            using var admin = IdentityRegistrationTests.Client(host);
+            using var courier = IdentityRegistrationTests.Client(host);
+
+            var guestHeader = Header(await customer.GetStringAsync("/"));
+            Assert.Contains("Create account", guestHeader);
+            Assert.Contains("Sign in", guestHeader);
+            Assert.DoesNotContain("header-account", guestHeader);
+
+            await LoginAsync(customer, "buyer");
+            var customerHeader = Header(await customer.GetStringAsync("/"));
+            Assert.Contains("Restaurant application", customerHeader);
+            Assert.Contains("aria-label=\"Shopping cart, 0 items\"", customerHeader);
+            Assert.Contains("<details class=\"header-account\"", customerHeader);
+            Assert.Contains("My profile", customerHeader);
+            Assert.Contains("My orders", customerHeader);
+            Assert.Contains("My addresses", customerHeader);
+            Assert.Contains("Sign out", customerHeader);
+            Assert.Contains("method=\"post\"", customerHeader);
+            Assert.Contains("__RequestVerificationToken", customerHeader);
+
+            await LoginAsync(owner, "owner1");
+            var ownerHeader = Header(await owner.GetStringAsync("/"));
+            Assert.Contains("My restaurant", ownerHeader);
+            Assert.DoesNotContain("Restaurant application", ownerHeader);
+            Assert.DoesNotContain("/MyRestaurant/Menu", ownerHeader);
+            Assert.DoesNotContain("/MyRestaurant/Orders", ownerHeader);
+            Assert.Contains("Shopping cart, 0 items", ownerHeader);
+            var management = await owner.GetStringAsync("/MyRestaurant");
+            Assert.Contains("/MyRestaurant/Menu", management);
+            Assert.Contains("/MyRestaurant/Orders", management);
+            Assert.Contains("Application history", management);
+            var applicationHistory = await owner.GetStringAsync("/RestaurantApplications");
+            Assert.Contains("Status: Approved", applicationHistory);
+            Assert.Contains("Synthetic approval evidence", applicationHistory);
+
+            await LoginAsync(admin, "admin");
+            var adminHeader = Header(await admin.GetStringAsync("/"));
+            Assert.Contains("href=\"/Admin", adminHeader);
+            Assert.Contains("Restaurant applications", adminHeader);
+            Assert.DoesNotContain("Shopping cart", adminHeader);
+            Assert.DoesNotContain("My orders", adminHeader);
+            Assert.DoesNotContain("My addresses", adminHeader);
+            Assert.DoesNotContain("My restaurant", adminHeader);
+            Assert.Contains("Sign out", adminHeader);
+
+            await LoginAsync(courier, "courier");
+            var courierHeader = Header(await courier.GetStringAsync("/"));
+            Assert.Contains("Shopping cart, 0 items", courierHeader);
+            Assert.Contains("My orders", courierHeader);
+            Assert.DoesNotContain("Restaurant application", courierHeader);
+            Assert.DoesNotContain("My restaurant", courierHeader);
+
+            await using (var db = database.Context())
+            {
+                (await db.Users.FindAsync("owner1"))!.IsBlockPending = true;
+                await db.SaveChangesAsync();
+            }
+            var pendingHeader = Header(await owner.GetStringAsync("/"));
+            Assert.Contains("/MyRestaurant/Orders", pendingHeader);
+            Assert.Contains("My restaurant", pendingHeader);
+            Assert.DoesNotContain("Shopping cart", pendingHeader);
+            Assert.DoesNotContain("My orders", pendingHeader);
+            Assert.DoesNotContain("My addresses", pendingHeader);
+            Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/MyRestaurant/Orders")).StatusCode);
+        }
+
+        private static string Header(string html)
+        {
+            return Regex.Match(html, "<header\\b[^>]*class=\"site-header\"[^>]*>[\\s\\S]*?</header>").Value;
+        }
+
+        [Fact]
+        public async Task RestaurantOrders_SequentialTransitionsAndRestrictedCompletion()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var host = CreateClockHost(factory);
+            using var customer = IdentityRegistrationTests.Client(host);
+            using var owner = IdentityRegistrationTests.Client(host);
+            using var foreign = IdentityRegistrationTests.Client(host);
+            using var anonymous = await owner.GetAsync("/MyRestaurant/Orders");
+            Assert.Equal(HttpStatusCode.Redirect, anonymous.StatusCode);
+
+            await LoginAsync(customer, "buyer");
+            await LoginAsync(owner, "owner1");
+            await LoginAsync(foreign, "owner2");
+            var id = await PlaceRestaurantOrderAsync(customer, database);
+            var path = "/MyRestaurant/Orders/" + id;
+            using var customerDenied = await customer.GetAsync("/MyRestaurant/Orders");
+            Assert.Equal(HttpStatusCode.Redirect, customerDenied.StatusCode);
+            using var foreignDenied = await foreign.GetAsync(path);
+            Assert.Equal(HttpStatusCode.NotFound, foreignDenied.StatusCode);
+
+            await using (var db = database.Context())
+            {
+                (await db.Dishes.FindAsync(1))!.Price = 99m;
+                (await db.Dishes.FindAsync(1))!.Name = "Changed name";
+                await db.SaveChangesAsync();
+            }
+            var list = await owner.GetStringAsync("/MyRestaurant/Orders");
+            Assert.Contains("New orders", list);
+            Assert.Contains(path, list);
+            Assert.DoesNotContain(path, await foreign.GetStringAsync("/MyRestaurant/Orders"));
+            var details = await owner.GetStringAsync(path);
+            Assert.Contains("Dish 1", details);
+            Assert.Contains("6,25 EUR", details);
+            Assert.Contains("8,75 EUR", details);
+            Assert.Contains("Please ring", details);
+            Assert.DoesNotContain("Changed name", details);
+            var fields = await OwnerOrderFieldsAsync(owner, path);
+            var foreignFields = new Dictionary<string, string>(fields)
+            {
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(foreign, "/MyRestaurant/Orders")
+            };
+            using var unauthorized = await foreign.PostAsync(path + "/Accept", new FormUrlEncodedContent(foreignFields));
+            using var csrf = await owner.PostAsync(path + "/Accept", new FormUrlEncodedContent(Array.Empty<KeyValuePair<string, string>>()));
+            Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
+            await PostOwnerOrderAsync(owner, path + "/Ready", fields);
+            await using (var db = database.Context())
+            {
+                Assert.Equal(OrderStatus.New, (await db.Orders.SingleAsync()).Status);
+                (await db.Restaurants.FindAsync(1))!.IsActive = false;
+                await db.SaveChangesAsync();
+            }
+            await PostOwnerOrderAsync(owner, path + "/Accept", fields);
+            await using (var db = database.Context())
+            {
+                Assert.Equal(OrderStatus.New, (await db.Orders.SingleAsync()).Status);
+                (await db.Restaurants.FindAsync(1))!.IsActive = true;
+                await db.SaveChangesAsync();
+            }
+            var responses = await Task.WhenAll(owner.PostAsync(path + "/Accept", new FormUrlEncodedContent(fields)),
+                owner.PostAsync(path + "/Accept", new FormUrlEncodedContent(fields)));
+            foreach (var response in responses)
+            {
+                using (response)
+                {
+                    Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                }
+            }
+            Assert.Contains("Accepted", await customer.GetStringAsync("/CustomerOrders/Details/" + id));
+            await using (var db = database.Context())
+            {
+                Assert.Equal(OrderStatus.Accepted, (await db.Orders.SingleAsync()).Status);
+                Assert.Single(await db.Set<OrderStatusHistory>().Where(h => h.ToStatus == OrderStatus.Accepted).ToListAsync());
+                (await db.Restaurants.FindAsync(1))!.IsActive = false;
+                await db.SaveChangesAsync();
+            }
+            fields = await OwnerOrderFieldsAsync(owner, path);
+            await PostOwnerOrderAsync(owner, path + "/Prepare", fields);
+            await using (var db = database.Context())
+            {
+                Assert.Equal(OrderStatus.Preparing, (await db.Orders.SingleAsync()).Status);
+                (await db.Users.FindAsync("owner1"))!.IsBlockPending = true;
+                await db.SaveChangesAsync();
+            }
+            fields = await OwnerOrderFieldsAsync(owner, path);
+            Assert.DoesNotContain("Order history", await owner.GetStringAsync("/MyRestaurant/Orders"));
+            await PostOwnerOrderAsync(owner, path + "/Ready", fields);
+            await using (var db = database.Context())
+            {
+                var history = await db.Set<OrderStatusHistory>().OrderBy(h => h.Id).ToListAsync();
+                Assert.Equal(new[] { OrderStatus.New, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready }, history.Select(h => h.ToStatus));
+                Assert.All(history.Skip(1), h => Assert.Equal("owner1", h.ChangedByUserId));
+                Assert.Equal(OrderStatus.Ready, (await db.Orders.SingleAsync()).Status);
+                Assert.Equal(PaymentStatus.Pending, (await db.Payments.SingleAsync()).Status);
+                Assert.Equal(DeliveryStatus.AwaitingCourier, (await db.Deliveries.SingleAsync()).Status);
+                (await db.Users.FindAsync("owner1"))!.IsActive = false;
+                await db.SaveChangesAsync();
+            }
+            Assert.Contains("Ready for pickup", await customer.GetStringAsync("/CustomerOrders/Details/" + id));
+            using var inactive = await owner.GetAsync("/MyRestaurant/Orders");
+            Assert.Equal(HttpStatusCode.Redirect, inactive.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("success")]
+        [InlineData("rollback")]
+        [InlineData("paid")]
+        [InlineData("pending-block")]
+        public async Task RestaurantOrders_RejectionIsAtomicAndRequiresEligibility(string scenario)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var clockHost = CreateClockHost(factory);
+            await using var failingHost = clockHost.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+                services.AddDbContext<ApplicationDbContext>(options => options.AddInterceptors(new InvalidRejectionHistory()))));
+            var host = scenario == "rollback" ? failingHost : clockHost;
+            using var customer = IdentityRegistrationTests.Client(host);
+            using var owner = IdentityRegistrationTests.Client(host);
+            await LoginAsync(customer, "buyer");
+            await LoginAsync(owner, "owner1");
+            var id = await PlaceRestaurantOrderAsync(customer, database);
+            var path = "/MyRestaurant/Orders/" + id + "/Reject";
+            var html = await owner.GetStringAsync(path);
+            Assert.Contains("Reject this order?", html);
+            var version = WebUtility.HtmlDecode(Regex.Match(html, "name=\"Form.RowVersion\" value=\"([^\"]+)\"").Groups[1].Value);
+            Assert.NotEmpty(version);
+            var fields = new Dictionary<string, string>
+            {
+                ["Form.RowVersion"] = version, ["Form.Reason"] = " x ",
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(owner, path)
+            };
+            using var invalid = await owner.PostAsync(path, new FormUrlEncodedContent(fields));
+            Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
+            Assert.Contains("between 3 and 500 characters", await invalid.Content.ReadAsStringAsync());
+
+            await using (var db = database.Context())
+            {
+                Assert.Equal(OrderStatus.New, (await db.Orders.SingleAsync()).Status);
+                if (scenario == "paid")
+                {
+                    var payment = await db.Payments.SingleAsync();
+                    payment.Status = PaymentStatus.Paid;
+                    payment.CollectedAtUtc = DateTime.UtcNow;
+                    payment.CollectedByUserId = "courier";
+                }
+                if (scenario == "pending-block")
+                {
+                    (await db.Users.FindAsync("owner1"))!.IsBlockPending = true;
+                }
+                await db.SaveChangesAsync();
+            }
+            fields["Form.Reason"] = "  Kitchen issue  ";
+            await PostOwnerOrderAsync(owner, path, fields);
+            await using var verify = database.Context();
+            bool success = scenario == "success";
+            Assert.Equal(success ? OrderStatus.Rejected : OrderStatus.New, (await verify.Orders.SingleAsync()).Status);
+            Assert.Equal(success ? PaymentStatus.Cancelled : scenario == "paid" ? PaymentStatus.Paid : PaymentStatus.Pending,
+                (await verify.Payments.SingleAsync()).Status);
+            Assert.Equal(success ? DeliveryStatus.Cancelled : DeliveryStatus.AwaitingCourier, (await verify.Deliveries.SingleAsync()).Status);
+            var orderHistory = await verify.Set<OrderStatusHistory>().Where(h => h.ToStatus == OrderStatus.Rejected).ToListAsync();
+            var deliveryHistory = await verify.Set<DeliveryStatusHistory>().Where(h => h.ToStatus == DeliveryStatus.Cancelled).ToListAsync();
+            Assert.Equal(success ? 1 : 0, orderHistory.Count);
+            Assert.Equal(orderHistory.Count, deliveryHistory.Count);
+            if (success)
+            {
+                Assert.Equal("Kitchen issue", orderHistory.Single().Reason);
+                Assert.Equal(orderHistory.Single().Reason, deliveryHistory.Single().Reason);
+                Assert.Equal("owner1", deliveryHistory.Single().ChangedByUserId);
+                Assert.Equal(orderHistory.Single().ChangedAtUtc, deliveryHistory.Single().ChangedAtUtc);
+                Assert.Contains("Rejected", await customer.GetStringAsync("/CustomerOrders/Details/" + id));
+                await PostOwnerOrderAsync(owner, path, fields);
+                Assert.Single(await verify.Set<OrderStatusHistory>().Where(h => h.ToStatus == OrderStatus.Rejected).ToListAsync());
+            }
+        }
+
+        [Fact]
+        public async Task RestaurantOrders_AcceptanceAndCustomerCancellationCannotBothSucceed()
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var host = CreateClockHost(factory);
+            using var owner = IdentityRegistrationTests.Client(host);
+            using var customer = IdentityRegistrationTests.Client(host);
+            await LoginAsync(owner, "owner1");
+            await LoginAsync(customer, "buyer");
+            var id = await PlaceRestaurantOrderAsync(customer, database);
+            var ownerPath = "/MyRestaurant/Orders/" + id;
+            var ownerFields = await OwnerOrderFieldsAsync(owner, ownerPath);
+            var cancelPath = "/CustomerOrders/Cancel/" + id;
+            var customerFields = new Dictionary<string, string>
+            {
+                ["Form.Id"] = id.ToString(), ["Form.RowVersion"] = ownerFields["rowVersion"],
+                ["Form.Reason"] = "Changed plans",
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(customer, cancelPath)
+            };
+            var responses = await Task.WhenAll(owner.PostAsync(ownerPath + "/Accept", new FormUrlEncodedContent(ownerFields)),
+                customer.PostAsync("/CustomerOrders/Cancel", new FormUrlEncodedContent(customerFields)));
+            foreach (var response in responses)
+            {
+                using (response)
+                {
+                    Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                }
+            }
+            await using var db = database.Context();
+            var order = await db.Orders.SingleAsync();
+            Assert.Contains(order.Status, new[] { OrderStatus.Accepted, OrderStatus.Cancelled });
+            var transition = await db.Set<OrderStatusHistory>().SingleAsync(h => h.FromStatus == OrderStatus.New);
+            Assert.Equal(order.Status, transition.ToStatus);
+            bool cancelled = order.Status == OrderStatus.Cancelled;
+            Assert.Equal(cancelled ? PaymentStatus.Cancelled : PaymentStatus.Pending, (await db.Payments.SingleAsync()).Status);
+            Assert.Equal(cancelled ? DeliveryStatus.Cancelled : DeliveryStatus.AwaitingCourier, (await db.Deliveries.SingleAsync()).Status);
+        }
+
+        private static async Task<int> PlaceRestaurantOrderAsync(HttpClient client, SqlTestDatabase database)
+        {
+            await SelectDistrictAsync(client, 1);
+            using var added = await AddAsync(client, 1, 1);
+            Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
+            var checkout = await CheckoutFieldsAsync(client);
+            checkout["AddressId"] = "0";
+            checkout["DeliveryAreaId"] = "1";
+            checkout["StreetAddress"] = "Synthetic checkout street 42";
+            using var placed = await client.PostAsync("/Checkout/Place", new FormUrlEncodedContent(checkout));
+            Assert.Contains("/Checkout/Confirmation", placed.Headers.Location!.OriginalString);
+            await using var db = database.Context();
+            return (await db.Orders.SingleAsync()).Id;
+        }
+
+        private static async Task<Dictionary<string, string>> OwnerOrderFieldsAsync(HttpClient client, string path)
+        {
+            var html = await client.GetStringAsync(path);
+            var version = WebUtility.HtmlDecode(Regex.Match(html, "name=\"rowVersion\" value=\"([^\"]+)\"").Groups[1].Value);
+            Assert.NotEmpty(version);
+            return new Dictionary<string, string>
+            {
+                ["rowVersion"] = version,
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(client, path)
+            };
+        }
+
+        private static async Task PostOwnerOrderAsync(HttpClient client, string path, Dictionary<string, string> fields)
+        {
+            using var response = await client.PostAsync(path, new FormUrlEncodedContent(fields));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        private class InvalidRejectionHistory : SaveChangesInterceptor
+        {
+            public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+                InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                foreach (var entry in eventData.Context!.ChangeTracker.Entries<DeliveryStatusHistory>()
+                    .Where(e => e.State == EntityState.Added && e.Entity.ToStatus == DeliveryStatus.Cancelled))
+                {
+                    entry.Entity.Reason = new string('x', 1001);
+                }
+                return ValueTask.FromResult(result);
+            }
+        }
+
         [Theory]
         [InlineData("cancel")]
         [InlineData("accepted")]
@@ -501,7 +859,7 @@ namespace DishDrop.IntegrationTests.Database
             Assert.Contains("12,50 EUR", html);
             Assert.Contains("2,50 EUR", html);
             Assert.Contains("15,00 EUR", html);
-            Assert.Contains("aria-label=\"2 items\"", html);
+            Assert.Contains("aria-label=\"Shopping cart, 2 items\"", html);
             Assert.Contains("No image", html);
 
             foreach (var invalid in new[] { "0", "100", "malformed", "-1" })
