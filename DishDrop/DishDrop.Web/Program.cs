@@ -1,6 +1,7 @@
 using DishDrop.Core.Services.Catalog;
 using DishDrop.Core.Services.Cart;
 using DishDrop.Core.Services.Checkout;
+using DishDrop.Core.Services.Orders;
 using DishDrop.Web.Services;
 using DishDrop.Core.Services.Accounts;
 using DishDrop.Core.Services.Restaurants;
@@ -64,6 +65,7 @@ namespace DishDrop.Web
             builder.Services.AddScoped<IPublicCatalogService, PublicCatalogService>();
             builder.Services.AddScoped<ICartService, CartService>();
             builder.Services.AddScoped<ICheckoutService, CheckoutService>();
+            builder.Services.AddScoped<ICustomerOrderService, CustomerOrderService>();
             builder.Services.AddScoped<BrowsingLocationService>();
             builder.Services.AddScoped<DatabaseSeeder>();
             builder.Services.AddScoped<IAccountService, AccountService>();

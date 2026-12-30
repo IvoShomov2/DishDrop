@@ -15,6 +15,7 @@
         <strong>My account</strong>
         <a asp-area="Identity" asp-page="/Account/Manage/Index">Personal information</a>
         <a asp-action="Index" aria-current="page">Saved addresses</a>
+        <a asp-controller="CustomerOrders" asp-action="Index">My orders</a>
         <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword">Change password</a>
     </nav>
     @if (TempData["AddressSuccess"] is string message)

@@ -1,0 +1,72 @@
+@model DishDrop.Core.DTOs.Orders.OrderDetailsDto
+@{
+    ViewData["Title"] = "Order details";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("bg-BG");
+    var currency = Model.Summary.Currency;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/customer-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/customer-orders.css" asp-append-version="true" />
+}
+<div class="account-workspace">
+    <header class="account-heading">
+        <a class="text-link" asp-action="Index">← My orders</a>
+        <p class="eyebrow">Order @Model.Summary.OrderNumber</p>
+        <h1>@Model.Summary.RestaurantName</h1>
+        <p>@Model.Summary.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p>
+    </header>
+    <partial name="_Navigation" />
+    @if (TempData["OrderSuccess"] is string success)
+    {
+        <p class="account-success" role="status">@success</p>
+    }
+    @if (TempData["OrderError"] is string error)
+    {
+        <p class="text-danger" role="alert">@error</p>
+    }
+    <div class="order-details-grid">
+        <section class="cart-surface">
+            <h2>Order summary</h2>
+            <span class="order-badge @(Model.Summary.IsActive ? "order-active" : "")">@Model.Summary.StatusText</span>
+            <p>Payment: @Model.Summary.PaymentText · Cash on delivery</p>
+            @foreach (var item in Model.Items)
+            {
+                <div class="order-line">
+                    <div><strong>@item.DishName</strong><small>@item.Quantity × @item.UnitPrice.ToString("F2", culture) @currency</small></div>
+                    <strong>@item.LineTotal.ToString("F2", culture) @currency</strong>
+                </div>
+            }
+            <dl class="order-totals">
+                <dt>Subtotal</dt><dd>@Model.Subtotal.ToString("F2", culture) @currency</dd>
+                <dt>Delivery fee</dt><dd>@Model.DeliveryFee.ToString("F2", culture) @currency</dd>
+                <dt class="order-grand">Total</dt><dd class="order-grand">@Model.Summary.Total.ToString("F2", culture) @currency</dd>
+            </dl>
+            @if (Model.CanCancel)
+            {
+                <a class="action-secondary order-cancel-link" asp-action="Cancel" asp-route-id="@Model.Summary.Id">Cancel order</a>
+            }
+        </section>
+        <section class="cart-surface">
+            <h2>Delivery details</h2>
+            <strong>@Model.RecipientName</strong>
+            <p>@Model.PhoneNumber</p>
+            <p>@Model.Address</p>
+            @if (!string.IsNullOrEmpty(Model.Building)) { <p>Building: @Model.Building</p> }
+            @if (!string.IsNullOrEmpty(Model.Entrance)) { <p>Entrance: @Model.Entrance</p> }
+            @if (!string.IsNullOrEmpty(Model.Floor)) { <p>Floor: @Model.Floor</p> }
+            @if (!string.IsNullOrEmpty(Model.Apartment)) { <p>Apartment: @Model.Apartment</p> }
+            @if (!string.IsNullOrEmpty(Model.DeliveryInstructions)) { <p>Delivery instructions: @Model.DeliveryInstructions</p> }
+            @if (!string.IsNullOrEmpty(Model.Note)) { <h3>Order note</h3><p>@Model.Note</p> }
+        </section>
+        <section class="cart-surface order-history-panel">
+            <h2>Status history</h2>
+            @if (Model.History.Count == 0) { <p>No status history available.</p> }
+            <ol class="order-timeline">
+                @foreach (var item in Model.History)
+                {
+                    <li><strong>@item.Status</strong><time>@item.ChangedAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC</time><p>@item.Reason</p></li>
+                }
+            </ol>
+        </section>
+    </div>
+</div>

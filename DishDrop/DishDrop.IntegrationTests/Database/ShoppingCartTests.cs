@@ -19,6 +19,132 @@ namespace DishDrop.IntegrationTests.Database
     public class ShoppingCartTests
     {
         [Theory]
+        [InlineData("cancel")]
+        [InlineData("accepted")]
+        [InlineData("paid")]
+        public async Task CustomerOrders_EnforcesOwnershipSnapshotsAndCancellation(string scenario)
+        {
+            await using var database = await SqlTestDatabase.CreateAsync();
+            await SetupAsync(database);
+            await using var factory = new TestApplicationFactory(database.ConnectionString);
+            await using var host = CreateClockHost(factory);
+            using var customer = IdentityRegistrationTests.Client(host);
+            using var other = IdentityRegistrationTests.Client(host);
+            using var anonymous = await customer.GetAsync("/CustomerOrders");
+            Assert.Equal(HttpStatusCode.Redirect, anonymous.StatusCode);
+            await LoginAsync(customer, "owner1");
+            await SelectDistrictAsync(customer, 1);
+            using var added = await AddAsync(customer, 1, 1);
+            Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
+            var checkout = await CheckoutFieldsAsync(customer);
+            checkout["AddressId"] = "0";
+            checkout["DeliveryAreaId"] = "1";
+            checkout["StreetAddress"] = "Synthetic checkout street 42";
+            using var placed = await customer.PostAsync("/Checkout/Place", new FormUrlEncodedContent(checkout));
+            Assert.Contains("/Checkout/Confirmation", placed.Headers.Location!.OriginalString);
+
+            int id;
+            await using (var db = database.Context())
+            {
+                id = (await db.Orders.SingleAsync()).Id;
+                (await db.Restaurants.FindAsync(1))!.Name = "Renamed restaurant";
+                (await db.Dishes.FindAsync(1))!.Name = "Renamed dish";
+                (await db.Dishes.FindAsync(1))!.Price = 99m;
+                (await db.Users.FindAsync("owner1"))!.FirstName = "Updated";
+                await db.SaveChangesAsync();
+            }
+
+            var list = await customer.GetStringAsync("/CustomerOrders");
+            Assert.Contains("Kitchen 1", list);
+            Assert.Contains("No past orders yet", list);
+            var path = "/CustomerOrders/Details/" + id;
+            var details = await customer.GetStringAsync(path);
+            foreach (var value in new[] { "Kitchen 1", "Dish 1", "6,25 EUR", "2,50 EUR", "8,75 EUR", "Pending",
+                "Synthetic Account", "Synthetic checkout street 42", "1234567", "Please ring", "Status history", " UTC" })
+            {
+                Assert.Contains(value, details);
+            }
+            Assert.DoesNotContain("Renamed", details);
+            Assert.DoesNotContain("Updated Account", details);
+            await LoginAsync(other, "buyer");
+            Assert.DoesNotContain("Kitchen 1", await other.GetStringAsync("/CustomerOrders"));
+            using var foreign = await other.GetAsync(path);
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+            var cancelPath = "/CustomerOrders/Cancel/" + id;
+            var html = await customer.GetStringAsync(cancelPath);
+            Assert.Contains("Cancel this order?", html);
+            var version = WebUtility.HtmlDecode(Regex.Match(html, "name=\"Form.RowVersion\" value=\"([^\"]+)\"").Groups[1].Value);
+            Assert.NotEmpty(version);
+            var form = new Dictionary<string, string>
+            {
+                ["Form.Id"] = id.ToString(), ["Form.RowVersion"] = version, ["Form.Reason"] = "Changed plans",
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(customer, cancelPath)
+            };
+            var foreignForm = new Dictionary<string, string>(form)
+            {
+                ["__RequestVerificationToken"] = await IdentityRegistrationTests.TokenAsync(other, "/CustomerOrders")
+            };
+            using var foreignPost = await other.PostAsync("/CustomerOrders/Cancel", new FormUrlEncodedContent(foreignForm));
+            Assert.Equal(HttpStatusCode.NotFound, foreignPost.StatusCode);
+            using var csrf = await customer.PostAsync("/CustomerOrders/Cancel", new FormUrlEncodedContent(Array.Empty<KeyValuePair<string, string>>()));
+            Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
+            form["Form.Reason"] = "x";
+            using var invalid = await customer.PostAsync("/CustomerOrders/Cancel", new FormUrlEncodedContent(form));
+            Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
+            Assert.Contains("between 3 and 500 characters", await invalid.Content.ReadAsStringAsync());
+
+            await using (var db = database.Context())
+            {
+                var order = await db.Orders.SingleAsync();
+                Assert.Equal(OrderStatus.New, order.Status);
+                if (scenario == "accepted")
+                {
+                    order.Status = OrderStatus.Accepted;
+                }
+                if (scenario == "paid")
+                {
+                    var payment = await db.Payments.SingleAsync();
+                    payment.Status = PaymentStatus.Paid;
+                    payment.CollectedAtUtc = DateTime.UtcNow;
+                    payment.CollectedByUserId = "courier";
+                }
+                await db.SaveChangesAsync();
+            }
+            form["Form.Reason"] = "  Changed plans  ";
+            var responses = await Task.WhenAll(
+                customer.PostAsync("/CustomerOrders/Cancel", new FormUrlEncodedContent(form)),
+                customer.PostAsync("/CustomerOrders/Cancel", new FormUrlEncodedContent(form)));
+            foreach (var response in responses)
+            {
+                using (response)
+                {
+                    Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                    Assert.Equal(path, response.Headers.Location!.OriginalString);
+                }
+            }
+
+            await using var verify = database.Context();
+            var expected = scenario == "cancel" ? OrderStatus.Cancelled : scenario == "accepted" ? OrderStatus.Accepted : OrderStatus.New;
+            Assert.Equal(expected, (await verify.Orders.SingleAsync()).Status);
+            Assert.Equal(scenario == "cancel" ? DeliveryStatus.Cancelled : DeliveryStatus.AwaitingCourier, (await verify.Deliveries.SingleAsync()).Status);
+            Assert.Equal(scenario == "cancel" ? PaymentStatus.Cancelled : scenario == "paid" ? PaymentStatus.Paid : PaymentStatus.Pending,
+                (await verify.Payments.SingleAsync()).Status);
+            var histories = await verify.Set<OrderStatusHistory>().Where(h => h.ToStatus == OrderStatus.Cancelled).ToListAsync();
+            var deliveryHistories = await verify.Set<DeliveryStatusHistory>().Where(h => h.ToStatus == DeliveryStatus.Cancelled).ToListAsync();
+            Assert.Equal(scenario == "cancel" ? 1 : 0, histories.Count);
+            Assert.Equal(histories.Count, deliveryHistories.Count);
+            if (scenario == "cancel")
+            {
+                Assert.Equal("Changed plans", histories.Single().Reason);
+                Assert.Equal("owner1", histories.Single().ChangedByUserId);
+                Assert.Equal(histories.Single().Reason, deliveryHistories.Single().Reason);
+                Assert.Equal(histories.Single().ChangedAtUtc, deliveryHistories.Single().ChangedAtUtc);
+                Assert.Contains("No active orders", await customer.GetStringAsync("/CustomerOrders"));
+                Assert.DoesNotContain("Cancel order", await customer.GetStringAsync(path));
+            }
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Checkout_NewAddress_ValidatesAndPreservesInput_AndSavesOnlyWhenRequested(bool save)

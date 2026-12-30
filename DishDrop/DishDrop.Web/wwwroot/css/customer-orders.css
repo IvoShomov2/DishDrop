@@ -1,0 +1,29 @@
+.orders-section { display: grid; gap: 14px; margin-bottom: 24px; min-width: 0; }
+.orders-section h2, .order-details-grid h2 { font-size: 1.35rem; margin-bottom: 12px; }
+.order-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) auto; align-items: center; gap: 20px; }
+.order-card h3 { font-size: 1.25rem; margin: 6px 0; }
+.order-label, .order-card p, .order-card-status, .order-line small, .order-timeline time { color: var(--dd-muted); font-size: .9rem; }
+.order-card p { margin: 0; }
+.order-card-status, .order-card-total { display: grid; gap: 10px; justify-items: start; }
+.order-card-total { justify-items: end; }
+.order-badge { display: inline-flex; background: var(--dd-bg); border: 1px solid var(--dd-divider); border-radius: 999px; padding: 5px 12px; font-weight: 650; color: var(--dd-text); }
+.order-active { background: var(--dd-accent-bg); color: var(--dd-primary); border-color: var(--dd-primary); }
+.order-empty { text-align: center; padding: 28px; }
+.order-empty h3 { font-size: 1.15rem; }
+.order-details-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+.order-history-panel { grid-column: 1 / -1; }
+.order-line { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid var(--dd-divider); }
+.order-line small { display: block; margin-top: 3px; }
+.order-totals { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin: 16px 0; }
+.order-totals dd { text-align: right; margin: 0; }
+.order-grand { font-size: 1.2rem; font-weight: 750; padding-top: 12px; border-top: 1px solid var(--dd-divider); }
+.order-cancel-link { color: var(--dd-danger); }
+.order-timeline { padding-left: 20px; margin: 0; }
+.order-timeline li { padding: 8px 0 8px 10px; border-left: 2px solid var(--dd-divider); }
+.order-timeline time { display: block; }
+.order-timeline p { margin: 4px 0; }
+@media (max-width: 780px) {
+    .order-card, .order-details-grid { grid-template-columns: minmax(0, 1fr); }
+    .order-card-total { justify-items: start; }
+    .order-card-total .action-secondary { width: 100%; }
+}

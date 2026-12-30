@@ -4,7 +4,7 @@ DishDrop is a high-school diploma project for restaurant food delivery in Sofia,
 
 ## Current implementation
 
-The Stage 2 demonstration is **Home → select address/district → eligible restaurants → public restaurant menu**, using actual owner-managed records. PR #17 merged profile and saved-address management; PR #18 merged the English Midnight Orange redesign. PR #19 merged the shopping cart. Stage 3 continues with checkout and order creation on feature/checkout. An empty database does not produce invented catalog data.
+The Stage 2 demonstration is **Home → select address/district → eligible restaurants → public restaurant menu**, using actual owner-managed records. PR #17 merged profile and saved-address management; PR #18 merged the English Midnight Orange redesign. PR #19 merged the shopping cart. PR #20 merged checkout and order creation. My Orders displays active and past orders and allows eligible customers to cancel New orders. An empty database does not produce invented catalog data.
 
 Implemented features:
 
@@ -20,7 +20,7 @@ Implemented features:
 
 Public visibility requires approval, administrative activity and active delivery coverage for the selected active district. Physical district is separate from coverage. Closed/voluntarily paused restaurants remain browsable; inactive categories/dishes are excluded and temporarily unavailable active dishes remain visible. Availability uses Europe/Sofia time, opening inclusive and closing exclusive.
 
-The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. The approved Midnight Orange design uses English interface text and preserves real user-entered content. Checkout creates a New order, cash-on-delivery payment, delivery placeholder and initial histories atomically. Order processing and delivery operations remain future work.
+The implemented forms use MVC/Razor, HTML/CSS and server validation without custom JavaScript. The approved Midnight Orange design uses English interface text and preserves real user-entered content. Checkout creates a New order, cash-on-delivery payment, delivery placeholder and initial histories atomically. My Orders displays original snapshots and order history, with eligible New cancellation. Restaurant order processing and delivery operations remain future work.
 
 ### Roles and current capabilities
 
@@ -150,6 +150,7 @@ In Visual Studio, open the solution, set DishDrop.Web as Startup Project and sel
 | Profile / password | `/Identity/Account/Manage` / `/Identity/Account/Manage/ChangePassword` |
 | Saved addresses | `/CustomerAddresses` |
 | Checkout | `/Checkout` (owned saved or one-time address, contact phone, review and place order) |
+| My orders | `/CustomerOrders` (active/history, snapshot details and cancellation confirmation) |
 | Shopping cart | `/Cart` (add from `/Restaurants/{id}`; quantities, remove and clear/replace confirmation) |
 | Owner restaurant management | `/MyRestaurant`, `/MyRestaurant/Information`, `/MyRestaurant/Schedule`, `/MyRestaurant/Coverage`, `/MyRestaurant/Acceptance` |
 | Owner menu management | `/MyRestaurant/Menu` |
@@ -187,9 +188,9 @@ CI separates non-database tests from disposable SQL Server 2022 tests and checks
 
 ## Remaining work and documentation
 
-Stage 2 includes profile/saved addresses, the address-first demonstration and the merged Midnight Orange UI. Demonstration-data preparation, school-formatted Chapter 2 and consultant approval remain separate. Stage 3 cart is merged through PR #19. Checkout is implemented on the checkout branch. Order history and restaurant processing are the next separate workflows.
+Stage 2 includes profile/saved addresses, the address-first demonstration and the merged Midnight Orange UI. Demonstration-data preparation, school-formatted Chapter 2 and consultant approval remain separate. Stage 3 cart is merged through PR #19. Checkout was merged in PR #20. Customer order history and cancellation are implemented. Restaurant processing is the next separate workflow.
 
-Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Order history, restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
+Profile/saved-address management and browsing Session isolation are implemented without schema changes. Email editing, account recovery/email sending, automatic reference/new demo seeding and navigation-query optimization are outside this slice. Restaurant order processing, courier applications/delivery and external map API integration with its associated JavaScript remain separately assigned work; no requirements or implementation order are changed here.
 
 | Document | Purpose |
 | --- | --- |
